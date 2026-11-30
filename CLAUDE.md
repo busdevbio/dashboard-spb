@@ -1,0 +1,42 @@
+# CLAUDE.md — Dashboard SPB
+
+Dashboard monitoring & project management Bidang SPB Bio, Direktorat Biomassa PLN EPI.
+Tampilan HTML/JS statis (GitHub Pages) + Supabase (PostgreSQL, Auth, Realtime, Edge Function).
+Keputusan: tetap HTML/JS (bukan React), login hanya username + password, terpisah dari bioenergi-plnepi.bio.
+
+## Aturan kerja
+- Bahasa: semua teks antarmuka, komentar, nama tabel/kolom, dan pesan commit dalam Bahasa Indonesia. Istilah PLN dipakai apa adanya (PIC, tenggat, milestone, rakor, dll.).
+- Format tanggal tampilan DD/MM/YYYY; waktu WIB.
+- Jangan pernah menaruh service_role / sb_secret_ di repo. `config.js` hanya berisi URL + publishable key.
+- Tidak ada data (tugas, nama tim, tautan SharePoint) di kode. Data hanya di Supabase.
+- File di `supabase/migrations/` yang sudah dijalankan TIDAK boleh diubah. Perubahan database = file migrasi baru `YYYYMMDDHHMMSS_<nama>.sql`.
+- Urutan perubahan database: tambah kolom/tabel dulu → ubah tampilan → hapus yang lama paling akhir.
+- Sebelum push: semua uji lulus (lihat bawah) dan kirim tangkapan layar untuk perubahan tampilan.
+- Satu sesi = satu tugas. Catat keputusan baru di bagian "Keputusan" file ini.
+
+## Struktur
+- `index.html` login · `dashboard.html` aplikasi · `style.css` · `i18n.js` (ID/EN)
+- `core.js` aturan & perhitungan (skor, eskalasi, toleransi, hak akses tampilan)
+- `db.js` lapisan data: muat semua tabel → model `S`, simpan per kolom yang berubah, realtime, login
+- `config.js` URL + publishable key Supabase · `vendor/supabase.js` supabase-js 2.119.2
+- `supabase/migrations/` skema, RLS, trigger, seed · `supabase/functions/admin-pengguna/` buat/reset/nonaktifkan akun
+- `docs/STRUKTUR-DATA.md` kamus data + panduan bot WA · `test/` uji otomatis
+
+## Uji
+Butuh PostgreSQL 16 (database lokal meniru Supabase) dan Node 22; uji UI butuh Chrome + Playwright.
+```
+cd test && npm i pg@8
+./reset.sh && node rls.test.js     # hak akses per role
+./reset.sh && node sync.test.js    # sinkron 5 pengguna
+./reset.sh && node ui.test.js      # alur UI di Chrome headless
+```
+
+## Keputusan
+- 30/11/2026: produksi di Supabase + GitHub Pages; HTML/JS; login username+password (alamat internal username@plnepi.co.id, bisa diganti via secret AUTH_EMAIL_DOMAIN); belum ada nomor WA di formulir; reset password oleh Super Admin.
+- Aturan yang dijaga server: penugasan hanya Manager/VP, PIC terkunci, milestone & rebaseline hanya Manager, tugas tidak bisa dihapus, keputusan permintaan hanya Manager, riwayat hanya tambah.
+- Masih dijaga tampilan (rencana pindah ke RPC saat bot WA): alur review, batas durasi 7 hari, toleransi perpanjangan.
+
+## Rencana berikutnya
+1. Pecah `dashboard.html` per menu ke `js/` (ui, kotak-aturan, kotak-masuk, pesan, tugas-form, tugas-kanban, timeline, riwayat, beban-kerja, laporan-mingguan, rakor, agenda, portofolio, arahan, pengaturan, mulai) tanpa mengubah perilaku.
+2. Rapikan `style.css` (variabel tema → komponen → per menu).
+3. Bot WA: aturan ke fungsi SQL (RPC) per aksi, dipakai bersama dashboard dan bot.
