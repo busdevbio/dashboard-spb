@@ -9,7 +9,7 @@
 --    Email: mis. akhmad.kunio@plnepi.co.id · Password: bebas · centang "Auto Confirm User".
 -- 2) Ganti nilai di bawah, lalu jalankan di SQL Editor.
 -- Akun berikutnya (anggota tim, Super Admin lain) dibuat dari dashboard: Pengaturan → Pengguna.
--- Akun-akun itu otomatis memakai domain yang sama dengan Super Admin pembuatnya.
+-- Akun-akun itu otomatis memakai alamat internal <username>@plnepi.co.id.
 -- =====================================================================
 update public.pengguna set
   nama                 = 'Akhmad Kunio',

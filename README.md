@@ -56,7 +56,7 @@ Akun hanya dibuat oleh Super Admin dari dashboard. (Bila lupa, akun liar tetap n
 Login dashboard hanya memakai **username + password**. Supabase tetap mewajibkan alamat email di belakang layar, jadi setiap akun diberi alamat internal `username@plnepi.co.id`. Alamat ini tidak dipakai mengirim email dan tidak perlu diketahui pengguna.
 1. **Authentication → Users → Add user → Create new user**: Email `akhmad.kunio@plnepi.co.id` (bagian sebelum @ = username), password bebas, centang **Auto Confirm User**.
 2. **SQL Editor**: buka `supabase/bootstrap_superadmin.sql`, sesuaikan nama/jabatan/username, **Run**.
-3. Akun berikutnya dibuat dari dashboard dan otomatis memakai domain yang sama. Supabase menolak domain uji seperti `example.com` atau `.invalid`, jadi pakai domain sungguhan. Bila ingin domain lain, isi secret **`AUTH_EMAIL_DOMAIN`** di **Edge Functions → Secrets**.
+3. Akun berikutnya dibuat dari dashboard dengan alamat internal `username@plnepi.co.id`. Supabase menolak domain uji seperti `example.com` atau `.invalid`, jadi pakai domain sungguhan. Bila ingin domain lain, isi secret **`AUTH_EMAIL_DOMAIN`** di **Edge Functions → Secrets**.
 
 ### 6. Isi `config.js`
 **Project Settings → API Keys** (atau **Data API**): salin **Project URL** dan **publishable key** (`sb_publishable_…`, atau *anon public* pada proyek lama) ke `config.js`.

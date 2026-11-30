@@ -1,14 +1,14 @@
 // Dashboard SPB · Edge Function "admin-pengguna"
 // Membuat akun, mereset password, dan mengaktifkan/menonaktifkan pengguna.
 // Pengguna login dengan USERNAME + password. Supabase Auth tetap mewajibkan alamat email, jadi setiap akun
-// diberi alamat internal otomatis: <username>@<domain>. Domain diambil dari secret AUTH_EMAIL_DOMAIN bila diisi,
-// atau dari domain email Super Admin yang membuat akun. Alamat ini tidak dipakai untuk mengirim email apa pun.
+// diberi alamat internal otomatis: <username>@<domain>. Domain = secret AUTH_EMAIL_DOMAIN bila diisi, selain itu
+// plnepi.co.id. Alamat ini tidak dipakai untuk mengirim email apa pun.
 // Catatan: Supabase menolak domain uji (example.com, .invalid, .test), jadi pakai domain sungguhan, mis. plnepi.co.id.
 // Hanya bisa dipanggil oleh Super Admin aktif. Password sementara dibuat di server dan
 // dikembalikan SATU KALI ke pemanggil untuk disampaikan lewat jalur pribadi.
 //
-// Deploy: Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor,
-//         nama "admin-pengguna", tempel file ini, Deploy. (Atau: supabase functions deploy admin-pengguna)
+// Deploy: Supabase Dashboard → Edge Functions → Deploy a new function → Via Editor, nama "admin-pengguna",
+//         tempel file ini, matikan "Verify JWT" (fungsi memeriksa sendiri), Deploy.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     if (!/^[a-z0-9._-]{3,40}$/.test(username) || !/^[a-z0-9]/.test(username)) return json({ error: "Username 3–40 karakter: huruf kecil, angka, titik, garis bawah, atau strip; diawali huruf/angka" }, 400);
     if (!nama) return json({ error: "Nama wajib diisi" }, 400);
     if (!PERAN.includes(peran)) return json({ error: "Role tidak dikenal" }, 400);
-    const domain = (Deno.env.get("AUTH_EMAIL_DOMAIN") || String(who.user.email || "").split("@")[1] || "").toLowerCase();
+    const domain = (Deno.env.get("AUTH_EMAIL_DOMAIN") || "plnepi.co.id").trim().toLowerCase();
     if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return json({ error: "Domain alamat internal belum diatur. Isi secret AUTH_EMAIL_DOMAIN di Supabase (mis. plnepi.co.id)." }, 500);
     const email = `${username}@${domain}`;
     const { data: ada } = await admin.from("pengguna").select("id").eq("username", username).maybeSingle();
