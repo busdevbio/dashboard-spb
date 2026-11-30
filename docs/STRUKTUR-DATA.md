@@ -6,7 +6,7 @@ Database: Supabase (PostgreSQL). Semua nama tabel/kolom bahasa Indonesia, snake_
 
 | Tabel | Isi | Kolom |
 |---|---|---|
-| `pengguna` | Akun dan role. 1:1 dengan auth.users. `no_wa` (E.164) dipakai bot untuk mengenali pengirim. | id uuid, username text, email text, nama text, jabatan text, peran peran, penerima_eskalasi boolean, layanan boolean, aktif boolean, wajib_ganti_password boolean, no_wa text, login_terakhir timestamptz, dibuat_pada timestamptz, diubah_pada timestamptz |
+| `pengguna` | Akun dan role. 1:1 dengan auth.users. `email` = alamat internal `username@domain` (hanya untuk Supabase Auth, tidak dipakai mengirim email). `no_wa` (E.164) disiapkan untuk bot WA, belum dipakai. | id uuid, username text, email text, nama text, jabatan text, peran peran, penerima_eskalasi boolean, layanan boolean, aktif boolean, wajib_ganti_password boolean, no_wa text, login_terakhir timestamptz, dibuat_pada timestamptz, diubah_pada timestamptz |
 | `pengguna_portofolio` | Portofolio fokus per pengguna (opsional). | pengguna_id uuid, portofolio_id text |
 | `portofolio` | Portofolio 1–4 (id g1…g4). | id text, kode text, nama text, warna text, deskripsi text, pj_id uuid, urut integer, arsip boolean, dibuat_pada timestamptz, diubah_pada timestamptz |
 | `program` | Program 1.1–4.5 (id s11…s45), induk tugas. | id text, portofolio_id text, kode text, nama text, deskripsi text, pj_id uuid, target date, urut integer, arsip boolean, dibuat_pada timestamptz, diubah_pada timestamptz |
@@ -44,9 +44,10 @@ Database: Supabase (PostgreSQL). Semua nama tabel/kolom bahasa Indonesia, snake_
 
 ## Panduan untuk bot WhatsApp (tahap berikutnya)
 
-1. **Kenali pengirim** dari nomor WA → `select * from pengguna where no_wa = '+62…' and aktif`. Nomor tidak terdaftar = tolak.
-2. **Jalankan bot di server** (Edge Function / server bot), bukan di HP. Bot memakai service role, jadi bot sendiri yang wajib memeriksa hak akses: cara paling aman adalah membuat fungsi SQL (RPC) per aksi bot, mis. `bot_update_status(p_no_wa, p_kode_tugas, p_status, p_catatan)`, yang memeriksa role dan aturan yang sama dengan trigger `jaga_tugas`.
-3. **Tandai asal data**: isi `sumber = 'wa'` pada setiap insert (tugas, komentar, permintaan, arahan, log_aktivitas).
-4. **Cari tugas dengan kode** seperti yang dipakai tim: `select * from v_tugas where kode_tugas = '1.3-2'`.
-5. **Contoh perintah yang cocok**: "tugas saya" (daftar tugas aktif + tenggat), "1.3-2 selesai <hasil> <tautan>", "1.3-2 terkendala <sebab>", "arahan <teks>" (VP), pengingat tenggat H-1 dan agenda.
+1. **Isi nomor WA** setiap pengguna (kolom `pengguna.no_wa`) saat bot mulai dibangun; formulir dashboard menyusul.
+2. **Kenali pengirim** dari nomor WA → `select * from pengguna where no_wa = '+62…' and aktif`. Nomor tidak terdaftar = tolak.
+3. **Jalankan bot di server** (Edge Function / server bot), bukan di HP. Bot memakai service role, jadi bot sendiri yang wajib memeriksa hak akses: cara paling aman adalah membuat fungsi SQL (RPC) per aksi bot, mis. `bot_update_status(p_no_wa, p_kode_tugas, p_status, p_catatan)`, yang memeriksa role dan aturan yang sama dengan trigger `jaga_tugas`.
+4. **Tandai asal data**: isi `sumber = 'wa'` pada setiap insert (tugas, komentar, permintaan, arahan, log_aktivitas).
+5. **Cari tugas dengan kode** seperti yang dipakai tim: `select * from v_tugas where kode_tugas = '1.3-2'`.
+6. **Contoh perintah yang cocok**: "tugas saya" (daftar tugas aktif + tenggat), "1.3-2 selesai <hasil> <tautan>", "1.3-2 terkendala <sebab>", "arahan <teks>" (VP), pengingat tenggat H-1 dan agenda.
 6. Perubahan dari bot otomatis muncul di dashboard semua orang (Realtime).

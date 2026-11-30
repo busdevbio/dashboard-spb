@@ -32,8 +32,9 @@ async function admin(uid, b) { // tiruan Edge Function admin-pengguna
   if (!me || me.peran !== 'superadmin' || !me.aktif) return { error: { message: 'Hanya Super Admin' } };
   const temp = 'Sementara' + crypto.randomInt(100, 999);
   if (b.aksi === 'buat') {
-    const id = (await pool.query('insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id', [b.email, { username: b.username, nama: b.nama }])).rows[0].id;
-    await pool.query('update pengguna set username=$2,nama=$3,jabatan=$4,peran=$5,no_wa=$6,aktif=true,wajib_ganti_password=true where id=$1', [id, b.username, b.nama, b.jabatan || '', b.peran, b.no_wa]);
+    const dom = (await pool.query('select split_part(email,\'@\',2) d from pengguna where id=$1', [uid])).rows[0].d;
+    const id = (await pool.query('insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id', [b.username + '@' + dom, { username: b.username, nama: b.nama }])).rows[0].id;
+    await pool.query('update pengguna set username=$2,nama=$3,jabatan=$4,peran=$5,aktif=true,wajib_ganti_password=true where id=$1', [id, b.username, b.nama, b.jabatan || '', b.peran]);
     for (const g of b.grup || []) await pool.query('insert into pengguna_portofolio values($1,$2)', [id, g]);
     return { data: { id, password_sementara: temp } };
   }

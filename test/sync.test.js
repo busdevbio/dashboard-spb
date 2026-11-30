@@ -88,7 +88,7 @@ function browser(uid, label) {
   await sql('delete from auth.users');
   const mk = async (email, meta, set) => { const id = (await sql('insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id', [email, meta]))[0].id; await sql(`update pengguna set ${set},aktif=true,wajib_ganti_password=false where id=$1`, [id]); return id; };
   const U = {
-    mgr: await mk('akhmad@x.id', { username: 'akhmad.kunio', nama: 'Akhmad Kunio' }, "peran='superadmin',penerima_eskalasi=true,jabatan='Manager Renstra Bio'"),
+    mgr: await mk('akhmad.kunio@plnepi.co.id', { username: 'akhmad.kunio', nama: 'Akhmad Kunio' }, "peran='superadmin',penerima_eskalasi=true,jabatan='Manager Renstra Bio'"),
     sek: await mk('fikri@x.id', { username: 'fikri', nama: 'Fikri' }, "peran='superadmin',layanan=true"),
     vp: await mk('anita@x.id', { username: 'anita.puspitasari', nama: 'Anita Puspitasari' }, "peran='pimpinan'"),
     isna: await mk('isna@x.id', { username: 'isna', nama: 'Isna' }, "peran='anggota'"),
@@ -175,10 +175,10 @@ function browser(uid, label) {
   M.ev(`S.tautan=S.tautan.filter(x=>!/kontrak/.test(x.url));save()`); await M.save();
   ok('hapus tautan tersinkron', (await sql('select * from tautan')).length === 2, M.ctx.errors);
   // pengguna: Manager mengubah nomor WA & jabatan Isna
-  M.ev(`Object.assign(uById(${JSON.stringify(U.isna)}),{jabatan:'Officer Renstra Bio',wa:'+6281234567890',grup:['g1']});save()`); await M.save();
+  M.ev(`Object.assign(uById(${JSON.stringify(U.isna)}),{jabatan:'Officer Renstra Bio',grup:['g1']});save()`); await M.save();
   const pi = (await sql('select * from pengguna where id=$1', [U.isna]))[0];
-  ok('profil Isna: jabatan, no_wa, portofolio fokus', pi.jabatan === 'Officer Renstra Bio' && pi.no_wa === '+6281234567890' && (await sql('select * from pengguna_portofolio')).length === 1, M.ctx.errors);
-  ok('v_tugas siap dipakai bot (kode + nama PIC + no WA)', (await asUser(U.vp, c => c.query("select kode_tugas,pic,pic_no_wa,status_label from v_tugas where status='done'"))).rows[0]?.pic_no_wa === '+6281234567890');
+  ok('profil Isna: jabatan + portofolio fokus (no_wa tidak disentuh)', pi.jabatan === 'Officer Renstra Bio' && pi.no_wa === null && (await sql('select * from pengguna_portofolio')).length === 1, M.ctx.errors);
+  ok('v_tugas siap dipakai (kode + nama PIC + status)', (await asUser(U.vp, c => c.query("select kode_tugas,pic,status_label from v_tugas where status='done'"))).rows[0]?.kode_tugas === '1.3-1');
 
   console.log('Konsistensi akhir');
   for (const x of [M, I, V, F, T]) { await x.refresh(); }

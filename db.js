@@ -126,7 +126,7 @@
   const allTasks = () => [...S.tasks.map(t => [t, false]), ...(S.batal || []).map(t => [t, true])];
 
   const SPEC = [
-    { t: 'pengguna', pk: ['id'], ins: false, rows: () => S.users.map(u => ({ id: u.id, nama: u.nama, jabatan: E(u.jabatan), peran: u.role, penerima_eskalasi: B(u.eskalasi), layanan: B(u.layanan), wajib_ganti_password: B(u.mustChange), no_wa: N(u.wa) })) },
+    { t: 'pengguna', pk: ['id'], ins: false, rows: () => S.users.map(u => ({ id: u.id, nama: u.nama, jabatan: E(u.jabatan), peran: u.role, penerima_eskalasi: B(u.eskalasi), layanan: B(u.layanan), wajib_ganti_password: B(u.mustChange) })) },
     { t: 'portofolio', pk: ['id'], rows: () => S.groups.filter(g => !g.parent).map(g => ({ id: g.id, kode: g.kode, nama: g.nama, warna: g.warna || '#1f6fd1', deskripsi: E(g.deskripsi), pj_id: N(g.pj), urut: g.urut || 0, arsip: B(g.arsip) })) },
     { t: 'program', pk: ['id'], rows: () => S.groups.filter(g => g.parent).map(g => ({ id: g.id, portofolio_id: g.parent, kode: g.kode, nama: g.nama, deskripsi: E(g.deskripsi), pj_id: N(g.pj), target: N(g.target), urut: g.urut || 0, arsip: B(g.arsip) })) },
     { t: 'pengguna_portofolio', pk: ['pengguna_id', 'portofolio_id'], upd: false, del: true, rows: () => S.users.flatMap(u => (u.grup || []).map(g => ({ pengguna_id: u.id, portofolio_id: g }))) },
@@ -284,13 +284,12 @@
   // =================================================================
   DB.session = async () => (SB ? (await SB.auth.getSession()).data.session : null);
   DB.signIn = async function (user, pw) {
-    let email = String(user || '').trim().toLowerCase();
-    if (!email.includes('@')) {
-      const { data, error } = await SB.rpc('email_login', { p_username: email });
-      if (error) throw new Error('Server tidak bisa dihubungi. Coba lagi.');
-      if (!data) throw new Error('Username atau password salah.');
-      email = data;
-    }
+    // login hanya dengan username; alamat email internal dicari di server
+    const un = String(user || '').trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,40}$/.test(un)) throw new Error('Username atau password salah.');
+    const { data: email, error: e0 } = await SB.rpc('email_login', { p_username: un });
+    if (e0) throw new Error('Server tidak bisa dihubungi. Coba lagi.');
+    if (!email) throw new Error('Username atau password salah.');
     const { data, error } = await SB.auth.signInWithPassword({ email, password: pw });
     if (error) throw new Error(/banned/i.test(error.message) ? 'Akun ini dinonaktifkan. Hubungi Super Admin.' : /rate|many/i.test(error.message) ? 'Terlalu banyak percobaan. Tunggu sebentar.' : 'Username atau password salah.');
     return data.session;

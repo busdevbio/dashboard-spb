@@ -1,5 +1,9 @@
 // Dashboard SPB · Edge Function "admin-pengguna"
 // Membuat akun, mereset password, dan mengaktifkan/menonaktifkan pengguna.
+// Pengguna login dengan USERNAME + password. Supabase Auth tetap mewajibkan alamat email, jadi setiap akun
+// diberi alamat internal otomatis: <username>@<domain>. Domain diambil dari secret AUTH_EMAIL_DOMAIN bila diisi,
+// atau dari domain email Super Admin yang membuat akun. Alamat ini tidak dipakai untuk mengirim email apa pun.
+// Catatan: Supabase menolak domain uji (example.com, .invalid, .test), jadi pakai domain sungguhan, mis. plnepi.co.id.
 // Hanya bisa dipanggil oleh Super Admin aktif. Password sementara dibuat di server dan
 // dikembalikan SATU KALI ke pemanggil untuk disampaikan lewat jalur pribadi.
 //
@@ -50,16 +54,15 @@ Deno.serve(async (req) => {
   // 2) buat akun
   if (aksi === "buat") {
     const username = String(b.username || "").trim().toLowerCase();
-    const email = String(b.email || "").trim().toLowerCase();
     const nama = String(b.nama || "").trim();
     const peran = String(b.peran || "anggota");
-    const noWa = b.no_wa ? String(b.no_wa).trim() : null;
     const grup = Array.isArray(b.grup) ? b.grup.map(String) : [];
-    if (!/^[a-z0-9._-]{3,40}$/.test(username)) return json({ error: "Username 3–40 karakter: huruf kecil, angka, titik, garis bawah, atau strip" }, 400);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Email tidak valid" }, 400);
+    if (!/^[a-z0-9._-]{3,40}$/.test(username) || !/^[a-z0-9]/.test(username)) return json({ error: "Username 3–40 karakter: huruf kecil, angka, titik, garis bawah, atau strip; diawali huruf/angka" }, 400);
     if (!nama) return json({ error: "Nama wajib diisi" }, 400);
     if (!PERAN.includes(peran)) return json({ error: "Role tidak dikenal" }, 400);
-    if (noWa && !/^\+[1-9][0-9]{7,14}$/.test(noWa)) return json({ error: "Nomor WA format +62…, tanpa spasi" }, 400);
+    const domain = (Deno.env.get("AUTH_EMAIL_DOMAIN") || String(who.user.email || "").split("@")[1] || "").toLowerCase();
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return json({ error: "Domain alamat internal belum diatur. Isi secret AUTH_EMAIL_DOMAIN di Supabase (mis. plnepi.co.id)." }, 500);
+    const email = `${username}@${domain}`;
     const { data: ada } = await admin.from("pengguna").select("id").eq("username", username).maybeSingle();
     if (ada) return json({ error: "Username sudah dipakai" }, 409);
 
@@ -67,7 +70,12 @@ Deno.serve(async (req) => {
     const { data: dibuat, error: e1 } = await admin.auth.admin.createUser({
       email, password: temp, email_confirm: true, user_metadata: { username, nama },
     });
-    if (e1 || !dibuat?.user) return json({ error: "Gagal membuat akun: " + (e1?.message || "tidak diketahui") }, 400);
+    if (e1 || !dibuat?.user) {
+      const m = e1?.message || "tidak diketahui";
+      if (/already|registered|exists/i.test(m)) return json({ error: "Username sudah pernah dipakai (termasuk akun yang dinonaktifkan)" }, 409);
+      if (/invalid/i.test(m)) return json({ error: `Supabase menolak alamat internal ${email}. Atur secret AUTH_EMAIL_DOMAIN ke domain sungguhan, mis. plnepi.co.id.` }, 400);
+      return json({ error: "Gagal membuat akun: " + m }, 400);
+    }
     const id = dibuat.user.id;
     const { error: e2 } = await admin.from("pengguna").update({
       username, nama, email,
@@ -75,7 +83,6 @@ Deno.serve(async (req) => {
       peran,
       penerima_eskalasi: peran === "superadmin" && !!b.penerima_eskalasi,
       layanan: !!b.layanan,
-      no_wa: noWa,
       aktif: true,
       wajib_ganti_password: true,
     }).eq("id", id);

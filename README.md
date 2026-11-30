@@ -53,8 +53,10 @@ Akun hanya dibuat oleh Super Admin dari dashboard. (Bila lupa, akun liar tetap n
 (Atau lewat CLI: `supabase functions deploy admin-pengguna`.) Tidak perlu menambah secret: `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` sudah tersedia otomatis.
 
 ### 5. Buat Super Admin pertama
-1. **Authentication → Users → Add user → Create new user**: email + password, centang **Auto Confirm User**.
-2. **SQL Editor**: buka `supabase/bootstrap_superadmin.sql`, ganti email/nama/username, **Run**.
+Login dashboard hanya memakai **username + password**. Supabase tetap mewajibkan alamat email di belakang layar, jadi setiap akun diberi alamat internal `username@plnepi.co.id`. Alamat ini tidak dipakai mengirim email dan tidak perlu diketahui pengguna.
+1. **Authentication → Users → Add user → Create new user**: Email `akhmad.kunio@plnepi.co.id` (bagian sebelum @ = username), password bebas, centang **Auto Confirm User**.
+2. **SQL Editor**: buka `supabase/bootstrap_superadmin.sql`, sesuaikan nama/jabatan/username, **Run**.
+3. Akun berikutnya dibuat dari dashboard dan otomatis memakai domain yang sama. Supabase menolak domain uji seperti `example.com` atau `.invalid`, jadi pakai domain sungguhan. Bila ingin domain lain, isi secret **`AUTH_EMAIL_DOMAIN`** di **Edge Functions → Secrets**.
 
 ### 6. Isi `config.js`
 **Project Settings → API Keys** (atau **Data API**): salin **Project URL** dan **publishable key** (`sb_publishable_…`, atau *anon public* pada proyek lama) ke `config.js`.
@@ -72,8 +74,8 @@ Alamat: `https://<akun>.github.io/dashboard-spb/`.
 Lalu di Supabase: **Authentication → URL Configuration → Site URL** = alamat tersebut.
 
 ### 8. Buat akun tim
-Masuk sebagai Super Admin → **Pengaturan → Pengguna → + Tambah pengguna**. Isi nama, username, email kantor, role, dan nomor WA (untuk bot nanti).
-Password sementara tampil **sekali**; sampaikan lewat jalur pribadi. Pengguna wajib menggantinya saat login pertama.
+Masuk sebagai Super Admin → **Pengaturan → Pengguna → + Tambah pengguna**. Isi nama, username, jabatan, dan role.
+Password sementara tampil **sekali**; sampaikan username dan password langsung ke orangnya (jangan lewat grup). Pengguna wajib menggantinya saat login pertama. Lupa password = minta Super Admin reset.
 
 ---
 
@@ -90,7 +92,7 @@ Password sementara tampil **sekali**; sampaikan lewat jalur pribadi. Pengguna wa
 - **Paket Supabase.** Paket gratis menjeda proyek yang sepi aktivitas selama 7 hari dan tidak punya backup harian. Untuk produksi disarankan **Pro (mulai USD 25/bulan per organisasi, backup harian 7 hari, tidak dijeda)**. Cek harga terbaru di https://supabase.com/pricing.
 - **Lokasi data.** Data tersimpan di server Supabase (cloud pihak ketiga, region pilihan Anda). Pastikan sesuai kebijakan TI/keamanan informasi PLN EPI dan ketentuan lokasi data (mis. PP 71/2019 tentang PSTE). Penerapannya pada kasus ini **belum diverifikasi**.
 - **Kode publik, data privat.** Repo boleh publik karena tidak ada data di dalamnya. Tautan internal (SharePoint, dll.) ditambahkan lewat dashboard, bukan ditulis di kode.
-- **Login**: password disimpan Supabase Auth (bcrypt). Akun nonaktif diblokir login dan tidak bisa membaca data.
+- **Login**: username + password; password disimpan Supabase Auth (bcrypt). Tidak ada reset lewat email atau WA; reset oleh Super Admin. Akun nonaktif diblokir login dan tidak bisa membaca data.
 
 ### Aturan yang dijaga server vs. browser
 Diperiksa **database** (tidak bisa diakali dari browser): hanya Manager/VP yang menugaskan orang lain; PIC terkunci (pengalihan oleh Manager atau VP pemberi tugas); milestone & rebaseline hanya Manager; tugas tidak bisa dihapus, pembatalan wajib alasan dan hanya oleh yang berhak; keputusan permintaan hanya Manager; komentar, riwayat tenggat, dan log tidak bisa diubah/dihapus; pesan hanya terbaca pengirim, penerima, dan Super Admin; role/profil hanya diubah Super Admin.
