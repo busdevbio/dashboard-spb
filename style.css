@@ -388,3 +388,8 @@ details.more{border:1px solid var(--line);border-radius:10px;padding:6px 12px}de
 .lklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.lklist li{display:flex;align-items:center;gap:10px}.lklist .lrow{flex:1;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line)}.lklist .lt strong{font-size:14.5px}.lklist .lt small{font-size:12.5px;white-space:normal}.lklist li>.btn{flex:0 0 auto}
 /* ---- v24 bahasa ---- */
 .lang{flex:0 0 auto}.lang button{min-height:34px;padding:0 10px;font-size:12.5px}
+.msg{color:var(--ink)}.msg .tag{white-space:normal}.tag .by{font-weight:700}.tag .by::before{content:" · "}
+.msg .mt{margin:8px 0 4px;font-size:15px;font-weight:800}
+.mrows{display:grid;grid-template-columns:minmax(6em,10.5em) 1fr;gap:3px 14px;margin:4px 0 10px;font-size:14px}.mrows>div{display:contents}.mrows dt{color:var(--ink2);font-weight:700}.mrows dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:520px){.mrows{grid-template-columns:1fr;gap:0}.mrows dd{margin-bottom:5px}}
+details.panel.dd{padding:6px 16px}details.panel.dd>summary{min-height:48px}details.panel.dd>summary h2{margin:0}details.panel.dd[open]>summary{margin-bottom:6px}
