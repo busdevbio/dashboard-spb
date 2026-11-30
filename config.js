@@ -1,9 +1,8 @@
-// Dashboard SPB · koneksi ke Supabase
-// Isi dari Supabase Dashboard → Project Settings → API (Data API):
-//   url = Project URL, key = publishable key (sb_publishable_…) atau anon public key.
+// Dashboard SPB · koneksi ke Supabase (proyek dashboard-spb, region Singapura)
+// url = Project URL, key = publishable key (sb_publishable_…).
 // Kunci ini memang dirancang untuk dipakai di browser dan aman ditaruh di repo publik:
 // semua akses data dibatasi aturan RLS di database. JANGAN taruh service_role / secret key di sini.
 window.SPB_CONFIG = {
-  url: 'https://GANTI-ID-PROYEK.supabase.co',
-  key: 'GANTI-DENGAN-PUBLISHABLE-KEY',
+  url: 'https://xkdyitwpbertbdbcyitt.supabase.co',
+  key: 'sb_publishable_Jv7Z0WDNER8E4GrEtnX9Vg_r66SB6Iv',
 };

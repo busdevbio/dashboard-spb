@@ -1,5 +1,7 @@
 # Dashboard SPB · versi produksi
 
+> **Status 30/11/2026:** proyek Supabase `dashboard-spb` (ref `xkdyitwpbertbdbcyitt`, Singapura, paket gratis) sudah dibuat; migrasi 0001–0003 dan Edge Function `admin-pengguna` sudah terpasang; `config.js` sudah terisi. Sisa: matikan pendaftaran bebas, Super Admin pertama, nyalakan GitHub Pages.
+
 Dashboard monitoring dan project management Bidang SPB Bio, Direktorat Biomassa PT PLN Energi Primer Indonesia.
 Terpisah dari bioenergi-plnepi.bio.
 
@@ -44,9 +46,7 @@ scripts/auto-push.ps1 / .sh                      commit + push otomatis saat fil
 Akun hanya dibuat oleh Super Admin dari dashboard. (Bila lupa, akun liar tetap nonaktif dan tidak bisa membaca data, tetapi lebih baik ditutup.)
 
 ### 3. Buat database
-**SQL Editor → New query**, jalankan berurutan:
-1. isi `supabase/migrations/20261130000001_skema_awal.sql` → **Run**
-2. isi `supabase/migrations/20261130000002_seed_struktur.sql` → **Run**
+**SQL Editor → New query**, jalankan semua file di `supabase/migrations/` berurutan menurut nama (0001 skema, 0002 data awal, 0003 pengerasan, dst.) → **Run**.
 
 ### 4. Pasang Edge Function `admin-pengguna`
 **Edge Functions → Deploy a new function → Via Editor**, nama **`admin-pengguna`**, tempel isi `supabase/functions/admin-pengguna/index.ts`, lalu **Deploy**.
