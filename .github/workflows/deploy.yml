@@ -33,9 +33,25 @@ jobs:
           if grep -q "GANTI" config.js; then
             echo "::warning::config.js belum diisi URL dan publishable key Supabase. Halaman akan tampil 'Belum terhubung ke database'."
           fi
-          if grep -Eiq "service_role|sb_secret_" config.js; then
-            echo "::error::config.js berisi kunci rahasia (service_role/secret). Hapus segera dan ganti kuncinya di Supabase."; exit 1
-          fi
+          # Tolak bila nilai key adalah kunci rahasia: sb_secret_… atau JWT lama ber-role service_role.
+          # Hanya nilai kunci yang diperiksa, bukan komentar.
+          python3 - <<'PY'
+          import re, json, base64, sys
+          s = open("config.js").read()
+          s = re.sub(r"//.*", "", s)
+          tokens = re.findall(r"sb_secret_[A-Za-z0-9_-]{8,}", s)
+          for jwt in re.findall(r"eyJ[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+", s):
+              try:
+                  payload = json.loads(base64.urlsafe_b64decode(jwt + "=" * (-len(jwt) % 4)))
+                  if payload.get("role") == "service_role":
+                      tokens.append("JWT service_role")
+              except Exception:
+                  pass
+          if tokens:
+              print("::error::config.js berisi kunci rahasia Supabase. Hapus segera dan ganti kuncinya di Supabase (Project Settings → API Keys).")
+              sys.exit(1)
+          print("config.js aman: tidak ada kunci rahasia.")
+          PY
 
       - name: Siapkan folder situs
         run: |
