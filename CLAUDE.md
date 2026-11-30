@@ -37,6 +37,7 @@ cd test && npm i pg@8
 - 30/11/2026: tombol Lanjutkan di bilah atas dihapus; butir Kotak masuk tampil terstruktur (pengaju di label, judul, baris Jadwal/Ruangan/Konsumsi/Peserta, dst.); panel kanan Kotak masuk (Manager, Agenda, Tenggat, Pesan terkirim) berupa dropdown, status buka/tutup disimpan per browser.
 - 30/11/2026: agenda punya bentuk rapat (offline/online/hybrid), mitra, tautan rapat (wajib untuk online & hybrid), lokasi kantor/luar kantor. Rapat di kantor: ruangan dipilih admin layanan saat menandai Siap dari tabel `ruangan` (per lantai, bisa lebih dari satu, peringatan bila bentrok) + konfirmasi konsumsi. Daftar ruangan di database (migrasi 20261130000004), belum ada menu kelolanya.
 - 30/11/2026: tab Daftar di Agenda diganti tampilan Hari: satu tanggal (pemilih tanggal + ‹ Hari ini ›), kartu agenda lengkap dengan tombol Buka tautan rapat; judul hari di tampilan Minggu membuka tampilan Hari.
+- 30/11/2026: di agenda, label "Peserta" diganti "Yang hadir dari tim" (peserta rapat termasuk mitra; yang dipilih di form hanya anggota tim). Kolom database `agenda_peserta` tetap.
 - Masih dijaga tampilan (rencana pindah ke RPC saat bot WA): alur review, batas durasi 7 hari, toleransi perpanjangan.
 
 ## Rencana berikutnya
