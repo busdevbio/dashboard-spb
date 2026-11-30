@@ -94,6 +94,12 @@ const err=async(uid,sql,p)=>{try{await as(uid,sql,p);return null}catch(e){return
   const a=(await as(U.isna,"insert into agenda(judul,tanggal,jam_mulai,dibuat_oleh,minta_ruang,layanan_status) values('Rakor','2026-12-02','09:00',$1,true,'diajukan') returning id",[U.isna])).rows[0];
   ok('petugas layanan memproses agenda orang lain',(await as(U.sek,"update agenda set layanan_status='siap' where id=$1",[a.id])).rowCount===1);
   ok('anggota lain tidak bisa ubah agenda',(await as(U.tut,"update agenda set judul='x' where id=$1",[a.id])).rowCount===0);
+  const rg=(await as(U.isna,"select id from ruangan where lantai=8 order by urut")).rows;
+  ok('semua pengguna aktif membaca daftar ruangan (26 ruang, 7 di Lt 8)',(await as(U.isna,"select * from ruangan")).rowCount===26&&rg.length===7);
+  ok('anggota ditolak menambah ruangan',!!(await err(U.isna,"insert into ruangan(nama,kapasitas,lantai) values('X',5,7)")));
+  ok('petugas layanan menetapkan 2 ruangan untuk agenda',(await as(U.sek,"insert into agenda_ruangan values($1,$2),($1,$3)",[a.id,rg[0].id,rg[1].id])).rowCount===2);
+  ok('anggota lain tidak bisa menetapkan ruangan',!!(await err(U.tut,"insert into agenda_ruangan values($1,$2)",[a.id,rg[2].id])));
+  ok('bentuk rapat online wajib tautan https',!!(await err(U.isna,"insert into agenda(judul,tanggal,jam_mulai,dibuat_oleh,bentuk,tautan_rapat) values('Daring','2026-12-02','09:00',$1,'online','zoom.us/x')",[U.isna])));
   ok('VP: catat arahan',(await as(U.vp,"insert into arahan(portofolio_id,sumber,teks,dicatat_oleh) values('g2','vp','Siapkan perbandingan harga',$1)",[U.vp])).rowCount===1);
   await as(U.isna,"insert into log_aktivitas(pengguna_id,aksi) values($1,'uji')",[U.isna]);
   ok('anggota tidak bisa membaca log',(await as(U.isna,"select * from log_aktivitas")).rowCount===0);

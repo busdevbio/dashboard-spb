@@ -156,11 +156,12 @@ function browser(uid, label) {
   await I.save();
   ok('agenda + 2 peserta + preferensi tersimpan', (await sql('select * from agenda')).length === 1 && (await sql('select * from agenda_peserta')).length === 2 && (await sql('select * from preferensi_pengguna')).length === 1, I.ctx.errors);
   const F = browser(U.sek, 'Fikri'); await F.load();
-  F.ev(`(()=>{const a=S.agenda[0];a.layanan='siap';a.layananOleh=me.id;a.layananPada=new Date().toISOString();a.layananCatatan='Ruang Lt. 5, snack 15';S.tautan.push({id:uid(),nama:'Dashboard Kontrak Biomassa',url:'https://contoh.sharepoint.com/kontrak',ket:'Kontrak pemasok'});save()})()`);
+  F.ev(`(()=>{const a=S.agenda[0];a.layanan='siap';a.layananOleh=me.id;a.layananPada=new Date().toISOString();a.layananCatatan='Ruang Lt. 5, snack 15';a.ruangan=S.ruangan.filter(r=>r.lantai===9).slice(0,2).map(r=>r.id);a.konsumsi.siap=true;S.tautan.push({id:uid(),nama:'Dashboard Kontrak Biomassa',url:'https://contoh.sharepoint.com/kontrak',ket:'Kontrak pemasok'});save()})()`);
   await F.save();
-  ok('Fikri memproses layanan + menambah tautan', (await sql("select * from agenda where layanan_status='siap'")).length === 1 && (await sql('select * from tautan')).length === 3, F.ctx.errors);
+  ok('Fikri memproses layanan + menambah tautan', (await sql("select * from agenda where layanan_status='siap'")).length === 1 && (await sql('select * from agenda_ruangan')).length === 2 && (await sql('select * from agenda where konsumsi_siap')).length === 1 && (await sql('select * from tautan')).length === 3, F.ctx.errors);
   await I.refresh();
   ok('agenda: jam tampil HH:MM, tidak ada perubahan palsu', I.ev('S.agenda[0].jam') === '13:30' && I.diffCount() === 0, I.diffCount());
+  ok('agenda: ruangan Lt 9 terbaca pemohon', I.ev("S.agenda[0].ruangan.map(id=>S.ruangan.find(r=>r.id===id).lantai).join()") === '9,9');
   // pembatalan oleh Manager (sama dengan cancelTask di dashboard)
   await M.refresh();
   M.ev(`(()=>{const now=new Date().toISOString();S.tasks.push({id:uid(),no:2,subgrup:'s13',judul:'Tugas yang akan dibatalkan',status:'todo',prioritas:'sedang',pic:me.id,mulai:today(),tenggat:addDays(today(),3),baseline:'',milestone:false,menunggu:'',terkait:'',tautan:'',catatan:'',tags:[],ditugaskanOleh:'',ditugaskanPada:'',diterima:'',ack:{},acc:'',langkah:[],alasan:'',butuh:'',hasil:'',terhambatSejak:'',ext:0,extLog:[],dibuatOleh:me.id,dibuatPada:now,selesaiPada:''});save()})()`);

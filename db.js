@@ -75,11 +75,15 @@
       return o;
     });
     const notes = d.arahan.map(r => ({ id: r.id, grup: r.portofolio_id, sumber: r.sumber, teks: r.teks, tanggal: DT(r.tanggal), done: r.selesai, by: E(r.selesai_oleh), at: TS(r.selesai_pada), oleh: E(r.dicatat_oleh), dibuat: TS(r.dibuat_pada) }));
-    const ps = by(d.agenda_peserta, 'agenda_id');
+    const ps = by(d.agenda_peserta, 'agenda_id'), ar = by(d.agenda_ruangan, 'agenda_id');
+    const ruangan = (d.ruangan || []).sort((a, b) => a.lantai - b.lantai || a.urut - b.urut || a.nama.localeCompare(b.nama))
+      .map(r => ({ id: r.id, nama: r.nama, kapasitas: r.kapasitas, lantai: r.lantai, area: r.area, aktif: r.aktif }));
     const agenda = d.agenda.map(r => ({
       id: r.id, judul: r.judul, tanggal: DT(r.tanggal), jam: T5(r.jam_mulai), selesai: T5(r.jam_selesai), tempat: r.tempat,
       peserta: (ps.get(r.id) || []).map(x => x.pengguna_id), oleh: r.dibuat_oleh,
-      ruang: { minta: r.minta_ruang, nama: r.ruang_nama }, konsumsi: { minta: r.minta_konsumsi, jumlah: r.konsumsi_jumlah, jenis: r.konsumsi_jenis, catatan: r.konsumsi_catatan },
+      ruang: { minta: r.minta_ruang, nama: r.ruang_nama }, konsumsi: { minta: r.minta_konsumsi, jumlah: r.konsumsi_jumlah, jenis: r.konsumsi_jenis, catatan: r.konsumsi_catatan, siap: r.konsumsi_siap },
+      mitra: E(r.mitra), bentuk: r.bentuk || 'offline', tautan: E(r.tautan_rapat), lokasi: r.lokasi || 'kantor',
+      ruangan: (ar.get(r.id) || []).map(x => x.ruangan_id),
       layanan: E(r.layanan_status), layananCatatan: r.layanan_catatan, layananOleh: E(r.layanan_oleh), layananPada: TS(r.layanan_pada),
       dibuat: TS(r.dibuat_pada), batal: r.batal,
     }));
@@ -94,7 +98,7 @@
     const cfgRow = d.pengaturan.find(r => r.kunci === 'folder_dokumen');
     const pref = d.preferensi_pengguna.find(r => r.pengguna_id === myId);
     return {
-      v: 15, users, groups, tasks, batal, req, notes, agenda, pesan, tautan,
+      v: 15, users, groups, tasks, batal, req, notes, agenda, ruangan, pesan, tautan,
       cfg: cfgRow ? cfgRow.nilai : { folderNama: 'BUSDEV BIO', folderUrl: '' },
       snz: myId ? { [myId]: (pref && pref.tunda) || {} } : {},
       seen: myId && pref && pref.aturan_dilihat ? { [myId]: DT(pref.aturan_dilihat) } : {},
@@ -147,10 +151,12 @@
         id: a.id, judul: a.judul, tanggal: a.tanggal, jam_mulai: a.jam, jam_selesai: N(a.selesai), tempat: E(a.tempat), dibuat_oleh: a.oleh,
         minta_ruang: B(a.ruang && a.ruang.minta), ruang_nama: E(a.ruang && a.ruang.nama),
         minta_konsumsi: B(a.konsumsi && a.konsumsi.minta), konsumsi_jumlah: (a.konsumsi && a.konsumsi.jumlah) || 0,
-        konsumsi_jenis: E(a.konsumsi && a.konsumsi.jenis), konsumsi_catatan: E(a.konsumsi && a.konsumsi.catatan),
+        konsumsi_jenis: E(a.konsumsi && a.konsumsi.jenis), konsumsi_catatan: E(a.konsumsi && a.konsumsi.catatan), konsumsi_siap: B(a.konsumsi && a.konsumsi.siap),
+        mitra: E(a.mitra), bentuk: a.bentuk || 'offline', tautan_rapat: E(a.tautan), lokasi: a.lokasi || 'kantor',
         layanan_status: N(a.layanan), layanan_catatan: E(a.layananCatatan), layanan_oleh: N(a.layananOleh), layanan_pada: N(a.layananPada),
         batal: B(a.batal), dibuat_pada: N(a.dibuat) || undefined })) },
     { t: 'agenda_peserta', pk: ['agenda_id', 'pengguna_id'], upd: false, del: true, rows: () => (S.agenda || []).flatMap(a => (a.peserta || []).map(u => ({ agenda_id: a.id, pengguna_id: u }))) },
+    { t: 'agenda_ruangan', pk: ['agenda_id', 'ruangan_id'], upd: false, del: true, rows: () => (S.agenda || []).flatMap(a => (a.ruangan || []).map(r => ({ agenda_id: a.id, ruangan_id: r }))) },
     { t: 'pesan', pk: ['id'], upd: false, rows: () => (S.pesan || []).map(p => ({ id: p.id, pengirim_id: p.dari, teks: p.teks, dibuat_pada: N(p.at) || undefined })) },
     { t: 'pesan_penerima', pk: ['pesan_id', 'pengguna_id'], rows: () => (S.pesan || []).flatMap(p => (p.ke || []).map(u => ({ pesan_id: p.id, pengguna_id: u, dibaca_pada: N((p.baca || {})[u]) }))) },
     { t: 'pesan_balasan', pk: ['id'], upd: false, rows: () => (S.pesan || []).flatMap(p => (p.balasan || []).map(x => ({ id: idOf(x), pesan_id: p.id, penulis_id: x.by, teks: x.teks, dibuat_pada: N(x.at) || undefined }))) },
@@ -172,7 +178,7 @@
   // =================================================================
   const DB = { ok: siap, sb: SB, gen: 0, snap: new Map(), busy: () => false, onApply: null, onError: null, onSaved: null, myId: '' };
   const TABEL = ['pengguna', 'pengguna_portofolio', 'portofolio', 'program', 'arahan', 'tugas', 'tugas_checklist', 'tugas_komentar',
-    'tugas_riwayat_tenggat', 'tugas_dilihat', 'permintaan', 'agenda', 'agenda_peserta', 'pesan', 'pesan_penerima', 'pesan_balasan',
+    'tugas_riwayat_tenggat', 'tugas_dilihat', 'permintaan', 'agenda', 'agenda_peserta', 'agenda_ruangan', 'ruangan', 'pesan', 'pesan_penerima', 'pesan_balasan',
     'tautan', 'pengaturan', 'preferensi_pengguna'];
   async function ambil(t) {
     const out = [];
