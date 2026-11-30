@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+~$*
+_site/
+node_modules/
+.env
+supabase/.temp/

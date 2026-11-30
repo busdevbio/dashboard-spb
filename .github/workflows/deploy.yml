@@ -1,0 +1,53 @@
+# Terbitkan Dashboard SPB ke GitHub Pages setiap kali ada push ke branch main.
+# Hanya file aplikasi yang diterbitkan; folder supabase/, test/, scripts/ tidak ikut.
+name: Deploy Dashboard SPB ke GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cek file wajib dan konfigurasi
+        run: |
+          for f in index.html dashboard.html core.js db.js config.js i18n.js style.css vendor/supabase.js; do
+            test -s "$f" || { echo "File $f tidak ada atau kosong"; exit 1; }
+          done
+          if grep -q "GANTI" config.js; then
+            echo "::warning::config.js belum diisi URL dan publishable key Supabase. Halaman akan tampil 'Belum terhubung ke database'."
+          fi
+          if grep -Eiq "service_role|sb_secret_" config.js; then
+            echo "::error::config.js berisi kunci rahasia (service_role/secret). Hapus segera dan ganti kuncinya di Supabase."; exit 1
+          fi
+
+      - name: Siapkan folder situs
+        run: |
+          mkdir -p _site/vendor
+          cp index.html dashboard.html core.js db.js config.js i18n.js style.css .nojekyll _site/
+          cp vendor/supabase.js _site/vendor/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
