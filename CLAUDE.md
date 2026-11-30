@@ -35,6 +35,7 @@ cd test && npm i pg@8
 - 30/11/2026: produksi di Supabase + GitHub Pages; HTML/JS; login username+password (alamat internal username@plnepi.co.id, bisa diganti via secret AUTH_EMAIL_DOMAIN); belum ada nomor WA di formulir; reset password oleh Super Admin.
 - Aturan yang dijaga server: penugasan hanya Manager/VP, PIC terkunci, milestone & rebaseline hanya Manager, tugas tidak bisa dihapus, keputusan permintaan hanya Manager, riwayat hanya tambah.
 - 30/11/2026: tombol Lanjutkan di bilah atas dihapus; butir Kotak masuk tampil terstruktur (pengaju di label, judul, baris Jadwal/Ruangan/Konsumsi/Peserta, dst.); panel kanan Kotak masuk (Manager, Agenda, Tenggat, Pesan terkirim) berupa dropdown, status buka/tutup disimpan per browser.
+- 30/11/2026: agenda punya bentuk rapat (offline/online/hybrid), mitra, tautan rapat (wajib untuk online & hybrid), lokasi kantor/luar kantor. Rapat di kantor: ruangan dipilih admin layanan saat menandai Siap dari tabel `ruangan` (per lantai, bisa lebih dari satu, peringatan bila bentrok) + konfirmasi konsumsi. Daftar ruangan di database (migrasi 20261130000004), belum ada menu kelolanya.
 - Masih dijaga tampilan (rencana pindah ke RPC saat bot WA): alur review, batas durasi 7 hari, toleransi perpanjangan.
 
 ## Rencana berikutnya
