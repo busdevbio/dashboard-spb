@@ -54,6 +54,11 @@
       a(g.nama);
       a(g.deskripsi);
     });
+    (S.targets || []).forEach((g) => {
+      a(g.sasaran);
+      a(g.selesaiBila);
+      a(g.catatanEval);
+    });
     (S.tautan || []).forEach((l) => {
       a(l.nama);
       a(l.ket);
@@ -71,6 +76,86 @@
 
   // ---- teks utuh ----
   const EX = {
+    // ---- target mingguan: menu Portofolio, form target & evaluasi, form tugas ----
+    'Target mingguan': 'Weekly targets',
+    'Target mingguan per program: hasil yang ingin dicapai minggu ini, progres tugas, dan evaluasi Manager mulai Jumat. Peta target menampilkan target per minggu.':
+      "Weekly targets per program: the result to achieve this week, task progress, and the Manager's evaluation from Friday. The target map shows targets per week.",
+    'Ke minggu ini': 'Back to this week',
+    'Peta target': 'Target map',
+    '+ Tambah target': '+ Add target',
+    'Tambah target': 'Add target',
+    'Tercapai': 'Achieved',
+    'Sebagian': 'Partly achieved',
+    'Tidak tercapai': 'Not achieved',
+    'Rencana': 'Planned',
+    'Berjalan': 'This week',
+    'Menunggu evaluasi': 'Awaiting evaluation',
+    'Tugas belum oke': 'Tasks not yet approved',
+    'tugas untuk target': 'tasks for targets',
+    'Kendala 🚩': 'Blockers 🚩',
+    'pada tugas untuk target': 'on tasks for targets',
+    'semua sudah dievaluasi': 'all evaluated',
+    'rencana': 'planned',
+    'menunggu evaluasi': 'awaiting evaluation',
+    'Selesai bila:': 'Done when:',
+    'Selesai bila': 'Done when',
+    'Belum ada tugas untuk target ini.': 'No tasks for this target yet.',
+    '+ Tambah tugas untuk target ini': '+ Add a task for this target',
+    'Evaluasi target': 'Evaluate target',
+    'Ubah target': 'Edit target',
+    'Hapus target': 'Delete target',
+    'Dibawa ke': 'Carried over to',
+    'Buat target pertama minggu ini': "Create this week's first target",
+    'Target = hasil yang ingin dicapai satu program dalam satu minggu (Senin–Jumat), dengan definisi "Selesai bila". Tugas dikaitkan ke target lewat form tugas.':
+      'A target = the result one program aims to achieve in one week (Monday–Friday), with a "Done when" definition. Tasks are linked to a target in the task form.',
+    'Belum ada target minggu ini.': 'No targets this week yet.',
+    'Tidak ada target pada minggu ini.': 'No targets in this week.',
+    'Tanpa target minggu ini:': 'Without a target this week:',
+    '8 minggu': '8 weeks',
+    'Kuartal ini': 'This quarter',
+    '6 bulan': '6 months',
+    'Belum ada target dalam rentang ini.': 'No targets in this range.',
+    'Cara membaca': 'How to read',
+    'Pilih program': 'Choose a program',
+    'Sasaran': 'Goal',
+    '(hasil yang ingin dicapai, bukan aktivitas)': '(the result to achieve, not an activity)',
+    'PIC target': 'Target PIC',
+    '◆ Milestone': '◆ Milestone',
+    '(boleh sampai 52 minggu ke depan; target biasa 8 minggu)': '(up to 52 weeks ahead; regular targets 8 weeks)',
+    'Program tidak bisa diganti karena sudah ada tugas yang tertaut.':
+      'The program cannot be changed because tasks are already linked.',
+    'Target yang sudah punya tugas tidak bisa dihapus.': 'A target that already has tasks cannot be deleted.',
+    'mis. HoA PNRE siap paraf': 'e.g. PNRE HoA ready for initials',
+    'mis. draft HoA final sudah dikirim ke PNRE dan disetujui legal':
+      'e.g. final HoA draft sent to PNRE and approved by legal',
+    'Sasaran wajib diisi.': 'Goal is required.',
+    '"Selesai bila" wajib diisi.': '"Done when" is required.',
+    'Catatan evaluasi': 'Evaluation note',
+    '(wajib bila tidak tercapai penuh)': '(required unless fully achieved)',
+    'Bawa ke minggu berikutnya': 'Carry over to next week',
+    '(target baru; tugas open ikut pindah)': '(new target; open tasks move with it)',
+    'Simpan evaluasi': 'Save evaluation',
+    'Apa yang tercapai, apa yang belum, dan kenapa': 'What was achieved, what was not, and why',
+    'Pilih hasil.': 'Choose a result.',
+    'Catatan wajib diisi bila target tidak tercapai penuh.': 'A note is required unless the target is fully achieved.',
+    'Evaluasi tersimpan.': 'Evaluation saved.',
+    'Lihat di Minggu ini': 'Show in This week',
+    'Evaluasi': 'Evaluate',
+    'Hasil:': 'Result:',
+    'Untuk target': 'For target',
+    'Tanpa target': 'No target',
+    'Tanpa target ✕': 'No target ✕',
+    'Target program ini': "This program's targets",
+    'Target program lain (program ikut diganti)': "Other programs' targets (the program changes too)",
+    'Program diam (> 14 hari)': 'Idle programs (> 14 days)',
+    '⚠ Program diam:': '⚠ Idle programs:',
+    'Pilih minggu': 'Choose week',
+    'Minggu sebelumnya': 'Previous week',
+    'Minggu berikutnya': 'Next week',
+    'Rentang peta': 'Map range',
+    'Tampilan': 'View',
+    'Program diam': 'Idle program',
+    'Dibawa dari minggu sebelumnya': 'Carried over from the previous week',
     // ---- langkah 4: Kotak masuk, Program, rakor, laporan, aturan ----
     'Satu tugas, satu PIC, satu deadline': 'One task, one PIC, one deadline',
     'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.':
@@ -106,8 +191,6 @@
     'Pilih program dan deadline (hari ini atau sesudahnya) untuk tugasnya.':
       'Choose a program and a deadline (today or later) for the task.',
     'Tugas sudah ditutup, PIC tidak bisa dialihkan.': 'The task is closed; the PIC cannot be reassigned.',
-    'Kartu setiap program: status (Delay, At risk, On track), tugas open, kendala, lewat deadline, dan milestone berikutnya.':
-      'A card for each program: status (Delay, At risk, On track), open tasks, blockers, past-deadline tasks, and the next milestone.',
     'Cara membaca status program': 'How to read program status',
     'Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.':
       'A task counts as done once it is closed and the Manager marks it Approved.',
@@ -424,7 +507,6 @@
     'At risk': 'At risk',
     'On track': 'On track',
     'Belum ada tugas': 'No tasks yet',
-    'Status program': 'Program status',
     'Tautan penting': 'Key links',
     'Kelola tautan': 'Manage links',
     'Belum ada tautan.': 'No links yet.',
@@ -939,8 +1021,8 @@
     'Semua (sesuai role)': 'All (by role)',
     'Semua tugas dalam tampilan Kanban atau daftar. Seret kartu, atau pakai tombol di kartu, untuk mengubah status. Kolom Selesai berisi 14 hari terakhir; sisanya di Riwayat.':
       'All tasks as a Kanban board or list. Drag a card, or use the buttons on it, to change status. The Done column shows the last 14 days; the rest is in History.',
-    'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Status program (RAG) dihitung otomatis:':
-      'A numbered two-level structure like a WBS: portfolios (1, 2) contain programs (1.1, 1.2, …). Each task belongs to one program and gets an automatic code, e.g. 1.2-3. Program status (RAG) is calculated automatically:',
+    'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Target mingguan per program dibuat Manager di menu Portofolio.':
+      'A numbered two-level structure like a WBS: portfolios (1, 2) contain programs (1.1, 1.2, …). Each task belongs to one program and gets an automatic code, e.g. 1.2-3. Weekly targets per program are set by the Manager in the Portfolio menu.',
     'Tugas, milestone, dan timeline': 'Tasks, milestones and timeline',
     'atau': 'or',
     'bcrypt atau Argon2 di server; sesi cookie HttpOnly + Secure.':
@@ -1225,6 +1307,46 @@
     [/\. Klik untuk mengisi\./g, '. Click to fill in.'],
   ];
   const PH0 = [
+    // ---- target mingguan ----
+    [/^dibawa (\d+)×$/, 'carried over $1×'],
+    [/(\d+)\/(\d+) tugas oke/g, '$1/$2 tasks approved'],
+    [/^(\d+) belum dievaluasi$/, '$1 not yet evaluated'],
+    [/^dinilai Jumat (\S+)$/, 'evaluated on Friday $1'],
+    [/^\(mulai Jumat (\S+)\)$/, '(from Friday $1)'],
+    [/^\(menunggu evaluasi\)$/, '(awaiting evaluation)'],
+    [/^⚠ Program diam: tidak ada aktivitas tugas sejak (\S+)$/, '⚠ Idle program: no task activity since $1'],
+    [/^dievaluasi (.+) · (.+)$/, 'evaluated by $1 · $2'],
+    [/^Masih ada (\d+) tugas open di target ini\.$/, 'Still $1 open tasks in this target.'],
+    [
+      /^Masih ada (\d+) tugas open; tugas tetap tertaut ke target ini\.$/,
+      'Still $1 open tasks; they stay linked to this target.',
+    ],
+    [
+      /^Evaluasi oleh Manager mulai Jumat (\S+)\. Hasil target tidak dihitung otomatis dari tugas\.$/,
+      'Evaluated by the Manager from Friday $1. The result is not calculated automatically from tasks.',
+    ],
+    [/^(\d+) target · (\d+) dari (\d+) program/, '$1 targets · $2 of $3 programs'],
+    [/ · tidak wajib punya target$/, ' · targets not required'],
+    [/^Tugas di luar target: (\d+) tugas open$/, 'Tasks outside targets: $1 open tasks'],
+    [/ \(minggu ini\)$/, ' (this week)'],
+    [/^Ubah target (.+)$/, 'Edit target $1'],
+    [/^Evaluasi target (.+)$/, 'Evaluate target $1'],
+    [/^Dibawa dari (.+)$/, 'Carried over from $1'],
+    [/^Target (.+) tersimpan\.$/, 'Target $1 saved.'],
+    [/^Target (.+) dihapus\.$/, 'Target $1 deleted.'],
+    [/^Evaluasi tersimpan\. Dibawa ke (.+)\.$/, 'Evaluation saved. Carried over to $1.'],
+    [
+      /^Lebih dari (\d+) target (\S+)\. Yakin semuanya prioritas\? Tekan Simpan sekali lagi untuk tetap menyimpan\.$/,
+      'More than $1 targets in $2. Are they all priorities? Press Save again to save anyway.',
+    ],
+    [
+      /^Deadline di luar minggu target (\S+) \(Jumat (\S+)\)\. Tetap bisa disimpan\.$/,
+      'Deadline is outside target week $1 (Friday $2). You can still save.',
+    ],
+    [/^Milestone ◆ tercapai (\d+) dari (\d+)/, 'Milestones ◆ met $1 of $2'],
+    [/^(\d+) program · (\d+) tugas open · 🚩 (\d+) · lewat (\d+)$/, '$1 programs · $2 open tasks · 🚩 $3 · overdue $4'],
+    [/ — tidak ada aktivitas sejak (\S+)$/, ' — no activity since $1'],
+    [/^Target (M\d+.*)$/, 'Target $1'],
     [/^Hapus tugas (\d+\.\d+-\d+)$/, 'Delete task $1'],
     [/^Tugas (\d+\.\d+-\d+) dihapus\.$/, 'Task $1 deleted.'],
     [/^PIC (.+) · ditutup (\S+) · $/, 'PIC $1 · closed $2 · '],

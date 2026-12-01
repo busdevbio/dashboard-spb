@@ -1,43 +1,5 @@
-// Portofolio/program, ringkasan strategis, arahan & catatan, grup, pengguna, aktivitas, hak akses.
+// Ringkasan strategis (menu Portofolio ada di js/portofolio.js), arahan & catatan, grup, pengguna, aktivitas, hak akses.
 // Classic script: berbagi lingkup global dengan core.js, db.js, dan file js/ lain.
-// ---- program (kartu program) ----
-function pcard(s) {
-  const a = S.tasks.filter((t) => t.subgrup === s.id),
-    o = a.filter(isOpen),
-    kd = o.filter(adaKendala).length,
-    lt = o.filter(isLate).length,
-    r = reason(s),
-    nx = o.filter((t) => t.milestone && t.tenggat).sort((x, y) => x.tenggat.localeCompare(y.tenggat))[0];
-  return `<div class="pc" role="button" tabindex="0" data-sg="${esc(s.id)}" style="--c:${esc(colorOf(s.id))}"><div class="pch"><span class="code">${esc(s.kode)}</span><b>${esc(s.nama)}</b>${hpill(s.id)}</div>
-<div class="pcn"><div><b>${o.length}</b><span>tugas open</span></div><div class="${kd ? 'bad' : ''}"><b>${kd}</b><span>🚩 kendala</span></div><div class="${lt ? 'bad' : ''}"><b>${lt}</b><span>lewat deadline</span></div></div>
-${r ? `<p class="note warnc">${esc(r)}</p>` : ''}<p class="note">${nx ? '◆ Milestone berikutnya: ' + esc(nx.judul) + ' · ' + dmy(nx.tenggat) : 'Belum ada milestone terjadwal'}</p></div>`;
-}
-function vProgram(v) {
-  v.dataset.v = 'program';
-  const G = scope ? [gById(topId(scope))].filter(Boolean) : tops(),
-    P = progs();
-  v.innerHTML =
-    G.map((g) => {
-      const ss = subs(g.id).filter((s) => P.includes(s));
-      return `<section class="pg"><div class="pgh" style="--c:${esc(g.warna)}"><h2>${esc(gLabel(g))}</h2><span class="note">${hsum(ss)} · ${ss.length} program</span></div><div class="cards">${ss.map(pcard).join('') || '<p class="empty">Belum ada program.</p>'}</div></section>`;
-    }).join('') +
-    `<details class="panel"><summary>Cara membaca status program</summary><ul class="howto"><li><b>Delay</b>: ada milestone yang masih open dan sudah lewat deadline, atau target program sudah terlewati sementara masih ada tugas open.</li><li><b>At risk</b>: ada tugas open yang lewat deadline, atau ada tugas dengan kendala 🚩.</li><li><b>On track</b>: selebihnya.</li><li>Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.</li></ul></details>`;
-  v.onclick = (e) => {
-    const c = e.target.closest('[data-sg]');
-    if (c) {
-      scope = c.dataset.sg;
-      go('timeline');
-    }
-  };
-  v.onkeydown = (e) => {
-    const c = e.target.closest('[data-sg]');
-    if (c && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      scope = c.dataset.sg;
-      go('timeline');
-    }
-  };
-}
 // ---- ringkasan strategis (VP/Direksi) ----
 function vStrategis(v) {
   v.dataset.v = 'strategis';
@@ -228,7 +190,7 @@ function addNote() {
 // ---- grup & program ----
 function vGrup(v) {
   v.dataset.v = 'grup';
-  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="max-width:80ch">Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Status program (RAG) dihitung otomatis: <b>Delay</b> bila ada milestone open lewat deadline atau target program terlewati, <b>At risk</b> bila ada tugas open lewat deadline atau ada kendala 🚩, selebihnya <b>On track</b>.</p>${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
+  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="max-width:80ch">Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Target mingguan per program dibuat Manager di menu Portofolio.</p>${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
 <div class="gt">${tops()
     .map((g) => {
       const ss = subs(g.id);
@@ -242,7 +204,7 @@ ${
   ss
     .map((s) => {
       const a = S.tasks.filter((t) => t.subgrup === s.id);
-      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b> ${hpill(s.id)}<div class="p">${s.deskripsi ? esc(s.deskripsi) + ' · ' : ''}Program owner ${esc(uName(s.pj))}${s.target ? ' · target ' + dmy(s.target) : ''} · ${a.filter(isOpen).length} tugas open · ${pct(a)}% selesai</div></div><div class="acts">${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
+      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b><div class="p">${s.deskripsi ? esc(s.deskripsi) + ' · ' : ''}Program owner ${esc(uName(s.pj))}${s.target ? ' · target ' + dmy(s.target) : ''} · ${a.filter(isOpen).length} tugas open · ${pct(a)}% selesai</div></div><div class="acts">${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
     })
     .join('') || '<p class="empty">Belum ada program.</p>'
 }</div>`;

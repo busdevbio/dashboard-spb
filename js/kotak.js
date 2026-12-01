@@ -28,8 +28,6 @@ function allMsgs() {
   });
 }
 const TASKMSG = ['esk', 'rev', 'late'];
-// hari kerja sejak cap waktu ISO sampai hari ini (WIB)
-const hkSejak = (ts) => (ts ? wdays(tglWIB(ts), today()) : 0);
 const pemberiOf = (t) => t.ditugaskanOleh || t.dibuatOleh;
 function allMsgs0() {
   if (!me || me.role === 'viewer') return [];
@@ -231,8 +229,8 @@ function allMsgs0() {
       });
     const ld = lateDays(t),
       kdh = adaKendala(t) ? hkSejak(t.terhambatSejak) : 0;
-    // eskalasi → Manager: lewat deadline > 3 hari atau kendala > 5 hari kerja
-    if (mg && (ld > 3 || kdh > 5))
+    // eskalasi → Manager: aturan bersama isEskalasi (core.js)
+    if (mg && isEskalasi(t))
       P({
         id: 'esk:' + t.id + ':' + (ld > 3 ? 'd' + t.tenggat : 'k' + t.terhambatSejak.slice(0, 10)),
         p: 0,

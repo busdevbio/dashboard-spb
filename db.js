@@ -64,6 +64,7 @@
         deskripsi: r.deskripsi,
         pj: E(r.pj_id),
         target: '',
+        wajib: r.wajib_target !== false,
         arsip: r.arsip,
         urut: r.urut,
       })),
@@ -120,7 +121,27 @@
       dibuatPada: TS(r.dibuat_pada),
       diubahOleh: E(r.diubah_oleh),
       diubahPada: TS(r.diubah_pada),
+      target: E(r.target_id),
       ack: Object.fromEntries((dl.get(r.id) || []).map((x) => [x.pengguna_id, TS(x.pada)])),
+    }));
+    // target mingguan (hanya dibaca; tulis lewat RPC tambah/ubah/hapus/evaluasi_target)
+    const targets = (d.target_mingguan || []).map((r) => ({
+      id: r.id,
+      prog: r.program_id,
+      minggu: DT(r.minggu),
+      no: r.no,
+      sasaran: r.sasaran,
+      selesaiBila: r.selesai_bila,
+      pic: E(r.pic_id),
+      milestone: B(r.milestone),
+      hasil: E(r.hasil),
+      catatanEval: E(r.catatan_evaluasi),
+      evalOleh: E(r.dievaluasi_oleh),
+      evalPada: TS(r.dievaluasi_pada),
+      asal: E(r.asal_id),
+      kaliDibawa: r.kali_dibawa || 0,
+      dibuatOleh: E(r.dibuat_oleh),
+      dibuatPada: TS(r.dibuat_pada),
     }));
     const req = d.permintaan.map((r) => {
       const o = {
@@ -210,6 +231,7 @@
       users,
       groups,
       tasks,
+      targets,
       req,
       notes,
       agenda,
@@ -496,6 +518,7 @@
     'program',
     'arahan',
     'tugas',
+    'target_mingguan',
     'tugas_dilihat',
     'permintaan',
     'agenda',
@@ -744,8 +767,8 @@
     }
     return data;
   };
-  // ---- aksi tugas lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala,
-  //      tutup_tugas, review_tugas). Validasi & hak akses di server; setelah berhasil data dimuat ulang. ----
+  // ---- aksi tugas & target lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala,
+  //      tutup_tugas, review_tugas, tambah_target, ubah_target, hapus_target, evaluasi_target). Validasi & hak akses di server; setelah berhasil data dimuat ulang. ----
   DB.tugas = async function (fn, args) {
     if (!SB) throw new Error('Belum terhubung ke database');
     await queue;

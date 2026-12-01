@@ -10,13 +10,15 @@ function rakorData() {
   const grp = G.map((g) => {
     const T = S.tasks.filter((t) => topId(t.subgrup) === g.id && (!scope || inScope(t))),
       O = T.filter(isOpen),
-      P = subs(g.id).filter((x) => !scope || x.id === scope || g.id === scope),
-      H = P.map((x) => health(x.id)[0]);
+      P = subs(g.id).filter((x) => !scope || x.id === scope || g.id === scope);
     return {
       g,
       n: P.length,
-      off: H.filter((h) => h === 'off').length,
-      risk: H.filter((h) => h === 'risk').length,
+      // angka fakta (tanpa RAG): open · 🚩 · lewat deadline
+      nOpen: O.length,
+      nKd: O.filter(adaKendala).length,
+      nLt: O.filter(isLate).length,
+      diam: P.filter((x) => isDiam(x.id)),
       done: T.filter((t) => selesaiOk(t) && tglTutup(t) >= a7).sort((x, y) => tglTutup(y).localeCompare(tglTutup(x))),
       kd: O.filter(adaKendala).sort(urutD),
       late: O.filter((t) => isLate(t) && !adaKendala(t)).sort(urutD),
@@ -63,7 +65,7 @@ function rakor() {
     `<p class="note">Disusun otomatis dari dashboard per ${dmy(R.td)}. Capaian ${dmy(R.a7)}–${dmy(R.td)}, rencana sampai ${dmy(R.n7)}.</p>`,
   );
   R.grp.forEach((x) => {
-    const st = `${x.n} program${x.off ? ' · ' + x.off + ' delay' : ''}${x.risk ? ' · ' + x.risk + ' at risk' : ''}`;
+    const st = `${x.n} program · ${x.nOpen} tugas open · 🚩 ${x.nKd} · lewat ${x.nLt}`;
     const sec = [
       [
         'Selesai & oke 7 hari terakhir',
@@ -82,6 +84,10 @@ function rakor() {
       [
         'Lewat deadline',
         x.late.map((t) => `${tcode(t)} ${t.judul} — ${pic(t)}; deadline ${dmy(t.tenggat)}, lewat ${lateDays(t)} hari`),
+      ],
+      [
+        `Program diam (> ${HARI_DIAM} hari)`,
+        x.diam.map((s) => `${gLabel(s)} — tidak ada aktivitas sejak ${dmy(aktivitasTerakhir(s.id))}`),
       ],
       [
         'Deadline 7 hari ke depan',

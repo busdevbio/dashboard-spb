@@ -106,13 +106,13 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   const tPs = (await sql("select * from tugas where catatan like 'Dari pesan%'"))[0];
   ok('Kirim pesan → tugas lewat RPC: PIC Isna, prioritas ya', tPs && tPs.pic_id === isna && tPs.prioritas === 'tinggi' && tPs.sumber === 'web', tPs);
 
-  // RAG & Program & Ringkasan
-  await p.goto(BASE + '/dashboard.html#program'); await p.waitForSelector('.pc');
-  const pc = async (sid) => p.textContent(`.pc[data-sg=${sid}]`);
-  ok('RAG Delay: milestone open lewat deadline (2.2)', /Delay/.test(await pc('s22')));
-  ok('RAG At risk: tugas open lewat deadline (1.3) dan kendala (2.4)', /At risk/.test(await pc('s13')) && /At risk/.test(await pc('s24')));
-  ok('RAG On track: tanpa masalah (4.4)', /On track/.test(await pc('s44')));
-  ok('kartu Program: open, 🚩, lewat deadline, milestone berikutnya; tanpa skor & 5 minggu', /tugas open/.test(await pc('s24')) && /🚩 kendala/.test(await pc('s24')) && /lewat deadline/.test(await pc('s24')) && !/Skor|5 minggu|skor/.test(await viewTxt(p)));
+  // Portofolio tanpa RAG (Ringkasan eksekutif masih memakai RAG sampai target langkah 3)
+  await p.goto(BASE + '/dashboard.html#program'); await p.waitForSelector('.pfbar');
+  const pf = await viewTxt(p);
+  ok('Portofolio: tanpa teks RAG (Delay/At risk/On track/Status program)', !/\bDelay\b|At risk|On track|Status program/.test(pf), pf.slice(0, 300));
+  ok('Portofolio: keadaan kosong untuk Manager (Buat target pertama minggu ini)', /Buat target pertama minggu ini/.test(pf) && !!(await p.$('[data-tadd]')));
+  const idx = await p.textContent('#idx');
+  ok('sidebar: Tugas open · 🚩 kendala · lewat deadline, tanpa RAG', /open/.test(idx) && /kendala/.test(idx) && /lewat deadline/.test(idx) && !/Delay|At risk|On track|Status program/.test(idx), idx);
   await p.goto(BASE + '/dashboard.html#strategis'); await p.waitForSelector('.kpis');
   const rs = await viewTxt(p);
   ok('Ringkasan eksekutif: RAG, milestone 90 hari, capaian; tanpa "menunggu prasyarat"', /Program delay/.test(rs) && /Milestone 90 hari/.test(rs) && /Capaian 30 hari/.test(rs) && !/prasyarat/.test(rs));
@@ -123,6 +123,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   const rk = await p.textContent('#rkBody');
   ok('Bahan rakor per portofolio: Selesai & oke 7 hari · 🚩 Kendala · Lewat deadline · Deadline 7 hari', /Selesai & oke 7 hari terakhir/.test(rk) && /🚩 Kendala/.test(rk) && /Lewat deadline/.test(rk) && /Deadline 7 hari ke depan/.test(rk));
   ok('Bahan rakor: Keputusan dibutuhkan (review) · Arahan · Agenda 7 hari', /Keputusan dibutuhkan/.test(rk) && /Arahan belum ditindaklanjuti/.test(rk) && /Rakor mingguan Bidang SPB Bio/.test(rk));
+  ok('Bahan rakor: header portofolio angka fakta (tugas open · 🚩 · lewat), tanpa delay/at risk', /\d+ program · \d+ tugas open · 🚩 \d+ · lewat \d+/.test(rk) && !/delay|at risk/i.test(rk));
   await p.screenshot({ path: SHOT + '/2_bahan_rakor.png' });
   await p.click('#mBox [data-close]');
 

@@ -49,29 +49,28 @@ comment on column public.portofolio.wajib_target is 'false = portofolio pendukun
 
 -- =====================================================================
 -- C. STRUKTUR 7 PORTOFOLIO / 35 PROGRAM
--- Angka roadmap diambil dari foto slide "Bioenergy & New Energy Business Development Roadmap"
--- (01/12/2026); perlu dicocokkan dengan dokumen sumber sebelum dipakai di luar tim.
+-- Kolom roadmap sengaja kosong: angka roadmap bukan acuan (lihat migrasi 20261201000006).
 -- Nama program = contoh awal; bisa diubah Manager lewat Pengaturan grup.
 -- =====================================================================
 insert into public.portofolio (id, kode, nama, warna, deskripsi, roadmap, wajib_target, urut, arsip) values
  ('g1','1','Biomassa','#1f6fd1',
   'Pasokan biomassa untuk cofiring PLTU PLN Group, hub, ekosistem BUM Desa, logistik, dan pasar non-PLN.',
-  '2026: 3,7 juta ton (innovative revenue 200 kTon) · 2027: 4,5 juta ton (480 kTon)', true, 0, false),
+  '', true, 0, false),
  ('g2','2','Bio-Charcoal','#8a5a2b',
   'Biochar: pasar, model keuangan, teknologi pirolisis, bahan baku, dan sertifikasi karbon.',
-  '2026: 0,8 kTon · 2027: 4 kTon', true, 1, false),
+  '', true, 1, false),
  ('g3','3','Waste Management','#0f8b8d',
   'Sampah menjadi bahan bakar (RDF/BBJP): TPS3R, TPS, kemitraan pemda, RDF Plant, uji bakar di PLTU.',
-  '2026: 5,4 kTon · 2027: 18 kTon, konstruksi RDF Plant ke-1', true, 2, false),
+  '', true, 2, false),
  ('g4','4','Biogas / BioCNG','#2e9e4f',
   'Biogas dan BioCNG/biometana dari POME dan limbah organik.',
-  '2026: 1.000 MMBTU · 2027: 2.000 MMBTU, konstruksi Biogas Plant ke-1', true, 3, false),
+  '', true, 3, false),
  ('g5','5','De-dieselization','#c9701c',
   'Substitusi BBM PLTD dengan bioenergi (gasifier/syngas).',
-  '2026: pasok 1 unit PLTD · 2027: 1 MW (~750 kg/jam), 4 unit', true, 4, false),
+  '', true, 4, false),
  ('g6','6','Bio-Hydrogen / Green Ammonia','#7a4fc0',
   'Bio-hidrogen, amonia hijau, dan hydrogen blending.',
-  '2026: studi pasokan amonia & blending H2 · 2027: uji amonia < 3%, blending H2 < 5%', true, 5, false),
+  '', true, 5, false),
  ('g7','7','Pendukung','#6b7280',
   'Renstra, kepatuhan, kajian, persuratan, agenda, dan layanan VP. Tidak wajib punya target mingguan.',
   '', false, 6, false)
