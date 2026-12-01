@@ -365,34 +365,6 @@ td.kes {
 }
 
 /* ==== Komponen bersama: panel, KPI, bar & seg, chip, label status, daftar, langkah ==== */
-.hp {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 1px 9px;
-  white-space: nowrap;
-}
-.hp.ok {
-  color: var(--done);
-  background: color-mix(in srgb, var(--done) 14%, transparent);
-}
-.hp.risk {
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 16%, transparent);
-}
-.hp.off {
-  color: var(--block);
-  background: color-mix(in srgb, var(--block) 14%, transparent);
-}
-.hp.done {
-  color: var(--done);
-  background: var(--soft);
-}
-.hp.none {
-  color: var(--ink2);
-  background: var(--soft);
-}
 .kpis {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1180,6 +1152,23 @@ details.panel.dd[open] > summary {
   color: var(--ink2);
   font-weight: 600;
 }
+.idxn {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 2px 0 4px;
+}
+.idxn > div {
+  display: flex;
+  flex-direction: column;
+}
+.idxn small {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.idxn .bad b {
+  color: var(--block);
+}
 .mebox {
   margin-top: auto;
   border-top: 1px solid var(--line);
@@ -1328,22 +1317,6 @@ details.panel.dd[open] > summary {
 }
 .idx {
   cursor: pointer;
-}
-.hcnt {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 8px;
-  align-items: baseline;
-  margin: 6px 0;
-}
-.hcnt b {
-  font-size: 22px;
-  font-weight: 800;
-  text-align: right;
-}
-.hcnt small {
-  font-size: 12.5px;
-  color: var(--ink2);
 }
 .lnk {
   display: flex;
@@ -2860,47 +2833,6 @@ button.wkh:hover b {
   font-size: 15px;
   line-height: 1.3;
 }
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: 8px;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--ink2);
-  border-radius: 0 10px 10px 0;
-  padding: 10px;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-  min-height: 44px;
-}
-.tile b {
-  font-size: 14px;
-  line-height: 1.3;
-}
-.tile.ok,
-.tile.done {
-  border-left-color: var(--hi);
-}
-.tile.risk {
-  border-left-color: var(--mid);
-}
-.tile.off {
-  border-left-color: var(--lo);
-}
-.tr2 {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-}
 .pcn {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2926,6 +2858,119 @@ button.wkh:hover b {
 }
 .pcn .bad b {
   color: var(--block);
+}
+.pch .pics {
+  display: flex;
+  gap: 3px;
+}
+.ini {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink2);
+  font-size: 11px;
+  font-weight: 800;
+}
+.pc .diam {
+  font-weight: 700;
+}
+.srts {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.srt {
+  display: grid;
+  grid-template-columns: 20px auto minmax(0, 1fr) auto;
+  gap: 2px 6px;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 6px 2px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+}
+.srt:hover,
+.srt:focus-visible {
+  background: var(--soft);
+}
+.srt .ic {
+  text-align: center;
+  font-size: 13px;
+}
+.srt.tt .ic {
+  color: var(--done);
+  font-weight: 800;
+}
+.srt .jd {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.srt.tt .jd {
+  color: var(--ink2);
+}
+.srt .sm {
+  grid-column: 2 / -1;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.pc .cap b {
+  color: var(--ink);
+}
+.bat {
+  margin-top: 8px;
+}
+.lnkb {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  cursor: pointer;
+}
+.lnkb:hover {
+  text-decoration-color: var(--ink2);
+}
+.pbar .note {
+  font-weight: 600;
+}
+table.peta td,
+table.peta th {
+  padding: 7px 8px;
+}
+table.peta .r {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+table.peta tbody tr {
+  cursor: pointer;
+}
+table.peta tbody tr:hover {
+  background: var(--soft);
+}
+.att span.bad {
+  color: var(--block);
+}
+.mls li.empty {
+  display: block;
+}
+.mls li[data-t] {
+  cursor: pointer;
 }
 
 /* ==== Arahan, grup, pengguna, aktivitas, aturan & hak akses ==== */

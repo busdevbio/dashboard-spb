@@ -106,9 +106,31 @@
     'Pilih program dan deadline (hari ini atau sesudahnya) untuk tugasnya.':
       'Choose a program and a deadline (today or later) for the task.',
     'Tugas sudah ditutup, PIC tidak bisa dialihkan.': 'The task is closed; the PIC cannot be reassigned.',
-    'Kartu setiap program: status (Delay, At risk, On track), tugas open, kendala, lewat deadline, dan milestone berikutnya.':
-      'A card for each program: status (Delay, At risk, On track), open tasks, blockers, past-deadline tasks, and the next milestone.',
-    'Cara membaca status program': 'How to read program status',
+    'Kartu setiap program: tugas open, 🚩 kendala, lewat deadline, 3 tugas sorotan, capaian terakhir, dan milestone berikutnya.':
+      'A card for each program: open tasks, 🚩 blockers, past-deadline tasks, 3 highlighted tasks, latest achievement, and the next milestone.',
+    'Cara membaca kartu program': 'How to read the program cards',
+    'Urutkan': 'Sort',
+    'Paling perlu perhatian': 'Most in need of attention',
+    'Sembunyikan program tanpa tugas': 'Hide programs without tasks',
+    'Terakhir selesai:': 'Last completed:',
+    'Kendala 🚩': 'Blockers 🚩',
+    'Open': 'Open',
+    'Lewat': 'Past',
+    'Aktivitas terakhir': 'Last activity',
+    'Lihat semua di Portofolio': 'See all in Portfolio',
+    'Tidak ada eskalasi atau program diam.': 'No escalations or idle programs.',
+    'Belum ada milestone atau tugas prioritas yang selesai dalam 30 hari terakhir.':
+      'No milestones or priority tasks completed in the last 30 days.',
+    'Program diam': 'Idle program',
+    '3 tugas sorotan': '3 highlighted tasks',
+    ': tugas open yang ditandai ada kendala oleh PIC. Kendala lebih dari 5 hari kerja dieskalasi ke Manager.':
+      ': open tasks the PIC has flagged with a blocker. Blockers older than 5 working days are escalated to the Manager.',
+    ': tugas open yang deadline-nya sudah terlewati. Lebih dari 3 hari dieskalasi ke Manager.':
+      ': open tasks whose deadline has passed. More than 3 days is escalated to the Manager.',
+    ': tugas open dengan 🚩 atau lewat deadline lebih dulu (paling lama telat di atas), lalu tugas open lain menurut deadline terdekat, lalu tugas yang baru ditutup bila masih ada tempat.':
+      ': open tasks with 🚩 or past deadline first (longest overdue on top), then other open tasks by nearest deadline, then recently closed tasks if there is room.',
+    'Klik baris tugas untuk membuka rinciannya; klik bagian lain kartu untuk membuka Timeline program.':
+      'Click a task row to open its details; click elsewhere on the card to open the program Timeline.',
     'Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.':
       'A task counts as done once it is closed and the Manager marks it Approved.',
     'tugas open': 'open tasks',
@@ -420,11 +442,7 @@
     'On progress': 'In progress',
     'Menunggu review': 'Awaiting review',
     'Selesai': 'Done',
-    'Delay': 'Delayed',
-    'At risk': 'At risk',
-    'On track': 'On track',
     'Belum ada tugas': 'No tasks yet',
-    'Status program': 'Program status',
     'Tautan penting': 'Key links',
     'Kelola tautan': 'Manage links',
     'Belum ada tautan.': 'No links yet.',
@@ -692,17 +710,14 @@
     'Kamis': 'Thursday',
     'Jumat': 'Friday',
     'Sabtu': 'Saturday',
-    'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.':
-      'Portfolio overview for the VP and Board: program status, milestones, and items needing attention or decisions.',
+    'Gambaran portofolio untuk VP dan Direksi: tugas open, kendala, lewat deadline, milestone, dan hal yang perlu perhatian atau keputusan.':
+      'Portfolio overview for the VP and Board: open tasks, blockers, past deadlines, milestones, and items needing attention or decisions.',
     'Perlu perhatian atau keputusan': 'Needs attention or a decision',
-    'Program delay': 'Programs delayed',
-    'Program on track': 'Programs on track',
     'Milestone jatuh tempo tercapai': 'Due milestones met',
     'Arahan belum ditindaklanjuti': 'Directives not yet followed up',
     'Capaian 30 hari terakhir': 'Achievements, last 30 days',
     'Milestone 90 hari ke depan': 'Milestones, next 90 days',
     'Penugasan dari Anda': 'Tasks you assigned',
-    'Tidak ada program delay atau at risk.': 'No programs delayed or at risk.',
     '5 minggu terakhir': 'Last 5 weeks',
     'Belum ada milestone terjadwal': 'No milestones scheduled',
     'Belum ada milestone jatuh tempo': 'No milestones due yet',
@@ -939,8 +954,8 @@
     'Semua (sesuai role)': 'All (by role)',
     'Semua tugas dalam tampilan Kanban atau daftar. Seret kartu, atau pakai tombol di kartu, untuk mengubah status. Kolom Selesai berisi 14 hari terakhir; sisanya di Riwayat.':
       'All tasks as a Kanban board or list. Drag a card, or use the buttons on it, to change status. The Done column shows the last 14 days; the rest is in History.',
-    'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Status program (RAG) dihitung otomatis:':
-      'A numbered two-level structure like a WBS: portfolios (1, 2) contain programs (1.1, 1.2, …). Each task belongs to one program and gets an automatic code, e.g. 1.2-3. Program status (RAG) is calculated automatically:',
+    'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3.':
+      'A numbered two-level structure like a WBS: portfolios (1, 2) contain programs (1.1, 1.2, …). Each task belongs to one program and gets an automatic code, e.g. 1.2-3.',
     'Tugas, milestone, dan timeline': 'Tasks, milestones and timeline',
     'atau': 'or',
     'bcrypt atau Argon2 di server; sesi cookie HttpOnly + Secure.':
@@ -1029,15 +1044,44 @@
     [/Semua portofolio/g, 'All portfolios'],
     [/Seluruh portofolio /g, 'Whole portfolio '],
     [
-      /(\d+) program delay dan (\d+) at risk dari (\d+) program; (\d+) dari (\d+) milestone jatuh tempo tercapai\./g,
-      '$1 programs delayed and $2 at risk out of $3; $4 of $5 due milestones met.',
+      /^(\d+) tugas open di (\d+) program · (?:(\d+) dieskalasi · )?(\d+) dari (\d+) milestone jatuh tempo tercapai\.$/,
+      (m, a, b, c, d, e) =>
+        `${a} open tasks in ${b} programs · ${c ? c + ' escalated · ' : ''}${d} of ${e} due milestones met.`,
     ],
-    [/Seluruh (\d+) program on track\./g, 'All $1 programs on track.'],
-    [/(\d+) program delay/g, '$1 programs delayed'],
-    [/ program delay/g, ' programs delayed'],
-    [/(\d+) delay\b/g, '$1 delayed'],
-    [/(\d+) at risk/g, '$1 at risk'],
-    [/(\d+) on track/g, '$1 on track'],
+    [
+      /^(\d+) program · (\d+) tugas open · (\d+) 🚩 · (\d+) lewat deadline$/,
+      '$1 programs · $2 open tasks · $3 🚩 · $4 past deadline',
+    ],
+    [/^· (\d+) > 5 hari kerja$/, '· $1 > 5 working days'],
+    [/^· (\d+) > 3 hari \(dieskalasi\)$/, '· $1 > 3 days (escalated)'],
+    [/^kendala (\d+) hari kerja$/, 'blocker $1 working days'],
+    [/^Tidak ada aktivitas sejak (\S+) \((\d+) hari\)$/, 'No activity since $1 ($2 days)'],
+    [/ — tidak ada aktivitas (\d+) hari$/, ' — no activity for $1 days'],
+    [/^Aktivitas terakhir (\S+) · /, 'Last activity $1 · '],
+    [/^Belum ada tugas:$/, 'No tasks yet:'],
+    [/^(\d+) butir lainnya$/, '$1 more items'],
+    [/ selama lebih dari (\d+) hari\.$/, ' for more than $1 days.'],
+    [
+      /^: ada tugas open, tetapi tidak ada tugas yang dibuat, diubah, atau ditutup selama lebih dari (\d+) hari\.$/,
+      ': there are open tasks, but no task has been created, changed or closed for more than $1 days.',
+    ],
+    [
+      /^(Belum dimulai|On progress|Menunggu review|Selesai|Tidak bisa)( · oke)?( · deadline \d\d\/\d\d)?( ·)?$/,
+      (m, a, b, c, d) =>
+        ({
+          'Belum dimulai': 'Not started',
+          'On progress': 'In progress',
+          'Menunggu review': 'Awaiting review',
+          'Selesai': 'Done',
+          'Tidak bisa': 'Could not be done',
+        })[a] +
+        (b ? ' · approved' : '') +
+        (c || '') +
+        (d || ''),
+    ],
+    [/^(\d+) tugas open · 🚩 (\d+) · lewat (\d+)$/, '$1 open tasks · 🚩 $2 · past $3'],
+    [/^Program diam \(> (\d+) hari\)$/, 'Idle programs (> $1 days)'],
+    [/ — tidak ada aktivitas sejak (\S+) \((\d+) hari\)$/, ' — no activity since $1 ($2 days)'],
     [/(\d+) program\b/g, '$1 programs'],
     [/(\d+) tugas aktif/g, '$1 active tasks'],
     [/(\d+) belum dimulai/g, '$1 not started'],
@@ -1271,22 +1315,6 @@
     [
       /^: dibuka dari Bahan rakor; bahas hanya kendala, lewat deadline, dan keputusan yang dibutuhkan\.$/,
       ': opened from the Meeting brief; discuss only blockers, past deadlines, and decisions needed.',
-    ],
-    [
-      /^: ada milestone yang masih open dan sudah lewat deadline, atau target program sudah terlewati sementara masih ada tugas open\.$/,
-      ': an open milestone is past its deadline, or the program target has passed while tasks are still open.',
-    ],
-    [
-      /^: ada tugas open yang lewat deadline, atau ada tugas dengan kendala 🚩\.$/,
-      ': an open task is past its deadline, or a task has a 🚩 blocker.',
-    ],
-    [
-      /^bila ada milestone open lewat deadline atau target program terlewati,$/,
-      'when an open milestone is past its deadline or the program target has passed,',
-    ],
-    [
-      /^bila ada tugas open lewat deadline atau ada kendala 🚩, selebihnya$/,
-      'when an open task is past its deadline or has a 🚩 blocker; otherwise',
     ],
     [
       /^\. Online dan hybrid wajib menyertakan tautan rapat; tombol$/,

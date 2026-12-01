@@ -8,15 +8,15 @@ function rakorData() {
     G = scope ? [gById(topId(scope))].filter(Boolean) : tops(),
     urutD = (x, y) => (x.tenggat || '9').localeCompare(y.tenggat || '9');
   const grp = G.map((g) => {
-    const T = S.tasks.filter((t) => topId(t.subgrup) === g.id && (!scope || inScope(t))),
-      O = T.filter(isOpen),
-      P = subs(g.id).filter((x) => !scope || x.id === scope || g.id === scope),
-      H = P.map((x) => health(x.id)[0]);
+    const P = subs(g.id).filter((x) => !scope || x.id === scope || g.id === scope),
+      PS = new Set(P.map((x) => x.id)),
+      T = S.tasks.filter((t) => PS.has(t.subgrup)),
+      O = T.filter(isOpen);
     return {
       g,
       n: P.length,
-      off: H.filter((h) => h === 'off').length,
-      risk: H.filter((h) => h === 'risk').length,
+      h: hitung(T),
+      diam: P.filter((x) => isDiam(x.id)),
       done: T.filter((t) => selesaiOk(t) && tglTutup(t) >= a7).sort((x, y) => tglTutup(y).localeCompare(tglTutup(x))),
       kd: O.filter(adaKendala).sort(urutD),
       late: O.filter((t) => isLate(t) && !adaKendala(t)).sort(urutD),
@@ -63,7 +63,7 @@ function rakor() {
     `<p class="note">Disusun otomatis dari dashboard per ${dmy(R.td)}. Capaian ${dmy(R.a7)}–${dmy(R.td)}, rencana sampai ${dmy(R.n7)}.</p>`,
   );
   R.grp.forEach((x) => {
-    const st = `${x.n} program${x.off ? ' · ' + x.off + ' delay' : ''}${x.risk ? ' · ' + x.risk + ' at risk' : ''}`;
+    const st = `${x.h.o} tugas open · 🚩 ${x.h.kd} · lewat ${x.h.lt}`;
     const sec = [
       [
         'Selesai & oke 7 hari terakhir',
@@ -86,6 +86,13 @@ function rakor() {
       [
         'Deadline 7 hari ke depan',
         x.next.map((t) => `${t.milestone ? '◆ ' : ''}${tcode(t)} ${t.judul} — ${pic(t)}; ${dmy(t.tenggat)}`),
+      ],
+      [
+        `Program diam (> ${HARI_DIAM} hari)`,
+        x.diam.map((s) => {
+          const akt = aktivitasTerakhir(s.id);
+          return `${gLabel(s)} — tidak ada aktivitas sejak ${dmy(akt)} (${dd(akt, R.td)} hari)`;
+        }),
       ],
     ];
     T.push(gLabel(x.g).toUpperCase(), st);

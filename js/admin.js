@@ -1,28 +1,101 @@
 // Portofolio/program, ringkasan strategis, arahan & catatan, grup, pengguna, aktivitas, hak akses.
 // Classic script: berbagi lingkup global dengan core.js, db.js, dan file js/ lain.
-// ---- program (kartu program) ----
-function pcard(s) {
-  const a = S.tasks.filter((t) => t.subgrup === s.id),
-    o = a.filter(isOpen),
-    kd = o.filter(adaKendala).length,
-    lt = o.filter(isLate).length,
-    r = reason(s),
-    nx = o.filter((t) => t.milestone && t.tenggat).sort((x, y) => x.tenggat.localeCompare(y.tenggat))[0];
-  return `<div class="pc" role="button" tabindex="0" data-sg="${esc(s.id)}" style="--c:${esc(colorOf(s.id))}"><div class="pch"><span class="code">${esc(s.kode)}</span><b>${esc(s.nama)}</b>${hpill(s.id)}</div>
-<div class="pcn"><div><b>${o.length}</b><span>tugas open</span></div><div class="${kd ? 'bad' : ''}"><b>${kd}</b><span>🚩 kendala</span></div><div class="${lt ? 'bad' : ''}"><b>${lt}</b><span>lewat deadline</span></div></div>
-${r ? `<p class="note warnc">${esc(r)}</p>` : ''}<p class="note">${nx ? '◆ Milestone berikutnya: ' + esc(nx.judul) + ' · ' + dmy(nx.tenggat) : 'Belum ada milestone terjadwal'}</p></div>`;
+// ---- Portofolio: kartu program tanpa status RAG (spec 01/12/2026) ----
+// urutan & filter Portofolio disimpan per browser
+let PORTO = (() => {
+  const d = { urut: 'perhatian', sembunyi: true };
+  try {
+    return { ...d, ...(JSON.parse(localStorage.getItem('spbPorto') || '{}') || {}) };
+  } catch (e) {
+    return d;
+  }
+})();
+function simpanPorto() {
+  try {
+    localStorage.setItem('spbPorto', JSON.stringify(PORTO));
+  } catch (e) {}
 }
+// "Paling perlu perhatian": lewat deadline + 🚩 terbanyak, lalu program diam, lalu kode
+function urutProg(ss) {
+  const byKode = (a, b) => (a.kode || '').localeCompare(b.kode || '', undefined, { numeric: true });
+  if (PORTO.urut === 'kode') return [...ss].sort(byKode);
+  const k = new Map(ss.map((s) => [s.id, hitung(tugasProg(s.id))]));
+  return [...ss].sort(
+    (a, b) =>
+      k.get(b.id).lt + k.get(b.id).kd - (k.get(a.id).lt + k.get(a.id).kd) ||
+      isDiam(b.id) - isDiam(a.id) ||
+      byKode(a, b),
+  );
+}
+const iniPic = (id) => `<span class="ini" title="${esc(uName(id))}">${esc(ini(id))}</span>`;
+// satu baris tugas sorotan; klik membuka rincian tugas
+function srtRow(t) {
+  const ld = lateDays(t),
+    ic = adaKendala(t) ? '🚩' : isOpen(t) ? '' : '✓';
+  return `<button type="button" class="srt${isOpen(t) ? '' : ' tt'}" data-t="${esc(t.id)}"><span class="ic">${ic}</span><span class="code">${esc(tcode(t))}</span><span class="jd">${esc(t.judul)}</span>${t.pic ? iniPic(t.pic) : '<span class="ini">–</span>'}<span class="sm">${esc(statusTugas(t))}${t.tenggat ? ' · deadline ' + tglPendek(t.tenggat) : ''}${ld ? ' · <span class="bad">lewat ' + ld + ' hari</span>' : ''}</span></button>`;
+}
+function pcard(s) {
+  const a = tugasProg(s.id),
+    h = hitung(a),
+    o = a.filter(isOpen),
+    pics = [...new Set(o.map((t) => t.pic).filter(Boolean))],
+    akt = aktivitasTerakhir(s.id),
+    cap = capaianTerakhir(s.id),
+    nx = o.filter((t) => t.milestone && t.tenggat).sort((x, y) => x.tenggat.localeCompare(y.tenggat))[0],
+    srt = tugasSorotan(s.id);
+  return `<div class="pc" role="button" tabindex="0" data-sg="${esc(s.id)}" style="--c:${esc(colorOf(s.id))}"><div class="pch"><span class="code">${esc(s.kode)}</span><b>${esc(s.nama)}</b><span class="pics">${pics.slice(0, 4).map(iniPic).join('')}${pics.length > 4 ? `<span class="ini">+${pics.length - 4}</span>` : ''}</span></div>
+<div class="pcn"><div><b>${h.o}</b><span>tugas open</span></div><div class="${h.kd ? 'bad' : ''}"><b>${h.kd}</b><span>🚩 kendala</span></div><div class="${h.lt ? 'bad' : ''}"><b>${h.lt}</b><span>lewat deadline</span></div></div>
+${isDiam(s.id) ? `<p class="note warnc diam">Tidak ada aktivitas sejak ${dmy(akt)} (${dd(akt, today())} hari)</p>` : ''}${srt.length ? `<div class="srts">${srt.map(srtRow).join('')}</div>` : ''}${cap ? `<p class="note cap"><b>Terakhir selesai:</b> ${esc(cap.judul)} (${tglPendek(tglTutup(cap))})${cap.catatanTutup ? ' — ' + esc(cuplik(cap.catatanTutup)) : ''}</p>` : ''}<p class="note">${nx ? '◆ Milestone berikutnya: ' + esc(nx.judul) + ' · ' + dmy(nx.tenggat) : 'Belum ada milestone terjadwal'}</p></div>`;
+}
+// program tanpa tugas dalam satu baris (bisa diklik ke Timeline)
+const belumAda = (ss) =>
+  ss.length
+    ? `<p class="note bat">Belum ada tugas: ${ss.map((s) => `<button type="button" class="lnkb" data-sg="${esc(s.id)}">${esc(gLabel(s))}</button>`).join(', ')}</p>`
+    : '';
 function vProgram(v) {
   v.dataset.v = 'program';
   const G = scope ? [gById(topId(scope))].filter(Boolean) : tops(),
     P = progs();
   v.innerHTML =
+    `<div class="bar pbar"><span class="note">Urutkan</span>${[
+      ['perhatian', 'Paling perlu perhatian'],
+      ['kode', 'Kode'],
+    ]
+      .map(
+        ([k, l]) =>
+          `<button type="button" class="chip" data-urut="${k}" aria-pressed="${PORTO.urut === k}">${l}</button>`,
+      )
+      .join(
+        '',
+      )}<span style="flex:1"></span><button type="button" class="chip" data-sembunyi aria-pressed="${!!PORTO.sembunyi}">Sembunyikan program tanpa tugas</button></div>` +
     G.map((g) => {
-      const ss = subs(g.id).filter((s) => P.includes(s));
-      return `<section class="pg"><div class="pgh" style="--c:${esc(g.warna)}"><h2>${esc(gLabel(g))}</h2><span class="note">${hsum(ss)} · ${ss.length} program</span></div><div class="cards">${ss.map(pcard).join('') || '<p class="empty">Belum ada program.</p>'}</div></section>`;
+      const ss = subs(g.id).filter((s) => P.includes(s)),
+        h = hitung(ss.flatMap((s) => tugasProg(s.id))),
+        ada = ss.filter((s) => tugasProg(s.id).length),
+        kosong = ss.filter((s) => !tugasProg(s.id).length),
+        kartu = urutProg(PORTO.sembunyi ? ada : ss);
+      return `<section class="pg"><div class="pgh" style="--c:${esc(g.warna)}"><h2>${esc(gLabel(g))}</h2><span class="note">${ss.length} program · ${h.o} tugas open · ${h.kd} 🚩 · ${h.lt} lewat deadline</span></div><div class="cards">${kartu.map(pcard).join('') || (ss.length ? '' : '<p class="empty">Belum ada program.</p>')}</div>${PORTO.sembunyi ? belumAda(kosong) : ''}</section>`;
     }).join('') +
-    `<details class="panel"><summary>Cara membaca status program</summary><ul class="howto"><li><b>Delay</b>: ada milestone yang masih open dan sudah lewat deadline, atau target program sudah terlewati sementara masih ada tugas open.</li><li><b>At risk</b>: ada tugas open yang lewat deadline, atau ada tugas dengan kendala 🚩.</li><li><b>On track</b>: selebihnya.</li><li>Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.</li></ul></details>`;
+    `<details class="panel"><summary>Cara membaca kartu program</summary><ul class="howto"><li><b>🚩 kendala</b>: tugas open yang ditandai ada kendala oleh PIC. Kendala lebih dari 5 hari kerja dieskalasi ke Manager.</li><li><b>Lewat deadline</b>: tugas open yang deadline-nya sudah terlewati. Lebih dari 3 hari dieskalasi ke Manager.</li><li><b>Program diam</b>: ada tugas open, tetapi tidak ada tugas yang dibuat, diubah, atau ditutup selama lebih dari ${HARI_DIAM} hari.</li><li><b>3 tugas sorotan</b>: tugas open dengan 🚩 atau lewat deadline lebih dulu (paling lama telat di atas), lalu tugas open lain menurut deadline terdekat, lalu tugas yang baru ditutup bila masih ada tempat.</li><li>Klik baris tugas untuk membuka rinciannya; klik bagian lain kartu untuk membuka Timeline program.</li><li>Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.</li></ul></details>`;
   v.onclick = (e) => {
+    const u = e.target.closest('[data-urut]');
+    if (u) {
+      PORTO.urut = u.dataset.urut;
+      simpanPorto();
+      vProgram(v);
+      return;
+    }
+    if (e.target.closest('[data-sembunyi]')) {
+      PORTO.sembunyi = !PORTO.sembunyi;
+      simpanPorto();
+      vProgram(v);
+      return;
+    }
+    const tt = e.target.closest('[data-t]');
+    if (tt) {
+      openTask(tt.dataset.t);
+      return;
+    }
     const c = e.target.closest('[data-sg]');
     if (c) {
       scope = c.dataset.sg;
@@ -31,7 +104,7 @@ function vProgram(v) {
   };
   v.onkeydown = (e) => {
     const c = e.target.closest('[data-sg]');
-    if (c && (e.key === 'Enter' || e.key === ' ')) {
+    if (c && c === e.target && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       scope = c.dataset.sg;
       go('timeline');
@@ -39,51 +112,77 @@ function vProgram(v) {
   };
 }
 // ---- ringkasan strategis (VP/Direksi) ----
+// umur masalah tugas eskalasi (hari kalender): yang paling lama telat/terkendala di atas
+const umurEsk = (t) => Math.max(lateDays(t), adaKendala(t) ? dd(tglWIB(t.terhambatSejak), today()) : 0);
 function vStrategis(v) {
   v.dataset.v = 'strategis';
   const P = progs(),
+    PS = new Set(P.map((s) => s.id)),
     td = today(),
-    H = P.map((s) => health(s.id)[0]),
-    nOff = H.filter((h) => h === 'off').length,
-    nRisk = H.filter((h) => h === 'risk').length,
-    nOk = H.filter((h) => h === 'ok' || h === 'done').length;
-  const T = S.tasks.filter(inScope),
-    msd = T.filter((t) => t.milestone && base(t) && base(t) <= td),
+    T = S.tasks.filter((t) => PS.has(t.subgrup)),
+    O = T.filter(isOpen),
+    h = hitung(T),
+    esk = O.filter(isEskalasi).sort((a, b) => umurEsk(b) - umurEsk(a)),
+    kd5 = O.filter((t) => adaKendala(t) && hkSejak(t.terhambatSejak) > 5).length,
+    lt3 = O.filter((t) => lateDays(t) > 3).length,
+    nP = new Set(O.map((t) => t.subgrup)).size,
+    diam = P.filter((s) => isDiam(s.id)).sort((a, b) =>
+      (aktivitasTerakhir(a.id) || '').localeCompare(aktivitasTerakhir(b.id) || ''),
+    );
+  const msd = T.filter((t) => t.milestone && base(t) && base(t) <= td),
     mso = msd.filter((t) => selesaiOk(t) && tglTutup(t) <= base(t));
   const N = S.notes.filter((n) => !n.done && (!scope || n.grup === topId(scope))),
     old = N.map((n) => n.tanggal)
       .filter(Boolean)
       .sort()[0];
-  const head =
-    nOff + nRisk === 0
-      ? `Seluruh ${P.length} program on track.`
-      : `${nOff ? nOff + ' program delay' : ''}${nOff && nRisk ? ' dan ' : ''}${nRisk ? nRisk + ' at risk' : ''} dari ${P.length} program; ${mso.length} dari ${msd.length} milestone jatuh tempo tercapai.`;
-  const att = P.filter((s) => ['off', 'risk'].includes(health(s.id)[0])).sort(
-    (a, b) =>
-      (health(a.id)[0] === 'off' ? 0 : 1) - (health(b.id)[0] === 'off' ? 0 : 1) ||
-      a.kode.localeCompare(b.kode, undefined, { numeric: true }),
-  );
+  const head = `${h.o} tugas open di ${nP} program · ${esk.length ? esk.length + ' dieskalasi · ' : ''}${mso.length} dari ${msd.length} milestone jatuh tempo tercapai.`;
+  // perlu perhatian: tugas eskalasi lalu program diam, maks. 7 butir
+  const att = [
+    ...esk.map((t) => {
+      const ld = lateDays(t),
+        hk = adaKendala(t) ? hkSejak(t.terhambatSejak) : 0;
+      return `<li><button type="button" data-t="${esc(t.id)}"><b><span class="code">${esc(tcode(t))}</span> ${esc(t.judul)}</b><span>${esc(uName(t.pic))}${ld ? ' · <span class="bad">lewat ' + ld + ' hari</span>' : ''}${hk ? ' · <span class="bad">kendala ' + hk + ' hari kerja</span>' : ''}</span>${adaKendala(t) ? `<span>🚩 ${esc(t.alasan)}</span>` : ''}</button></li>`;
+    }),
+    ...diam.map((s) => {
+      const akt = aktivitasTerakhir(s.id);
+      return `<li><button type="button" data-sg="${esc(s.id)}"><b><span class="code">${esc(s.kode)}</span> ${esc(s.nama)} — tidak ada aktivitas ${dd(akt, td)} hari</b><span>Aktivitas terakhir ${dmy(akt)} · ${hitung(tugasProg(s.id)).o} tugas open</span></button></li>`;
+    }),
+  ];
   const up = T.filter(
     (t) => t.milestone && isOpen(t) && t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 90),
   ).sort((a, b) => a.tenggat.localeCompare(b.tenggat));
-  const got = T.filter((t) => t.milestone && selesaiOk(t) && tglTutup(t) >= addDays(td, -30)).sort((a, b) =>
-    tglTutup(b).localeCompare(tglTutup(a)),
-  );
+  // capaian 30 hari: milestone dan tugas prioritas yang ditutup Selesai dan dinilai oke
+  const got = T.filter(
+    (t) =>
+      (t.milestone || t.prioritas === 'tinggi') &&
+      selesaiOk(t) &&
+      t.hasilTutup !== 'tidak_bisa' &&
+      tglTutup(t) >= addDays(td, -30),
+  )
+    .sort((a, b) => (b.ditutupPada || '').localeCompare(a.ditutupPada || ''))
+    .slice(0, 8);
   const G = scope ? [gById(topId(scope))].filter(Boolean) : tops();
   v.innerHTML = `${tops().some((g) => can.arahan(g.id)) && !staff(me) ? '<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn y" type="button" data-arahan>+ Beri arahan</button><button class="btn" type="button" data-asg>+ Beri tugas</button><button class="btn g" type="button" data-cmp>+ Kirim pesan</button><button class="btn g" type="button" data-rakor>Bahan rakor</button></div>' : ''}<p class="headline">${esc(head)}</p>
-<div class="kpis k4"><div class="kp${nOff ? ' alert' : ''}"><span>Program delay</span><b>${nOff}<small> · ${nRisk} at risk</small></b></div><div class="kp"><span>Program on track</span><b>${nOk}<small> / ${P.length}</small></b></div><div class="kp${msd.length - mso.length ? ' alert' : ''}"><span>Milestone jatuh tempo tercapai</span><b>${mso.length}<small> / ${msd.length}</small></b></div><div class="kp"><span>Arahan belum ditindaklanjuti</span><b>${N.length}</b>${old ? `<small class="note">tertua ${dd(old, td)} hari</small>` : ''}</div></div>
-<div class="two"><div class="stackv">${G.map((g) => {
-    const ss = subs(g.id).filter((s) => P.includes(s));
-    return `<div class="panel"><div class="pgh" style="--c:${esc(g.warna)};margin:0 0 10px"><h2 style="margin:0">${esc(gLabel(g))}</h2><span class="note">${hsum(ss)}</span></div><div class="tiles">${ss
-      .map((s) => {
-        const h = health(s.id);
-        return `<button type="button" class="tile ${h[0]}" data-sg="${esc(s.id)}"><span class="code">${esc(s.kode)}</span><b>${esc(s.nama)}</b><span class="tr2"><span class="hp ${h[0]}">${h[1]}</span></span></button>`;
-      })
-      .join('')}</div></div>`;
-  }).join('')}
-<div class="panel"><h2>Perlu perhatian atau keputusan</h2><ul class="att">${att.map((s) => `<li><button type="button" data-sg="${esc(s.id)}"><b><span class="code">${esc(s.kode)}</span> ${esc(s.nama)} ${hpill(s.id)}</b><span>${esc(reason(s) || 'Ada tugas yang perlu dipantau')}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada program delay atau at risk.</p></li>'}</ul></div></div>
+<div class="kpis k4"><div class="kp${kd5 ? ' alert' : ''}"><span>Kendala 🚩</span><b>${h.kd}<small> · ${kd5} &gt; 5 hari kerja</small></b></div><div class="kp${lt3 ? ' alert' : ''}"><span>Lewat deadline</span><b>${h.lt}<small> · ${lt3} &gt; 3 hari (dieskalasi)</small></b></div><div class="kp${msd.length - mso.length ? ' alert' : ''}"><span>Milestone jatuh tempo tercapai</span><b>${mso.length}<small> / ${msd.length}</small></b></div><div class="kp"><span>Arahan belum ditindaklanjuti</span><b>${N.length}</b>${old ? `<small class="note">tertua ${dd(old, td)} hari</small>` : ''}</div></div>
+<div class="two"><div class="stackv"><div class="panel"><h2>Perlu perhatian atau keputusan</h2><ul class="att">${att.slice(0, 7).join('') || '<li><p class="empty">Tidak ada eskalasi atau program diam.</p></li>'}${att.length > 7 ? `<li><button type="button" data-go="program"><b>Lihat semua di Portofolio</b><span>${att.length - 7} butir lainnya</span></button></li>` : ''}</ul></div>
+${G.map((g) => {
+  const ss = subs(g.id).filter((s) => P.includes(s)),
+    ada = ss.filter((s) => tugasProg(s.id).length),
+    kosong = ss.filter((s) => !tugasProg(s.id).length);
+  return `<div class="panel"><div class="pgh" style="--c:${esc(g.warna)};margin:0 0 10px"><h2 style="margin:0">${esc(gLabel(g))}</h2></div>${
+    ada.length
+      ? `<div class="scroll"><table class="peta"><thead><tr><th>Program</th><th class="r">Open</th><th class="r">🚩</th><th class="r">Lewat</th><th class="r">Aktivitas terakhir</th></tr></thead><tbody>${ada
+          .map((s) => {
+            const x = hitung(tugasProg(s.id)),
+              akt = aktivitasTerakhir(s.id);
+            return `<tr data-sg="${esc(s.id)}" tabindex="0"><td><span class="code">${esc(s.kode)}</span> ${esc(s.nama)}</td><td class="r">${x.o}</td><td class="r${x.kd ? ' bad' : ''}">${x.kd}</td><td class="r${x.lt ? ' bad' : ''}">${x.lt}</td><td class="r${isDiam(s.id) ? ' warnc' : ''}">${akt ? tglPendek(akt) : '–'}</td></tr>`;
+          })
+          .join('')}</tbody></table></div>`
+      : ''
+  }${belumAda(kosong) || (ss.length ? '' : '<p class="empty">Belum ada program.</p>')}</div>`;
+}).join('')}</div>
 <div class="stackv">${me.role === 'pimpinan' ? asgPanel() : ''}<div class="panel"><h2>Milestone 90 hari ke depan</h2><ul class="mls">${up.map((t) => `<li><time>${dmy(t.tenggat)}</time><span><b>${esc(t.judul)}</b><span class="note"><span class="code">${esc(tcode(t))}</span> · ${esc(gById(t.subgrup)?.nama || '')}</span></span></li>`).join('') || '<li class="empty">Tidak ada milestone 90 hari ke depan.</li>'}</ul></div>
-<div class="panel"><h2>Capaian 30 hari terakhir</h2><ul class="mls">${got.map((t) => `<li><time>${dmy(tglTutup(t))}</time><span><b>${esc(t.judul)}</b><span class="note"><span class="code">${esc(tcode(t))}</span> · ${esc(gById(t.subgrup)?.nama || '')}</span></span></li>`).join('') || '<li class="empty">Belum ada milestone tercapai dalam 30 hari terakhir.</li>'}</ul></div></div></div>`;
+<div class="panel"><h2>Capaian 30 hari terakhir</h2><ul class="mls">${got.map((t) => `<li data-t="${esc(t.id)}"><time>${dmy(tglTutup(t))}</time><span><b>${t.milestone ? '◆ ' : ''}${esc(t.judul)}</b><span class="note"><span class="code">${esc(tcode(t))}</span> · ${esc(gById(t.subgrup)?.nama || '')}${t.catatanTutup ? ' — ' + esc(cuplik(t.catatanTutup)) : ''}</span></span></li>`).join('') || '<li class="empty">Belum ada milestone atau tugas prioritas yang selesai dalam 30 hari terakhir.</li>'}</ul></div></div></div>`;
   v.onclick = (e) => {
     if (e.target.closest('[data-rakor]')) {
       rakor();
@@ -101,6 +200,10 @@ function vStrategis(v) {
       openTask(null, { pic: '' });
       return;
     }
+    if (e.target.closest('[data-go]')) {
+      go('program');
+      return;
+    }
     const tt = e.target.closest('[data-t]');
     if (tt) {
       openTask(tt.dataset.t);
@@ -108,6 +211,14 @@ function vStrategis(v) {
     }
     const c = e.target.closest('[data-sg]');
     if (c) {
+      scope = c.dataset.sg;
+      go('timeline');
+    }
+  };
+  v.onkeydown = (e) => {
+    const c = e.target.closest('tr[data-sg]');
+    if (c && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
       scope = c.dataset.sg;
       go('timeline');
     }
@@ -228,7 +339,7 @@ function addNote() {
 // ---- grup & program ----
 function vGrup(v) {
   v.dataset.v = 'grup';
-  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="max-width:80ch">Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Status program (RAG) dihitung otomatis: <b>Delay</b> bila ada milestone open lewat deadline atau target program terlewati, <b>At risk</b> bila ada tugas open lewat deadline atau ada kendala 🚩, selebihnya <b>On track</b>.</p>${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
+  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="max-width:80ch">Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3.</p>${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
 <div class="gt">${tops()
     .map((g) => {
       const ss = subs(g.id);
@@ -242,7 +353,7 @@ ${
   ss
     .map((s) => {
       const a = S.tasks.filter((t) => t.subgrup === s.id);
-      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b> ${hpill(s.id)}<div class="p">${s.deskripsi ? esc(s.deskripsi) + ' · ' : ''}Program owner ${esc(uName(s.pj))}${s.target ? ' · target ' + dmy(s.target) : ''} · ${a.filter(isOpen).length} tugas open · ${pct(a)}% selesai</div></div><div class="acts">${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
+      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b><div class="p">${s.deskripsi ? esc(s.deskripsi) + ' · ' : ''}Program owner ${esc(uName(s.pj))}${s.target ? ' · target ' + dmy(s.target) : ''} · ${a.filter(isOpen).length} tugas open · ${pct(a)}% selesai</div></div><div class="acts">${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
     })
     .join('') || '<p class="empty">Belum ada program.</p>'
 }</div>`;

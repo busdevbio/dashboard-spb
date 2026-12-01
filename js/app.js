@@ -113,9 +113,9 @@ const SUBT = {
   agenda: 'Kalender tim per minggu atau per bulan, pengingat otomatis, serta permintaan ruangan dan konsumsi ke admin.',
   kotak: 'Hal yang perlu Anda tangani, urut dari yang paling mendesak.',
   strategis:
-    'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.',
+    'Gambaran portofolio untuk VP dan Direksi: tugas open, kendala, lewat deadline, milestone, dan hal yang perlu perhatian atau keputusan.',
   program:
-    'Kartu setiap program: status (Delay, At risk, On track), tugas open, kendala, lewat deadline, dan milestone berikutnya.',
+    'Kartu setiap program: tugas open, 🚩 kendala, lewat deadline, 3 tugas sorotan, capaian terakhir, dan milestone berikutnya.',
   tugas:
     'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.',
   timeline: 'Jadwal tugas dan milestone per program. Geser batang untuk mengubah mulai atau deadline.',
@@ -134,30 +134,7 @@ const progs = () => {
   const g = gById(scope);
   return g.parent ? [g] : subs(g.id);
 };
-const hsum = (ss) => {
-  const H = ss.map((x) => health(x.id)[0]),
-    n = (k) => H.filter((h) => h === k).length,
-    o = [];
-  if (n('off')) o.push(`<b class="lo">${n('off')} delay</b>`);
-  if (n('risk')) o.push(`<b class="mid">${n('risk')} at risk</b>`);
-  o.push(`${n('ok') + n('done')} on track`);
-  return o.join(' · ');
-};
 const fmt1 = (x) => (x == null ? '–' : String(x).replace('.', ','));
-// alasan status program (RAG) dalam satu kalimat
-function reason(s) {
-  const o = S.tasks.filter((t) => t.subgrup === s.id && isOpen(t)),
-    td = today(),
-    lm = o.filter((t) => t.milestone && isLate(t)),
-    lt = o.filter((t) => isLate(t) && !t.milestone),
-    kd = o.filter(adaKendala);
-  const r = [];
-  if (lm.length) r.push(`milestone "${lm[0].judul}" lewat ${dd(lm[0].tenggat, td)} hari`);
-  if (s.target && s.target < td && o.length) r.push('target program ' + dmy(s.target) + ' terlewati');
-  if (lt.length) r.push(lt.length + ' tugas lewat deadline');
-  if (kd.length) r.push(kd.length + ' tugas ada kendala 🚩');
-  return r.join(' · ');
-}
 let _ids = null,
   _ping = false;
 const LICO = {
@@ -259,15 +236,14 @@ function renderChrome() {
         .join(' · ') || 'Semua beres';
   $('need').className = 'need' + (n && !vw ? ' on' : '');
   {
-    const P = progs(),
-      H = P.map((x) => health(x.id)[0]),
-      cn = (k) => H.filter((h) => h === k).length,
-      T = S.tasks.filter(inScope),
+    const PS = new Set(progs().map((x) => x.id)),
+      T = S.tasks.filter((t) => PS.has(t.subgrup)),
+      h = hitung(T),
       td0 = today(),
       msd = T.filter((t) => t.milestone && base(t) && base(t) <= td0),
       mso = msd.filter((t) => selesaiOk(t) && tglTutup(t) <= base(t)).length;
     $('idx').innerHTML =
-      `<span>Status program</span><div class="hcnt"><b class="lo">${cn('off')}</b><small>Delay</small><b class="mid">${cn('risk')}</b><small>At risk</small><b class="hi">${cn('ok') + cn('done')}</b><small>On track</small></div><small class="note">Milestone tercapai ${mso} dari ${msd.length} · ${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
+      `<div class="idxn"><div><b>${h.o}</b><small>Tugas open</small></div><div class="${h.kd ? 'bad' : ''}"><b>${h.kd}</b><small>🚩 kendala</small></div><div class="${h.lt ? 'bad' : ''}"><b>${h.lt}</b><small>lewat deadline</small></div></div><small class="note">Milestone tercapai ${mso} dari ${msd.length} · ${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
     $('idx').onclick = () => go(staff(me) ? 'program' : 'strategis');
     $('idx').setAttribute('role', 'button');
     $('idx').tabIndex = 0;

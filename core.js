@@ -257,21 +257,66 @@ const can = {
   log: () => me.role === 'superadmin' || me.role === 'admin',
 };
 const anyCreate = () => S.groups.some((g) => g.parent && !g.arsip && can.create(g.id));
-// status program (RAG, spec §9): Delay bila ada milestone open lewat deadline atau target program terlewati
-// (selama masih ada tugas open); At risk bila ada tugas open lewat deadline atau ada kendala; selebihnya On track
-function health(sid) {
-  const a = S.tasks.filter((t) => t.subgrup === sid),
-    o = a.filter(isOpen);
-  if (!a.length) return ['none', 'Belum ada tugas'];
-  const s = gById(sid);
-  if (o.some((t) => t.milestone && isLate(t)) || (o.length && s && s.target && s.target < today()))
-    return ['off', 'Delay'];
-  if (o.some((t) => isLate(t) || adaKendala(t))) return ['risk', 'At risk'];
-  return ['ok', 'On track'];
+// ---- angka fakta program (pengganti status RAG, spec 01/12/2026) ----
+// program diam: ada tugas open, tetapi tidak ada tugas yang dibuat/diubah/ditutup selama HARI_DIAM hari (nilai uji coba)
+const HARI_DIAM = 14;
+// hari kerja sejak cap waktu ISO sampai hari ini (WIB)
+const hkSejak = (ts) => (ts ? wdays(tglWIB(ts), today()) : 0);
+// eskalasi ke Manager: lewat deadline > 3 hari atau kendala > 5 hari kerja (sama dengan v_tugas.eskalasi)
+const isEskalasi = (t) => isOpen(t) && (lateDays(t) > 3 || (adaKendala(t) && hkSejak(t.terhambatSejak) > 5));
+const tugasProg = (sid) => S.tasks.filter((t) => t.subgrup === sid);
+// angka open · 🚩 kendala · lewat deadline dari sekumpulan tugas (dipakai semua menu agar angkanya sama)
+function hitung(a) {
+  const o = a.filter(isOpen);
+  return { a: a.length, o: o.length, kd: o.filter(adaKendala).length, lt: o.filter(isLate).length };
 }
-const hpill = (sid) => {
-  const h = health(sid);
-  return `<span class="hp ${h[0]}">${h[1]}</span>`;
+// tanggal (WIB) aktivitas terakhir program: terbaru dari dibuat, diubah, ditutup; null bila tidak ada tugas
+function aktivitasTerakhir(sid) {
+  let m = null;
+  tugasProg(sid).forEach((t) =>
+    [t.dibuatPada, t.diubahPada, t.ditutupPada].forEach((x) => {
+      const d = tglWIB(x);
+      if (d && (!m || d > m)) m = d;
+    }),
+  );
+  return m;
+}
+function isDiam(sid) {
+  if (!tugasProg(sid).some(isOpen)) return false;
+  const d = aktivitasTerakhir(sid);
+  return !!d && d < addDays(today(), -HARI_DIAM);
+}
+// status tugas untuk tampilan: kolom Kanban; tugas ditutup: hasil + penilaian
+const statusTugas = (t) =>
+  isOpen(t)
+    ? kolName(kolomOf(t))
+    : t.review === 'menunggu'
+      ? 'Menunggu review'
+      : hasilName(t.hasilTutup) + (t.review === 'ok' ? ' · oke' : '');
+// maks. 3 tugas sorotan per program: open dengan 🚩 lalu lewat deadline (paling lama telat dulu),
+// lalu open lain (deadline terdekat dulu, tanpa deadline paling akhir), lalu tugas ditutup terbaru
+function tugasSorotan(sid) {
+  const a = tugasProg(sid),
+    o = a.filter(isOpen),
+    lama = (x, y) => lateDays(y) - lateDays(x) || (x.terhambatSejak || '9').localeCompare(y.terhambatSejak || '9'),
+    kd = o.filter(adaKendala).sort(lama),
+    lt = o.filter((t) => isLate(t) && !adaKendala(t)).sort(lama),
+    lain = o
+      .filter((t) => !isLate(t) && !adaKendala(t))
+      .sort((x, y) => (x.tenggat || '9').localeCompare(y.tenggat || '9') || (x.no || 0) - (y.no || 0)),
+    tutup = a.filter((t) => !isOpen(t)).sort((x, y) => (y.ditutupPada || '').localeCompare(x.ditutupPada || ''));
+  return [...kd, ...lt, ...lain, ...tutup].slice(0, 3);
+}
+// capaian terakhir program: tugas terakhir yang ditutup Selesai dan dinilai oke
+const capaianTerakhir = (sid) =>
+  tugasProg(sid)
+    .filter((t) => selesaiOk(t) && t.hasilTutup !== 'tidak_bisa')
+    .sort((x, y) => (y.ditutupPada || '').localeCompare(x.ditutupPada || ''))[0];
+const cuplik = (s, n = 80) => {
+  s = String(s || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
 };
 function nextTask(sid) {
   return S.tasks
