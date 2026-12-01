@@ -52,9 +52,18 @@ cd test && npm i pg@8
 - 30/11/2026: di agenda, label "Peserta" diganti "Yang hadir dari tim" (peserta rapat termasuk mitra; yang dipilih di form hanya anggota tim). Kolom database `agenda_peserta` tetap. Tidak ada tulisan "+ mitra" dan tidak ada peringatan kapasitas ruangan.
 - 01/12/2026: kode dashboard diformat dengan Prettier lalu script inline `dashboard.html` dipecah per area ke `js/` (classic script, global bersama, app.js terakhir) tanpa perubahan perilaku.
 - 01/12/2026: agenda bisa diubah hanya oleh admin layanan (tombol Ubah jadwal di rincian); pemohon meminta perubahan lewat WA. Status layanan tidak direset; bila jadwal/lokasi agenda yang sudah punya ruangan berubah, dialog Tandai siap dibuka lagi untuk cek bentrok. Dijaga tampilan saja (RLS agenda masih mengizinkan pembuat agenda mengubah, karena dipakai untuk membatalkan).
-- Masih dijaga tampilan (rencana pindah ke RPC saat bot WA): alur review, batas durasi 7 hari, toleransi perpanjangan.
+- 01/12/2026: penyederhanaan tugas mengikuti docs/spec-penyederhanaan-tugas.md. Status tugas hanya open/closed; kolom Kanban (Belum dimulai, On progress, Menunggu review, Selesai) diturunkan dari data. Terkendala = penanda 🚩 + teks kendala, bukan status.
+- 01/12/2026: semua tugas yang ditutup (Selesai/Tidak bisa diselesaikan) wajib dinilai Manager (✓ Sudah oke / ↩ Belum oke, catatan wajib bila dikembalikan). Tidak ada penerimaan otomatis. Tugas milik Manager langsung oke. Tugas dihitung selesai setelah oke; review tidak dihitung sebagai tugas.
+- 01/12/2026: DIHAPUS: tag, dependensi, checklist, skor kinerja & nilai mingguan, skor program 1–20, batas durasi 7 hari, toleransi & batas perpanjangan, permintaan perpanjangan, pengajuan pembatalan, penerimaan tugas. Kolom/tabel lama tidak di-drop sampai uji coba 2 minggu stabil.
+- 01/12/2026: deadline bebas digeser (tercatat, tenggat awal disimpan). Eskalasi ke Manager: lewat deadline > 3 hari atau kendala > 5 hari kerja. Milestone tetap, hanya Manager yang mengisi. Pengalihan PIC lewat Manager tetap.
+- 01/12/2026: semua aksi tugas lewat fungsi RPC Supabase (dipakai web dan bot WA); validasi & hak akses di server.
 
 ## Rencana berikutnya
-1. ~~Pecah `dashboard.html` ke `js/`~~ selesai 01/12/2026 (per area, lihat Struktur).
-2. Rapikan `style.css` (variabel tema → komponen → per menu).
-3. Bot WA: aturan ke fungsi SQL (RPC) per aksi, dipakai bersama dashboard dan bot.
+Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. Satu sesi Claude Code per langkah, satu PR per sesi:
+0. ~~Pecah `dashboard.html` per menu — tanpa perubahan perilaku.~~ selesai 01/12/2026 (per area, lihat Struktur).
+1. ~~Perbarui `CLAUDE.md` (Keputusan) + simpan spec di `docs/`. Tanpa kode.~~ selesai 01/12/2026.
+2. Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.
+3. Tab Tugas: form, kartu, kendala, tutup & review, Kanban, Daftar, Timeline, Riwayat, Beban kerja.
+4. Menu lain: Kotak masuk, RAG, Program, Ringkasan eksekutif, Bahan rakor, Laporan mingguan, Arahan/Kirim pesan, Aturan & hak akses, i18n, `docs/STRUKTUR-DATA.md`.
+5. Rapikan `style.css` (variabel tema → komponen → per menu).
+6. (Setelah uji coba 2 minggu stabil) Drop kolom/tabel lama.
