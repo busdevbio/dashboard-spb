@@ -99,7 +99,8 @@ const SECT = [
   ['kotak', 'Kotak masuk', () => ['kotak', 'catatan']],
   ['tugas', 'Tugas', () => ['tugas', 'timeline', 'riwayat', 'tim']],
   ['agenda', 'Agenda', () => ['agenda']],
-  ['program', 'Portofolio', (u) => (staff(u) ? ['program', 'strategis'] : ['strategis', 'program'])],
+  // tab Portofolio: Minggu ini · Peta target (keduanya view program) · Ringkasan eksekutif
+  ['program', 'Portofolio', () => ['program', 'strategis']],
   ['atur', 'Pengaturan', () => ['akses', 'grup', 'pengguna', 'aktivitas']],
 ];
 const kidsOf = (sc) => sc[2](me).filter((k) => VIEWS[k][1](me));
@@ -115,7 +116,7 @@ const SUBT = {
   strategis:
     'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.',
   program:
-    'Target mingguan per program: hasil yang ingin dicapai minggu ini, progres tugas, dan evaluasi Manager mulai Jumat. Peta target menampilkan target per minggu.',
+    'Target mingguan per program: hasil yang ingin dicapai minggu ini dan progres tugasnya. Target tercapai otomatis saat semua tugasnya oke, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.',
   tugas:
     'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.',
   timeline: 'Jadwal tugas dan milestone per program. Geser batang untuk mengubah mulai atau deadline.',
@@ -317,7 +318,9 @@ $('nav').onclick = (e) => {
   if (!b) return;
   const sc = SECT.find((x) => x[0] === b.dataset.sec),
     k = kidsOf(sc);
-  go(LASTV[sc[0]] && k.includes(LASTV[sc[0]]) ? LASTV[sc[0]] : k[0]);
+  // VP & viewer: Portofolio dibuka di Ringkasan eksekutif bila belum pernah memilih tab lain
+  const awal = sc[0] === 'program' && !staff(me) && k.includes('strategis') ? 'strategis' : k[0];
+  go(LASTV[sc[0]] && k.includes(LASTV[sc[0]]) ? LASTV[sc[0]] : awal);
 };
 function subItems() {
   const cs = secOf(view);
@@ -329,6 +332,11 @@ function subItems() {
         ['papan', 'Kanban'],
         ['daftar', 'Daftar'],
       ].forEach(([l, t]) => out.push({ v: 'tugas', lay: l, t, on: view === 'tugas' && TF.layout === l }));
+    else if (k === 'program')
+      [
+        ['minggu', 'Minggu ini'],
+        ['peta', 'Peta target'],
+      ].forEach(([l, t]) => out.push({ v: 'program', pm: l, t, on: view === 'program' && PF.mode === l }));
     else out.push({ v: k, t: VIEWS[k][0], on: view === k });
   });
   return out;
@@ -340,7 +348,7 @@ function drawSub() {
   el.innerHTML = it
     .map(
       (x) =>
-        `<button type="button" role="tab" data-sv="${x.v}"${x.lay ? ` data-sl="${x.lay}"` : ''} aria-pressed="${x.on}">${esc(x.t)}</button>`,
+        `<button type="button" role="tab" data-sv="${x.v}"${x.lay ? ` data-sl="${x.lay}"` : ''}${x.pm ? ` data-pm="${x.pm}"` : ''} aria-pressed="${x.on}">${esc(x.t)}</button>`,
     )
     .join('');
 }
@@ -354,6 +362,10 @@ $('subnav').onclick = (e) => {
       drawTasks();
       return;
     }
+  }
+  if (b.dataset.pm) {
+    PF.mode = b.dataset.pm;
+    pfSimpan();
   }
   go(b.dataset.sv);
 };

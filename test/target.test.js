@@ -1,4 +1,5 @@
-// Uji target mingguan (docs/spec-portofolio-target-mingguan.md §3, §4, §10): is_manager(), RLS, RPC, trigger, v_target.
+// Uji target mingguan (docs/spec-portofolio-target-mingguan.md §3, §4, §10): is_manager(), RLS, RPC, trigger, v_target,
+// tercapai otomatis / ditandai Manager, keputusan akhir minggu (langkah 2b, migrasi 20261201000007).
 const {Client}=require('pg');
 const c=new Client({host:'localhost',user:'postgres',password:'pg',database:'spb'});
 let pass=0,fail=0;const ok=(n,b,x)=>{if(b){pass++;console.log('  ✓',n)}else{fail++;console.log('  ✗',n,x===undefined?'':JSON.stringify(x))}};
@@ -28,7 +29,7 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   const tambahErr=(uid,o)=>tambah(uid,o).then(()=>'',e=>e.message);
   // target & tugas untuk uji evaluasi dibuat lewat service role (tanpa auth.uid), seperti data uji / bot
   const tSvc=async(o)=>{const r=(await db(`insert into target_mingguan(program_id,minggu,sasaran,selesai_bila,pic_id,milestone,asal_id,dibuat_oleh) values($1,$2,$3,'x',$4,$5,$6,$7) returning id`,
-    [o.p||'s12',o.m,o.s||'Target uji',o.pic||null,!!o.ms,o.asal||null,U.mgr]))[0];return r.id};
+    [o.p||'s12',o.m,o.s||'Target uji',o.pic||U.isna,!!o.ms,o.asal||null,U.mgr]))[0];return r.id};
   const tgsSvc=async(o)=>(await db(`insert into tugas(program_id,judul,pic_id,mulai,tenggat,dibuat_oleh,target_id) values($1,$2,$3,$4,$5,$3,$6) returning id`,
     [o.p||'s12',o.j||'Tugas uji',o.pic||U.isna,o.mu||W(-1),o.t||addD(W(-1),4),o.tg]))[0].id;
   const VT=async(id,uid=U.tut)=>one(uid,"select * from v_target where id=$1",[id]);
@@ -101,55 +102,127 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   ok('program tugas diganti → target dikosongkan',pg.program_id==='s11'&&pg.target_id===null,pg);
   ok('ganti program lewat tabel langsung dengan target lama ditolak',/bukan milik program/.test(await err(U.isna,"update tugas set program_id='s11' where id=$1",[tg1.id])));
 
-  console.log('Evaluasi & bawa ke minggu berikutnya');
-  ok('evaluasi sebelum Jumat minggu target ditolak',/mulai Jumat/.test(await err(U.mgr,"select evaluasi_target($1,'tercapai')",[mv.id])));
+  console.log('Tercapai otomatis (trigger tugas)');
+  const tutupOk=async(id)=>{await db("update tugas set keadaan='closed',hasil_tutup='selesai',catatan_tutup='Hasil dikirim' where id=$1",[id]);await db("update tugas set review='ok' where id=$1",[id])};
+  const A1=await one(U.mgr,"select * from tambah_target(p_program_id=>'s21',p_minggu=>$1,p_sasaran=>'Daftar 5 calon offtaker biochar',p_selesai_bila=>'Daftar 5 perusahaan + PIC')",[MI]);
+  ok('tambah_target tanpa PIC → PIC = pembuat (Manager)',A1.pic_id===U.mgr,A1);
+  ok('target tanpa tugas: tidak tercapai otomatis',(await VT(A1.id)).hasil===null);
+  const at1=(await one(U.isna,"select * from tambah_tugas(p_judul=>'Pemetaan calon offtaker',p_target_id=>$1)",[A1.id])).id;
+  const at2=(await one(U.isna,"select * from tambah_tugas(p_judul=>'Kontak awal offtaker',p_target_id=>$1)",[A1.id])).id;
+  await as(U.isna,"select tutup_tugas($1,'selesai','Daftar selesai')",[at1]);
+  await as(U.mgr,"select review_tugas($1,'ok')",[at1]);
+  ok('1 dari 2 tugas oke: belum tercapai',(await VT(A1.id)).hasil===null);
+  await as(U.isna,"select tutup_tugas($1,'selesai','Kontak terkirim')",[at2]);
+  ok('tugas ditutup tetapi menunggu review: belum tercapai',(await VT(A1.id)).hasil===null);
+  await as(U.mgr,"select review_tugas($1,'ok')",[at2]);
+  const A1b=await VT(A1.id);
+  ok('semua tugas ditutup + oke → tercapai otomatis (status tercapai, dievaluasi_oleh null, tanggal tercapai)',A1b.hasil==='tercapai'&&A1b.status==='tercapai'&&A1b.tercapai_otomatis===true&&A1b.dievaluasi_oleh===null&&!!A1b.dievaluasi_pada&&!!A1b.tercapai_tanggal,A1b);
+  const ra=await db("select aksi,oleh,sumber from target_riwayat where target_id=$1 order by pada desc limit 1",[A1.id]);
+  ok('riwayat target: tercapai_otomatis, sumber sistem, oleh null',ra[0].aksi==='tercapai_otomatis'&&ra[0].sumber==='sistem'&&ra[0].oleh===null,ra);
+  const at3=(await one(U.tut,"select * from tambah_tugas(p_judul=>'Kirim profil biochar ke offtaker',p_target_id=>$1)",[A1.id])).id;
+  const A1c=await VT(A1.id);
+  ok('tugas baru di target tercapai otomatis → kembali berjalan',A1c.hasil===null&&A1c.status==='berjalan'&&A1c.tercapai_otomatis===false&&A1c.dievaluasi_pada===null,A1c);
+  ok('riwayat target: dibuka_lagi (sistem)',(await db("select aksi,sumber from target_riwayat where target_id=$1 order by pada desc limit 1",[A1.id]))[0].aksi==='dibuka_lagi');
+  await as(U.tut,"select tutup_tugas($1,'selesai','Profil terkirim')",[at3]);
+  await as(U.mgr,"select review_tugas($1,'ok')",[at3]);
+  ok('tugas baru ditutup + oke → tercapai otomatis lagi',(await VT(A1.id)).tercapai_otomatis===true);
+  await db("update tugas set keadaan='open',review=null where id=$1",[at3]);
+  ok('tugas dibuka lagi (dikembalikan) → target otomatis kembali berjalan',(await VT(A1.id)).hasil===null);
+  await tutupOk(at3);
+  ok('ditutup + oke lagi → tercapai otomatis',(await VT(A1.id)).hasil==='tercapai');
+  ok('ubah_target pada target tercapai ditolak',/sudah tercapai atau diputuskan/.test(await err(U.mgr,"select ubah_target($1,$2)",[A1.id,{sasaran:'x'}])));
+
+  console.log('tandai_tercapai / batal_tercapai');
+  const B1=await tambah(U.mgr,{p:'s22',s:'Model keuangan biochar disetujui',pic:U.tut});
+  const bt1=(await one(U.tut,"select * from tambah_tugas(p_judul=>'Susun model keuangan biochar',p_target_id=>$1)",[B1.id])).id;
+  for(const [n,u] of [['fikri (Admin, superadmin tanpa eskalasi)',U.sek],['anggota',U.isna],['VP',U.vp],['Admin Grup',U.adm]]){
+    ok(`${n}: tandai_tercapai ditolak`,/Hanya Manager/.test(await err(u,"select tandai_tercapai($1)",[B1.id])));
+    ok(`${n}: batal_tercapai ditolak`,/Hanya Manager/.test(await err(u,"select batal_tercapai($1)",[A1.id])));
+  }
+  ok('anggota: tandai tercapai lewat tabel langsung tidak mengubah apa pun',(await as(U.isna,"update target_mingguan set hasil='tercapai' where id=$1",[B1.id])).rowCount===0);
+  const B1b=await one(U.mgr,"select * from tandai_tercapai($1)",[B1.id]);
+  ok('Manager: tandai tercapai kapan saja (minggu ini, tugas masih open) → tercapai manual',B1b.hasil==='tercapai'&&B1b.tercapai_otomatis===false&&B1b.dievaluasi_oleh===U.mgr&&B1b.n_open===1,B1b);
+  ok('riwayat target: ditandai_tercapai oleh Manager',(await db("select aksi,oleh from target_riwayat where target_id=$1 order by pada desc limit 1",[B1.id]))[0].oleh===U.mgr);
+  ok('tandai lagi target yang sudah tercapai ditolak',/sudah tercapai/.test(await err(U.mgr,"select tandai_tercapai($1)",[B1.id])));
+  ok('anggota: tugas baru tidak bisa ditautkan ke target yang ditandai tercapai',/belum ditandai tercapai/.test(await err(U.tut,"select tambah_tugas(p_judul=>'x',p_target_id=>$1)",[B1.id])));
+  await tgsSvc({p:'s22',tg:B1.id,j:'Tugas susulan (data uji)'});
+  ok('tugas baru (service) di target manual: target TIDAK dibuka lagi',(await VT(B1.id)).hasil==='tercapai');
+  await tutupOk(bt1);
+  ok('tugas manual ditutup + oke: tetap tercapai manual (tidak jadi otomatis)',(await VT(B1.id)).tercapai_otomatis===false);
+  const B1c=await one(U.mgr,"select * from batal_tercapai($1)",[B1.id]);
+  ok('Manager: batal_tercapai → kembali berjalan',B1c.hasil===null&&B1c.status==='berjalan'&&B1c.dievaluasi_oleh===null,B1c);
+  ok('riwayat target: tercapai_dibatalkan',(await db("select aksi from target_riwayat where target_id=$1 order by pada desc limit 1",[B1.id]))[0].aksi==='tercapai_dibatalkan');
+  ok('batal pada target yang belum tercapai ditolak',/Hanya target yang tercapai/.test(await err(U.mgr,"select batal_tercapai($1)",[B1.id])));
+  const A1d=await one(U.mgr,"select * from batal_tercapai($1)",[A1.id]);
+  ok('batal tercapai otomatis: trigger tidak langsung menandai ulang',A1d.hasil===null&&(await VT(A1.id)).hasil===null);
+  await db("update tugas set judul='Pemetaan calon offtaker (rev)' where id=$1",[at1]);
+  ok('perubahan tugas yang bukan status/review/target: tetap belum tercapai',(await VT(A1.id)).hasil===null);
+  const at4=await tgsSvc({p:'s21',tg:A1.id,j:'Rekap kontak offtaker',mu:MI,t:addD(MI,4)});
+  await tutupOk(at4);
+  ok('perubahan tugas berikutnya (semua oke) → tercapai otomatis lagi',(await VT(A1.id)).tercapai_otomatis===true);
+
+  console.log('putuskan_target (akhir minggu)');
+  ok('putuskan sebelum Jumat minggu target ditolak',/mulai Jumat/.test(await err(U.mgr,"select putuskan_target($1,'tidak_tercapai','Mitra mundur')",[mv.id])));
+  ok('putuskan target berjalan minggu ini sebelum Jumat ditolak (bawa)',/mulai Jumat/.test(await err(U.mgr,"select putuskan_target($1,'bawa')",[B1.id])));
   const P=await tSvc({m:W(-1),s:'Usulan harga jual Bio-H2 ke PKC disepakati internal',p:'s61',pic:U.isna});
   const pOpen=await tgsSvc({p:'s61',tg:P,j:'Hitung harga keekonomian Bio-H2'});
   const pOpen2=await tgsSvc({p:'s61',tg:P,j:'Paparan internal harga',pic:U.tut});
   const pClosed=await tgsSvc({p:'s61',tg:P,j:'Kumpulkan data biaya CISRI'});
-  await db("update tugas set keadaan='closed',hasil_tutup='selesai',catatan_tutup='Data lengkap' where id=$1",[pClosed]);
-  await db("update tugas set review='ok' where id=$1",[pClosed]);
+  await tutupOk(pClosed);
   await db("update tugas set kendala='Menunggu data PKC',terkendala_sejak=now() where id=$1",[pOpen2]);
   const vp0=await VT(P);
-  ok('v_target minggu lalu belum dievaluasi → menunggu_evaluasi; n_tugas 3, oke 1, open 2, 🚩 1, lewat deadline 2',
-    vp0.status==='menunggu_evaluasi'&&vp0.n_tugas===3&&vp0.n_oke===1&&vp0.n_open===2&&vp0.n_kendala===1&&vp0.n_lewat_deadline===2,vp0);
+  ok('v_target minggu lalu belum tercapai → perlu_keputusan; n_tugas 3, oke 1, open 2, 🚩 1, lewat deadline 2',
+    vp0.status==='perlu_keputusan'&&vp0.perlu_keputusan&&vp0.bisa_diputuskan&&vp0.n_tugas===3&&vp0.n_oke===1&&vp0.n_open===2&&vp0.n_kendala===1&&vp0.n_lewat_deadline===2,vp0);
   ok('anggota tidak bisa menautkan tugas ke target minggu lalu',/berjalan atau direncanakan/.test(await err(U.isna,"select tambah_tugas(p_judul=>'x',p_target_id=>$1)",[P])));
-  for(const [n,u] of [['anggota',U.isna],['VP',U.vp],['Admin (superadmin tanpa eskalasi)',U.sek]])
-    ok(`${n}: evaluasi_target ditolak`,/Hanya Manager/.test(await err(u,"select evaluasi_target($1,'tercapai')",[P])));
-  ok('anggota: evaluasi lewat tabel langsung tidak mengubah apa pun',(await as(U.isna,"update target_mingguan set hasil='tercapai',dievaluasi_pada=now() where id=$1",[P])).rowCount===0);
-  ok('Sebagian tanpa catatan ditolak',/Catatan evaluasi wajib/.test(await err(U.mgr,"select evaluasi_target($1,'sebagian',' ')",[P])));
-  ok('Tidak tercapai tanpa catatan ditolak',/Catatan evaluasi wajib/.test(await err(U.mgr,"select evaluasi_target($1,'tidak_tercapai')",[P])));
-  ok('Tercapai + bawa ditolak',/tidak perlu dibawa/.test(await err(U.mgr,"select evaluasi_target($1,'tercapai','',true)",[P])));
-  ok('hasil tidak dikenal ditolak',/Hasil harus/.test(await err(U.mgr,"select evaluasi_target($1,'gagal','x')",[P])));
-  const ev=(await as(U.mgr,"select * from evaluasi_target($1,'sebagian','Harga disepakati, menunggu persetujuan VP',true)",[P])).rows;
+  for(const [n,u] of [['anggota',U.isna],['VP',U.vp],['fikri (Admin, superadmin tanpa eskalasi)',U.sek]])
+    ok(`${n}: putuskan_target ditolak`,/Hanya Manager/.test(await err(u,"select putuskan_target($1,'bawa')",[P])));
+  ok('anggota: putuskan lewat tabel langsung tidak mengubah apa pun',(await as(U.isna,"update target_mingguan set hasil='dibawa' where id=$1",[P])).rowCount===0);
+  ok('tidak_tercapai tanpa catatan ditolak',/Catatan wajib/.test(await err(U.mgr,"select putuskan_target($1,'tidak_tercapai',' ')",[P])));
+  ok('keputusan tidak dikenal (sebagian) ditolak',/Keputusan harus/.test(await err(U.mgr,"select putuskan_target($1,'sebagian','x')",[P])));
+  ok('hasil sebagian tidak bisa disimpan lagi (check)',!!(await db("update target_mingguan set hasil='sebagian',dievaluasi_pada=now(),catatan_evaluasi='x' where id=$1",[P]).then(()=>'',e=>e.message)));
+  ok('tidak_tercapai tanpa catatan lewat tabel ditolak (constraint)',!!(await db("update target_mingguan set hasil='tidak_tercapai' where id=$1",[P]).then(()=>'',e=>e.message)));
+  const ev=(await as(U.mgr,"select * from putuskan_target($1,'bawa','Harga disepakati, menunggu persetujuan VP')",[P])).rows;
   const [e0,e1]=ev;
-  ok('Sebagian + bawa → 2 baris: target lama sebagian, target baru dibawa 1×',ev.length===2&&e0.hasil==='sebagian'&&e0.dievaluasi_oleh===U.mgr&&e1.kali_dibawa===1&&e1.asal_id===P&&e1.asal_kode===e0.kode,ev);
+  ok('bawa → 2 baris: target lama dibawa, target baru dibawa 1×',ev.length===2&&e0.hasil==='dibawa'&&e0.status==='dibawa'&&e0.dievaluasi_oleh===U.mgr&&e1.kali_dibawa===1&&e1.asal_id===P&&e1.asal_kode===e0.kode,ev);
   ok('target baru: minggu berikutnya (= minggu ini), sasaran/selesai bila/PIC/milestone sama, berjalan',iso(e1.minggu)===MI&&e1.sasaran===e0.sasaran&&e1.selesai_bila===e0.selesai_bila&&e1.pic_id===U.isna&&e1.milestone===false&&e1.status==='berjalan',e1);
   const tl=await db("select id,target_id from tugas where id = any($1)",[[pOpen,pOpen2,pClosed]]);
   const tOf=id=>tl.find(r=>r.id===id).target_id;
-  ok('tugas open pindah ke target baru; tugas yang ditutup tetap di target lama',tOf(pOpen)===e1.id&&tOf(pOpen2)===e1.id&&tOf(pClosed)===P);
+  ok('bawa memindah tugas open ke target baru; tugas yang ditutup tetap di target lama',tOf(pOpen)===e1.id&&tOf(pOpen2)===e1.id&&tOf(pClosed)===P);
   const rb=await db("select aksi,oleh from tugas_riwayat where tugas_id=$1 and aksi='target_dibawa'",[pOpen]);
   ok('pemindahan tugas tercatat di riwayat (target_dibawa, oleh Manager)',rb.length===1&&rb[0].oleh===U.mgr,rb);
   const tr=(await db("select aksi from target_riwayat where target_id=$1 order by pada",[P])).map(r=>r.aksi);
   const tr1=(await db("select aksi from target_riwayat where target_id=$1",[e1.id])).map(r=>r.aksi);
-  ok('riwayat target: dibuat → dievaluasi; target baru: dibawa',tr.join()==='dibuat,dievaluasi'&&tr1.join()==='dibawa',[tr,tr1]);
+  ok('riwayat target: dibuat → diputuskan; target baru: dibawa',tr.join()==='dibuat,diputuskan'&&tr1.join()==='dibawa',[tr,tr1]);
   const vp1=await VT(P),vn=await VT(e1.id);
-  ok('v_target sesudah dibawa: lama 1 tugas (oke), baru 2 open',vp1.n_tugas===1&&vp1.n_oke===1&&vn.n_open===2&&vn.n_kendala===1,[vp1,vn]);
-  ok('target sudah dievaluasi: evaluasi ulang ditolak',/sudah dievaluasi/.test(await err(U.mgr,"select evaluasi_target($1,'tercapai')",[P])));
-  ok('target sudah dievaluasi: ubah ditolak',/sudah dievaluasi/.test(await err(U.mgr,"select ubah_target($1,$2)",[P,{sasaran:'x'}])));
-  ok('target sudah dievaluasi: ubah tabel langsung ditolak',/sudah dievaluasi/.test(await err(U.mgr,"update target_mingguan set hasil='tercapai' where id=$1",[P])));
-  ok('target sudah dievaluasi: hapus ditolak',/sudah dievaluasi/.test(await err(U.mgr,"select hapus_target($1)",[P])));
+  ok('v_target sesudah dibawa: lama 1 tugas (oke) tetap dibawa (tidak jadi tercapai otomatis), baru 2 open',vp1.hasil==='dibawa'&&vp1.n_tugas===1&&vp1.n_oke===1&&vn.n_open===2&&vn.n_kendala===1,[vp1,vn]);
+  ok('target sudah diputuskan: putuskan ulang ditolak',/sudah diputuskan/.test(await err(U.mgr,"select putuskan_target($1,'tidak_tercapai','x')",[P])));
+  ok('target sudah diputuskan: tandai tercapai ditolak',/sudah diputuskan/.test(await err(U.mgr,"select tandai_tercapai($1)",[P])));
+  ok('target sudah diputuskan: ubah ditolak',/sudah tercapai atau diputuskan/.test(await err(U.mgr,"select ubah_target($1,$2)",[P,{sasaran:'x'}])));
+  ok('target sudah diputuskan: ubah hasil lewat tabel ditolak',/sudah diputuskan/.test(await err(U.mgr,"update target_mingguan set hasil='tercapai' where id=$1",[P])));
+  ok('target sudah diputuskan: hapus ditolak',/sudah dievaluasi/.test(await err(U.mgr,"select hapus_target($1)",[P])));
   const Q=await tSvc({m:W(-2),s:'TOR KKP Hub final',asal:null});
   const Q2=await tSvc({m:W(-1),s:'TOR KKP Hub final',asal:Q});
   const Q3=await tSvc({m:MI,s:'TOR KKP Hub final',asal:Q2});
   ok('rantai bawa: kali_dibawa = asal + 1 (0 → 1 → 2)',(await VT(Q3)).kali_dibawa===2&&(await VT(Q2)).kali_dibawa===1);
   const R=await tSvc({m:W(-1),p:'s41',s:'Kontrak offtake BioCNG Belawan ditandatangani'});
   const rOpen=await tgsSvc({p:'s41',tg:R});
-  const er=(await as(U.mgr,"select * from evaluasi_target($1,'tercapai')",[R])).rows;
-  ok('Tercapai dengan tugas open diperbolehkan (1 baris), tugas tetap di target lama',er.length===1&&er[0].hasil==='tercapai'&&er[0].n_open===1&&(await db("select target_id from tugas where id=$1",[rOpen]))[0].target_id===R,er);
-  const S=await tSvc({m:W(-3),p:'s41',s:'Uji telat'});
-  const es=(await as(U.mgr,"select * from evaluasi_target($1,'tidak_tercapai','Mitra mundur',true)",[S])).rows;
-  ok('evaluasi terlambat (3 minggu lalu) + bawa → target baru di minggu ini, bukan minggu lalu',iso(es[1].minggu)===MI,es[1]);
+  const R1=await one(U.mgr,"select * from tandai_tercapai($1)",[R]);
+  ok('target minggu lalu ditandai tercapai dengan tugas open: boleh, tugas tetap di target lama',R1.hasil==='tercapai'&&R1.n_open===1&&(await db("select target_id from tugas where id=$1",[rOpen]))[0].target_id===R,R1);
+  ok('putuskan target yang sudah tercapai ditolak',/sudah tercapai/.test(await err(U.mgr,"select putuskan_target($1,'tidak_tercapai','x')",[R])));
+  const S0=await tSvc({m:W(-3),p:'s41',s:'Uji telat'});
+  const es=(await as(U.mgr,"select * from putuskan_target($1,'bawa')",[S0])).rows;
+  ok('keputusan terlambat (3 minggu lalu) + bawa → target baru di minggu ini, catatan opsional',iso(es[1].minggu)===MI&&es[0].catatan_evaluasi==='',es[1]);
+  const T0=await tSvc({m:W(-1),p:'s42',s:'Uji tidak tercapai'});
+  const et=(await as(U.mgr,"select * from putuskan_target($1,'tidak_tercapai','Mitra mundur')",[T0])).rows;
+  ok('tidak_tercapai dengan catatan → 1 baris, status tidak_tercapai',et.length===1&&et[0].status==='tidak_tercapai'&&et[0].catatan_evaluasi==='Mitra mundur',et);
+  const T1=await tSvc({m:W(-1),p:'s43',s:'Uji pembungkus lama'});
+  const ew=(await as(U.mgr,"select * from evaluasi_target($1,'sebagian','Lanjut minggu ini',true)",[T1])).rows;
+  ok('evaluasi_target lama (pembungkus): sebagian → dibawa + target baru',ew.length===2&&ew[0].hasil==='dibawa'&&ew[1].kali_dibawa===1,ew.map(r=>r.hasil));
+
+  console.log('PIC target wajib');
+  ok('target tanpa PIC lewat tabel langsung ditolak',!!(await db("insert into target_mingguan(program_id,minggu,sasaran,selesai_bila) values('s12',$1,'x','y')",[MI]).then(()=>'',e=>e.message)));
+  ok('ubah_target: PIC dikosongkan ditolak',/PIC target wajib/.test(await err(U.mgr,"select ubah_target($1,$2)",[mv.id,{pic_id:null}])));
+  ok('tambah_target: PIC nonaktif ditolak',/tidak aktif/.test(await tambahErr(U.mgr,{pic:U.off})));
 
   console.log('hapus_target');
   ok('target yang sudah punya tugas: hapus ditolak',/sudah punya tugas/.test(await err(U.mgr,"select hapus_target($1)",[a.id])));
@@ -160,7 +233,7 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   ok('target asal yang sudah dibawa tidak bisa dihapus lewat tabel (service)',/dibawa/.test(await db("delete from target_mingguan where id=$1",[Q2]).then(()=>'',e=>e.message)));
 
   console.log('Baca & hak');
-  ok('anggota & VP membaca semua target (termasuk rencana)',(await as(U.isna,"select * from v_target")).rowCount===(await as(U.vp,"select * from v_target where status in ('rencana','berjalan','menunggu_evaluasi','tercapai','sebagian','tidak_tercapai')")).rowCount&&(await as(U.vp,"select * from v_target where status='rencana'")).rowCount>0);
+  ok('anggota & VP membaca semua target (termasuk rencana)',(await as(U.isna,"select * from v_target")).rowCount===(await as(U.vp,"select * from v_target where status in ('rencana','berjalan','perlu_keputusan','tercapai','dibawa','tidak_tercapai')")).rowCount&&(await as(U.vp,"select * from v_target where status='rencana'")).rowCount>0);
   ok('akun nonaktif: 0 target terbaca',(await as(U.off,"select * from target_mingguan")).rowCount===0);
   ok('anon: target & v_target ditolak',!!(await err('anon',"select * from target_mingguan"))&&!!(await err('anon',"select * from v_target")));
   ok('riwayat target tidak bisa ditulis atau diubah pengguna',!!(await err(U.mgr,"insert into target_riwayat(target_id,aksi) values($1,'palsu')",[P]))&&!!(await err(U.mgr,"update target_riwayat set aksi='x'")));

@@ -12,6 +12,8 @@ Penyederhanaan tugas (01/12/2026, `docs/spec-penyederhanaan-tugas.md`): status t
 | `pengguna_portofolio` | Portofolio fokus per pengguna (opsional). | pengguna_id uuid, portofolio_id text |
 | `portofolio` | Portofolio 1–4 (id g1…g4). | id text, kode text, nama text, warna text, deskripsi text, pj_id uuid, urut integer, arsip boolean, dibuat_pada timestamptz, diubah_pada timestamptz |
 | `program` | Program 1.1–4.5 (id s11…s45), induk tugas. `target` dipakai status program (Delay bila terlewati). | id text, portofolio_id text, kode text, nama text, deskripsi text, pj_id uuid, target date, urut integer, arsip boolean, dibuat_pada timestamptz, diubah_pada timestamptz |
+| `target_mingguan` | Target mingguan per program (Portofolio → Program → Target → Tugas). Dibuat/diubah/dihapus/diputuskan **hanya Manager** (`is_manager()`), tulis lewat RPC (lihat "Fungsi RPC target"). Kode tampilan `<program>/M<minggu ISO>` (mis. 1.2/M49, 1.2/M49-2, 1.2/M01 2027). | id uuid, program_id text, minggu date (Senin), no int, sasaran text, selesai_bila text, pic_id uuid **wajib**, milestone boolean, hasil text (`tercapai` / `dibawa` / `tidak_tercapai` / null), tercapai_otomatis boolean, catatan_evaluasi text (wajib bila tidak_tercapai), dievaluasi_oleh uuid (null bila otomatis), dievaluasi_pada timestamptz, asal_id uuid, kali_dibawa int, sumber, dibuat_oleh/pada, diubah_oleh/pada |
+| `target_riwayat` | Riwayat target (hanya tambah, ditulis trigger). `aksi`: dibuat, dibawa, diubah, ditandai_tercapai, tercapai_otomatis (oleh null, sumber `sistem`), dibuka_lagi (sistem), tercapai_dibatalkan, diputuskan. | id uuid, target_id uuid, aksi text, rincian jsonb, oleh uuid, sumber sumber_data, pada timestamptz |
 | `arahan` | Arahan/catatan dari Direksi, VP, rakor, audit. Bisa dijadikan tugas (`tugas.dari_arahan_id`). | id uuid, portofolio_id text, sumber sumber_arahan, teks text, tanggal date, dicatat_oleh uuid, selesai boolean, selesai_oleh uuid, selesai_pada timestamptz, sumber_data sumber_data, dibuat_pada timestamptz, diubah_pada timestamptz |
 | `tugas` | Inti data. Kode tugas = `program.kode || '-' || no` (mis. 1.3-2). Tidak bisa dihapus, kecuali tugas closed oleh Super Admin/Manager lewat `hapus_tugas`. Diubah **hanya lewat RPC** (lihat bawah). | lihat rincian di bawah |
 | `tugas_riwayat` | Riwayat semua perubahan tugas (hanya tambah, ditulis trigger). `aksi`: dibuat, diubah, tenggat_digeser, pic_dialihkan, kendala_diisi, kendala_teratasi, ditutup, dinilai_ok, dikembalikan. `rincian` = `{kolom: [lama, baru]}`. | id uuid, tugas_id uuid, aksi text, rincian jsonb, oleh uuid, sumber sumber_data, pada timestamptz |
@@ -53,6 +55,7 @@ Penyederhanaan tugas (01/12/2026, `docs/spec-penyederhanaan-tugas.md`): status t
 | **review_catatan**, direview_oleh, direview_pada | Catatan review Manager (wajib bila ↩ Belum oke) dan penilainya. |
 | judul_lama, judul_diubah_oleh, judul_diubah_pada | Judul sebelumnya (pemberi tugas diberi tahu). |
 | dari_arahan_id | Arahan asal. |
+| target_id | Target mingguan yang dikejar (opsional; program harus sama). Perubahan tugas (keadaan, review, target_id, hapus) menghitung ulang target terkait (tercapai otomatis). |
 | sumber | Asal pembuatan: web / wa / sistem. |
 | *(lama)* status, status_sebelum_batal, dependensi_id, terkait, tags, dukungan, hasil, kesimpulan, diterima_pada, durasi_*, jumlah_perpanjangan, revisi_*, diajukan_pada, diterima_otomatis_pada, selesai_pada, dibatalkan_*, alasan_batal | Tidak dipakai tampilan. `status` masih diisi trigger dari `keadaan`/`review` sampai di-drop (langkah 6). |
 
@@ -71,6 +74,22 @@ Semua `security invoker`: hak akses (RLS) dan aturan (trigger `jaga_tugas`) berl
 | `review_tugas` | p_id, p_keputusan (`ok`/`belum_oke`), p_catatan | Hanya Manager; catatan wajib bila `belum_oke` (tugas kembali open, hasil dikosongkan). |
 | `hapus_tugas` | p_id, p_alasan | Hanya Super Admin (termasuk Manager); hanya tugas closed; alasan wajib; dicatat di `log_aktivitas`; riwayat & permintaan tugas ikut terhapus. Mengembalikan `true`. `security definer` (satu-satunya jalan menghapus tugas). |
 
+## Fungsi RPC target (langkah 2b, migrasi 20261201000007)
+
+Semua `security invoker`, hanya Manager (`is_manager()`); aturan juga dijaga trigger `jaga_target` + RLS, sehingga berlaku untuk tulis tabel langsung. Semua menerima `p_sumber` dan mengembalikan baris `v_target`.
+
+| Fungsi | Parameter | Aturan |
+|---|---|---|
+| `tambah_target` | p_program_id, p_minggu, p_sasaran, p_selesai_bila, p_pic_id (default pembuat), p_milestone | Minggu ≥ minggu ini, ≤ +8 minggu (milestone +52); sasaran, "selesai bila", PIC wajib. |
+| `ubah_target` | p_id, p_perubahan jsonb (program_id, minggu, sasaran, selesai_bila, pic_id, milestone) | Hanya sebelum tercapai/diputuskan; PIC tidak boleh dikosongkan. |
+| `hapus_target` | p_id | Hanya bila belum tercapai/diputuskan dan tanpa tugas; dicatat di `log_aktivitas`. |
+| `tandai_tercapai` | p_id, p_catatan (opsional) | Kapan saja, selama hasil masih kosong. Tugas open tetap tertaut. |
+| `batal_tercapai` | p_id | Tercapai (manual/otomatis) → kosong. Sistem baru menandai ulang pada perubahan tugas berikutnya. |
+| `putuskan_target` | p_id, p_keputusan (`bawa` / `tidak_tercapai`), p_catatan | Mulai Jumat minggu target (Asia/Jakarta); hanya target yang belum tercapai; catatan wajib untuk tidak_tercapai. `bawa`: hasil `dibawa` + target baru di max(minggu + 1, minggu ini) dengan sasaran/selesai bila/PIC/milestone sama (`asal_id`, `kali_dibawa` + 1); tugas open ikut pindah. Mengembalikan target lama lalu target baru. |
+| `evaluasi_target` *(usang)* | p_id, p_hasil, p_catatan, p_bawa | Pembungkus sementara (tercapai → tandai; sebagian/dibawa → bawa; tidak_tercapai → putuskan). Di-drop di target langkah 4. |
+
+**Tercapai otomatis** (trigger `trg_hitung_target` di `tugas`, setelah insert / ubah keadaan, review, target_id / hapus): target yang hasilnya kosong, punya ≥ 1 tugas, dan semua tugasnya `closed` + review `ok` → `hasil = 'tercapai'`, `tercapai_otomatis = true`, `dievaluasi_oleh = null`. Target tercapai otomatis yang kemudian mendapat tugas baru / tugasnya dibuka lagi → kembali kosong. Target yang ditandai Manager, dibawa, atau tidak tercapai tidak diubah. Tugas baru hanya bisa ditautkan ke target minggu ini/ke depan yang belum tercapai/diputuskan, atau yang tercapai otomatis.
+
 Contoh (supabase-js): `await sb.rpc('tutup_tugas', { p_id, p_hasil: 'selesai', p_catatan: 'Nota dinas 123 terkirim', p_sumber: 'wa' })`.
 
 ## Nilai enum
@@ -82,11 +101,14 @@ Contoh (supabase-js): `await sb.rpc('tutup_tugas', { p_id, p_hasil: 'selesai', p
 - `sumber_arahan`: direksi, vp, rakor, audit, internal
 - `status_layanan`: diajukan, diproses, siap, ditolak
 - `sumber_data`: web, wa, sistem — asal data; bot WA wajib memakai `wa`
+- `target_mingguan.hasil`: tercapai, dibawa, tidak_tercapai (null = belum); `sebagian` dihapus 01/12/2026 (data lama → dibawa)
 - `status_tugas` *(lama)*: todo, run, block, review, done, batal
 
 ## View siap pakai
 
 `v_tugas` (mengikuti hak akses pemanggil): tugas + `kode`, `status` (open/closed), `kolom` (belum_dimulai / on_progress / menunggu_review / selesai) dan `kolom_label`, `prioritas` boolean, nama portofolio/program, PIC (`pic`, `pic_no_wa`), pemberi (`pemberi_id`, `pemberi`), `geser_hari`, `ada_kendala`, `kendala_sejak`, `kendala_hari_kerja`, `hasil`, `catatan_tutup`, `tautan_tutup`, `review`, `review_catatan`, `terlambat`, `hari_telat`, `eskalasi` (lewat deadline > 3 hari atau kendala > 5 hari kerja), `review_hari_kerja`, `review_tertunda` (> 1 hari kerja). Hari kerja = Senin–Jumat, belum memperhitungkan libur nasional.
+
+`v_target` (mengikuti hak akses pemanggil): target + `kode`, portofolio/program, `status` (rencana / berjalan / perlu_keputusan / tercapai / dibawa / tidak_tercapai), PIC, `kali_dibawa`, `asal_kode`, `tercapai_otomatis`, `tercapai_tanggal` (WIB), `perlu_keputusan`, `bisa_diputuskan` (sudah Jumat minggu target), progres tugas (`n_tugas`, `n_oke` = selesai & oke, `n_ditutup_oke`, `n_open`, `n_kendala`, `n_lewat_deadline`).
 
 ## Panduan untuk bot WhatsApp (tahap berikutnya)
 

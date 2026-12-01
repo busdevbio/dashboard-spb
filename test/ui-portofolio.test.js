@@ -1,4 +1,4 @@
-// Uji terima menu Portofolio (target mingguan, spec target §5) + form tugas "Untuk target" (§6 bagian form)
+// Uji terima menu Portofolio (target mingguan, spec target §5 v2 / langkah 2b) + form tugas "Untuk target" (§6 bagian form)
 // + sisa RAG di menu selain Ringkasan eksekutif. Memakai data dummy §9 (seed-dummy.js) + tangkapan layar.
 // Pakai: ./reset.sh && node ui-portofolio.test.js [folder_tangkapan_layar]
 const fs = require('fs');
@@ -16,20 +16,7 @@ const BASE = 'http://localhost:8794';
   const srv = spawn('node', [__dirname + '/ui-server.js'], { stdio: 'inherit', env: { ...process.env, PORT: '8794' } });
   await new Promise((r) => setTimeout(r, 800));
   const { U, T, W } = await seed(pool);
-  // target minggu lalu yang belum dievaluasi (untuk uji evaluasi lewat UI) + 1 tugas open + 1 tugas ditutup
-  const tgE = (await sql("insert into target_mingguan(program_id,minggu,sasaran,selesai_bila,pic_id,dibuat_oleh) values('s43',$1,'Matriks KPI unit Q4 disepakati','Matriks KPI ditandatangani Manager',$2,$3) returning id", [W(-1), U.isna, U.mgr]))[0].id;
-  const mkT = async (j, done) => {
-    const c = await pool.connect();
-    try {
-      await c.query('begin'); await c.query('set local role authenticated');
-      await c.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({ sub: U.isna, role: 'authenticated' })]);
-      const id = (await c.query("select id from tambah_tugas(p_judul=>$1,p_program_id=>'s43')", [j])).rows[0].id;
-      if (done) await c.query("select tutup_tugas($1,'selesai','Draf dikirim')", [id]);
-      await c.query('commit'); return id;
-    } finally { c.release(); }
-  };
-  const eOpen = await mkT('Rapat penyelarasan KPI dengan fungsi SDM'), eDone = await mkT('Draf matriks KPI unit Q4', true);
-  await sql('update tugas set target_id=$1 where id = any($2)', [tgE, [eOpen, eDone]]);
+  const tgE = T.k43a, eOpen = T.e43open, eDone = T.e43done; // target minggu lalu, perlu keputusan (seed)
 
   const browser = await chromium.launch(fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
   const errs = [];
@@ -51,28 +38,46 @@ const BASE = 'http://localhost:8794';
   let p = await login('akhmad.kunio');
   await p.goto(BASE + '/dashboard.html#program'); await p.waitForSelector('.pfbar');
   let v = await vt(p);
-  ok('bilah atas: dropdown Portofolio, pemilih minggu M.., Minggu ini / Peta target, Tambah target', !!(await p.$('#pfP')) && /M\d\d · \d\d\/\d\d–\d\d\/\d\d\/\d{4}/.test(v) && /Peta target/.test(v) && !!(await p.$('[data-tadd]')));
-  ok('kotak angka: Target · Tercapai (dinilai Jumat) · Tugas belum oke · Kendala 🚩', /Target M\d\d/.test(v) && /Tercapai/.test(v) && /Tugas belum oke/.test(v) && /Kendala 🚩/.test(v));
+  const sub = await p.$$eval('#subnav button', (L) => L.map((b) => b.textContent));
+  ok('satu baris tab: Minggu ini · Peta target · Ringkasan eksekutif', sub.join('|') === 'Minggu ini|Peta target|Ringkasan eksekutif', sub);
+  ok('tanpa dropdown portofolio & tab di halaman; satu tombol + Tambah target di bilah', !(await p.$('#pfP')) && !(await p.$('#view .seg [data-pm]')) && (await p.$$('[data-tadd]')).length === 1 && !!(await p.$('.pfbar [data-tadd]')) && /M\d\d · \d\d\/\d\d–\d\d\/\d\d\/\d{4}/.test(v));
+  const pr = await p.textContent('.pfpr');
+  ok('kotak progres: "1 dari 6 target tercapai · 17%" + bilah + tugas a dari b oke · 🚩 · sisa hari kerja', /1 dari 6 target tercapai · 17%/.test(pr) && !!(await p.$('.pfpr .pfpb')) && /Tugas untuk target: 2 dari 10 oke · 🚩 1 kendala · sisa \d hari kerja/.test(pr), pr);
+  ok('tanpa 4 kotak angka lama', !(await p.$('#view .kpis')) && !/Tugas belum oke/.test(v));
+  ok('baris kecil "n tugas open di luar target"', /^3 tugas open di luar target$/.test((await p.textContent('.pfluar')).trim()));
+  const hdr = await p.$$eval('.pgh', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ').trim()));
+  ok('header portofolio (hanya yang punya target): "<nama> x/y target tercapai"', hdr.includes('1 Biomassa 1/3 target tercapai') && hdr.includes('3 Waste Management 0/1 target tercapai') && hdr.length === 4, hdr);
   const k12 = await kartu(p, T.k12);
-  ok('kartu 1.2: kode, program, dibawa 2×, sasaran, Selesai bila, PIC, progres x/y tugas oke', /1\.2\/M\d\d/.test(k12) && /dibawa 2×/.test(k12) && /TOR KKP Hub Lamongan/.test(k12) && /Selesai bila:/.test(k12) && /Isna Rahmawati/.test(k12) && /0\/2 tugas oke/.test(k12), k12);
-  ok('kartu 5.1: jumlah 🚩 dan lewat deadline', /🚩 1/.test(await kartu(p, T.k51)) && /1 lewat deadline/.test(await kartu(p, T.k51)));
-  ok('tanpa teks roadmap (angka roadmap tidak ditampilkan)', !/juta ton|kTon|MMBTU|Roadmap/i.test(v));
-  ok('baris "Tanpa target minggu ini" dihapus; program diam tetap ditandai (⚠ Program diam: 1.4)', !/Tanpa target minggu ini/.test(v) && !(await p.$('[data-sgp]')) && /⚠ Program diam: 1\.4/.test(v));
+  ok('kartu 1.2: sasaran, program · kode · PIC · dibawa 2×, Selesai bila, 0/2 tugas oke', /1\.2\/M\d\d/.test(k12) && /dibawa 2×/.test(k12) && /TOR KKP Hub Lamongan/.test(k12) && /Selesai bila:/.test(k12) && /Isna Rahmawati/.test(k12) && /0\/2 tugas oke/.test(k12), k12);
+  ok('kanan kartu: Tandai tercapai + Ubah target (Manager)', !!(await p.$(`[data-tg="${T.k12}"] .tgka [data-tok]`)) && !!(await p.$(`[data-tg="${T.k12}"] .tgka [data-tedit]`)));
+  ok('kartu 5.1: "🚩 1" di kanan', /🚩 1/.test(await p.textContent(`[data-tg="${T.k51}"] .tgka`)));
+  const k15 = await kartu(p, T.k15);
+  ok('tercapai otomatis: label "Tercapai dd/mm", "otomatis: semua tugas oke", batalkan, tepi hijau, tanpa + Tambah tugas', /Tercapai \d\d\/\d\d/.test(k15) && /otomatis: semua tugas oke/.test(k15) && !!(await p.$(`[data-tg="${T.k15}"] [data-tbatal]`)) && (await p.$eval(`[data-tg="${T.k15}"]`, (e) => e.classList.contains('ok'))) && !(await p.$(`[data-tg="${T.k15}"] [data-tbaru]`)) && !(await p.$(`[data-tg="${T.k15}"] [data-tok]`)), k15);
+  const urut = await p.$$eval('.pfs', (S) => S.map((s) => [...s.querySelectorAll('.tgk')].map((k) => k.classList.contains('ok'))));
+  ok('kartu tercapai turun ke bawah portofolio', urut.every((L) => L.every((x, i) => !i || L[i - 1] <= x)) && urut[0][urut[0].length - 1] === true, urut);
+  ok('tanpa teks roadmap', !/juta ton|kTon|MMBTU|Roadmap/i.test(v));
+  ok('program diam tetap ditandai (⚠ Program diam: 1.4)', /⚠ Program diam: 1\.4/.test(v));
   const abu = await p.$$eval('.pfk', (L) => L.map((e) => e.textContent));
-  ok('portofolio tanpa target: satu baris abu-abu "<portofolio>: belum ada target minggu ini" + Tambah target (Manager)', abu.some((t) => /^2 Bio-Charcoal: belum ada target minggu ini/.test(t)) && abu.some((t) => /4 Biogas \/ BioCNG: belum ada target minggu ini/.test(t)) && (await p.$$('.pfk [data-tadd]')).length === abu.length && !(await p.$('.pfk .tgk')), abu);
+  ok('portofolio tanpa target: SATU baris abu-abu di bawah, tanpa tombol', abu.length === 1 && /^Belum ada target minggu ini: Bio-Charcoal, Biogas \/ BioCNG$/.test(abu[0]) && !(await p.$('.pfk button')) && (await p.$$eval('#view > *', (L) => L.findIndex((e) => e.classList.contains('pfk')))) > (await p.$$eval('#view > *', (L) => L.map((e) => e.className).lastIndexOf('pg pfs'))), abu);
   const kol = await p.$$eval('.tgk', (L) => L.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }));
   const lebar = await p.$eval('#view', (e) => e.clientWidth);
-  ok('kartu target satu kolom, lebar penuh', kol.length >= 5 && kol.every((k) => k[0] === kol[0][0] && k[1] >= lebar - 40), [kol, lebar]);
-  ok('daftar tugas selalu tampil di semua kartu (tanpa klik)', (await p.$$('.tgk')).length === (await p.$$('.tgk .tgr')).length && !(await p.$('[data-tgt]')) && !(await p.$('.tgk [aria-expanded]')));
-  const h12 = await p.$eval(`[data-tg="${T.k12}"] .tgh`, (e) => ({ h: e.querySelector('h3')?.textContent, l: e.querySelector('.tgp')?.textContent, t: e.textContent }));
-  ok('header: sasaran sebagai judul, baris "<program> · <kode>", Selesai bila sesudahnya', h12.h === 'TOR KKP Hub Lamongan & Subang final diserahkan ke TVV' && /^Biomass Hub & Main Hub · 1\.2\/M\d\d$/.test(h12.l) && h12.t.indexOf('Selesai bila') > h12.t.indexOf('tugas oke'), h12);
+  ok('kartu target satu kolom, lebar penuh', kol.length >= 6 && kol.every((k) => k[0] === kol[0][0] && k[1] >= lebar - 40), [kol, lebar]);
+  ok('daftar tugas selalu tampil di semua kartu', (await p.$$('.tgk')).length === (await p.$$('.tgk .tgr')).length && !(await p.$('.tgk [aria-expanded]')));
   const rk = await p.$$eval('.tgk', (L) => L.map((k) => [...k.querySelectorAll('tbody tr')].map((r) => { const t = r.textContent, s = r.querySelector('.tst').textContent; return /🚩|lewat \d+ hari/.test(t) ? 0 : /^(Belum dimulai|On progress)$/.test(s) ? 1 : s === 'Menunggu review' ? 2 : 3; })));
   ok('urutan tabel: 🚩/lewat → open → menunggu review → selesai', rk.every((r) => r.every((x, i) => !i || r[i - 1] <= x)) && rk.flat().includes(0) && rk.flat().includes(3), rk);
-  ok('status ditutup: "Selesai · oke"', /Selesai · oke/.test(await kartu(p, T.k61)));
   ok('deadline lewat: merah + "lewat n hari"', await p.$eval(`[data-tg="${T.k51}"] td.tdl.bad`, (e) => /lewat \d+ hari/.test(e.textContent)));
-  ok('Tugas di luar target: n tugas open (Pendukung 2)', /Tugas di luar target: 2 tugas open/.test(v));
-  ok('tanpa teks RAG', !/\bDelay\b|At risk|On track|Status program/.test(v));
+  ok('tanpa teks RAG & tanpa "Sebagian"', !/\bDelay\b|At risk|On track|Status program|Sebagian/.test(v));
   await p.screenshot({ path: SHOT + '/p1_portofolio_minggu_ini.png', fullPage: true });
+
+  console.log('Tandai tercapai / batalkan (Manager)');
+  await p.click(`[data-tg="${T.k32}"] [data-tok]`); await p.waitForTimeout(600);
+  let r32 = (await sql('select hasil, tercapai_otomatis, dievaluasi_oleh from target_mingguan where id=$1', [T.k32]))[0];
+  ok('Tandai tercapai → tercapai manual lewat RPC', r32.hasil === 'tercapai' && r32.tercapai_otomatis === false && r32.dievaluasi_oleh === U.mgr, r32);
+  const k32 = await kartu(p, T.k32);
+  ok('kartu: Tercapai dd/mm, tanpa "otomatis", peringatan tugas open, tanpa + Tambah tugas', /Tercapai \d\d\/\d\d/.test(k32) && !/otomatis/.test(k32) && /Masih ada 2 tugas open/.test(k32) && !(await p.$(`[data-tg="${T.k32}"] [data-tbaru]`)), k32);
+  ok('progres naik: 2 dari 6 target tercapai · 33%', /2 dari 6 target tercapai · 33%/.test(await p.textContent('.pfpr')));
+  await p.click(`[data-tg="${T.k32}"] [data-tbatal]`); await p.waitForTimeout(600);
+  ok('batalkan → kembali berjalan', (await sql('select hasil from target_mingguan where id=$1', [T.k32]))[0].hasil === null && !!(await p.$(`[data-tg="${T.k32}"] [data-tok]`)));
 
   const r12 = await p.textContent(`[data-tg="${T.k12}"] .tgr`);
   ok('tabel tugas (kode, judul, PIC, deadline, status) + Tambah tugas untuk target ini', /1\.2-\d/.test(r12) && /Finalisasi TOR KKP Hub Subang/.test(r12) && /On progress/.test(r12) && /\+ Tambah tugas untuk target ini/.test(r12));
@@ -115,19 +120,20 @@ const BASE = 'http://localhost:8794';
   const opsiMs = await p.$$eval('#gtM option', (o) => o.length);
   ok('pilihan minggu: 9 (minggu ini s.d. +8), milestone 53 (s.d. +52)', opsi === 9 && opsiMs === 53, [opsi, opsiMs]);
   await p.uncheck('#gtMs');
+  ok('PIC target wajib: default Manager, tanpa pilihan kosong', (await p.inputValue('#gtC')) === U.mgr && !(await p.$('#gtC option[value=""]')));
   await p.fill('#gtB', 'Laporan diterima Sekretariat Direktorat'); await p.selectOption('#gtC', U.tut);
   await p.click('#gtF button[type=submit]'); await p.waitForSelector('#gtF', { state: 'detached' });
   const nt = (await sql("select * from v_target where sasaran='Laporan triwulan unit terkirim'"))[0];
   ok('target tersimpan lewat RPC (status berjalan, PIC Tutuko)', nt && nt.status === 'berjalan' && nt.pic_id === U.tut, nt);
   // peringatan lunak > 8 target minggu ini (sekarang 6 target M0) — tambah 2 lagi via SQL, lalu target ke-9 lewat form
-  await sql("insert into target_mingguan(program_id,minggu,sasaran,selesai_bila,dibuat_oleh) values('s45',$1,'Agenda rakor Desember tersusun','Agenda dikirim ke peserta',$2),('s15',$1,'Data pembeli non-PLN terkumpul','Daftar 5 pembeli + volume',$2)", [W(0), U.mgr]);
+  await sql("insert into target_mingguan(program_id,minggu,sasaran,selesai_bila,dibuat_oleh,pic_id) values('s45',$1,'Agenda rakor Desember tersusun','Agenda dikirim ke peserta',$2,$2),('s14',$1,'Lokasi stockpile Jatim terpilih','Daftar 3 lokasi + harga sewa',$2,$2)", [W(0), U.mgr]);
   await p.reload(); await p.waitForSelector('.pfbar');
   await p.click('.pfbar [data-tadd]'); await p.waitForSelector('#gtF');
   await p.selectOption('#gtP', 's72'); await p.fill('#gtS', 'Tindak lanjut temuan audit Q3 selesai'); await p.fill('#gtB', 'Semua temuan berstatus closed di aplikasi audit');
   await p.click('#gtF button[type=submit]');
   ok('target ke-9 minggu ini → peringatan "Yakin semuanya prioritas?"', /Yakin semuanya prioritas/.test(await p.textContent('#gtW')) && !!(await p.$('#gtF')));
   await p.click('#gtF button[type=submit]'); await p.waitForSelector('#gtF', { state: 'detached' });
-  ok('tetap bisa disimpan setelah konfirmasi', (await sql("select count(*)::int n from target_mingguan where minggu=$1", [W(0)]))[0].n === 9);
+  ok('tetap bisa disimpan setelah konfirmasi', (await sql("select count(*)::int n from target_mingguan where minggu=$1", [W(0)]))[0].n === 10);
   // ubah & hapus target tanpa tugas
   await p.click(`[data-tedit="${nt.id}"]`); await p.waitForSelector('#gtF');
   await p.fill('#gtS', 'Laporan triwulan unit Q4 terkirim'); await p.click('#gtF button[type=submit]'); await p.waitForSelector('#gtF', { state: 'detached' });
@@ -139,35 +145,37 @@ const BASE = 'http://localhost:8794';
   ok('target yang punya tugas: tombol Hapus nonaktif + program terkunci', (await p.isDisabled('#gtH')) && (await p.isDisabled('#gtP')));
   await p.click('#mBox [data-close]');
 
-  console.log('Minggu lalu · evaluasi');
+  console.log('Minggu lalu · keputusan');
   await p.click('[data-mg="-1"]'); await p.waitForTimeout(300);
   v = await vt(p);
-  ok('minggu lalu: hasil tercapai/sebagian/tidak tercapai + Ke minggu ini', /Tercapai/.test(v) && /Sebagian/.test(v) && /Tidak tercapai/.test(v) && /Ke minggu ini/.test(v));
-  ok('kotak Tercapai: 2 / 5 dievaluasi, 1 belum', /Tercapai\s*2\s*\/ 5/.test(v) && /1 belum dievaluasi/.test(v), v.match(/Tercapai[\s\S]{0,60}/)?.[0]);
+  const prl = await p.textContent('.pfpr');
+  ok('minggu lalu: "x tercapai · d dibawa · t tidak tercapai · p perlu keputusan" + Ke minggu ini', /2 dari 6 target tercapai/.test(prl) && /2 tercapai · 2 dibawa · 1 tidak tercapai · 1 perlu keputusan/.test(prl) && /Ke minggu ini/.test(v), prl);
+  ok('2.1 ditandai Manager (tanpa "otomatis"), 3.2 tercapai otomatis', !/otomatis/.test(await kartu(p, T.k21a)) && /otomatis: semua tugas oke/.test(await kartu(p, T.k32a)));
+  ok('dibawa: label kuning "Dibawa ke <kode>" + catatan', /Dibawa ke 1\.1\/M\d\d/.test(await p.textContent(`[data-tg="${T.k11a}"] .tgs.dibawa`)) && /3 dari 5 PLTU selesai/.test(await kartu(p, T.k11a)));
   const k41 = await kartu(p, T.k41a);
-  ok('target sudah dievaluasi: label hasil di header + catatan & penilai di bawah tabel', /Tidak tercapai/.test(await p.textContent(`[data-tg="${T.k41a}"] .tgh .tgs.tidak_tercapai`)) && /Mitra belum sepakat harga dasar/.test(await p.textContent(`[data-tg="${T.k41a}"] .tgr .tgev`)) && /dievaluasi Akhmad Kunio/.test(k41));
-  ok('target menunggu evaluasi: tombol Tercapai / Sebagian / Tidak tercapai', (await p.$$(`[data-tg="${tgE}"] [data-ev]`)).length === 3);
-  await p.screenshot({ path: SHOT + '/p3_evaluasi_minggu_lalu.png', fullPage: true });
-  await p.click(`[data-tg="${tgE}"] [data-ev=sebagian]`); await p.waitForSelector('#evF');
-  ok('pop-up evaluasi: Sebagian → Bawa tercentang otomatis', await p.isChecked('#evB'));
-  await p.click('#evF button[type=submit]');
-  ok('Sebagian tanpa catatan ditolak', /Catatan wajib/.test(await p.textContent('#evF .fmsg')));
-  await p.check('[name=evH][value=tercapai]');
-  ok('Tercapai: Bawa nonaktif + peringatan masih ada 1 tugas open', (await p.isDisabled('#evB')) && /Masih ada 1 tugas open/.test(await p.textContent('#evW')));
-  await p.check('[name=evH][value=sebagian]'); await p.fill('#evC', 'Matriks belum diparaf SDM');
-  await p.screenshot({ path: SHOT + '/p4_popup_evaluasi.png' });
-  await p.click('#evF button[type=submit]'); await p.waitForSelector('#evF', { state: 'detached' });
+  ok('tidak tercapai: label + catatan & yang memutuskan', /Tidak tercapai/.test(await p.textContent(`[data-tg="${T.k41a}"] .tgs.tidak_tercapai`)) && /Mitra belum sepakat harga dasar/.test(k41) && /diputuskan Akhmad Kunio/.test(k41));
+  ok('perlu keputusan: label + tombol Bawa ke minggu depan / Tidak tercapai (+ Tandai tercapai)', /Perlu keputusan/.test(await kartu(p, tgE)) && (await p.$$(`[data-tg="${tgE}"] [data-tput]`)).length === 2 && !!(await p.$(`[data-tg="${tgE}"] [data-tok]`)));
+  ok('tanpa opsi Sebagian & pop-up evaluasi lama', !/Sebagian/.test(v) && !(await p.$('[data-ev]')));
+  await p.screenshot({ path: SHOT + '/p3_minggu_lalu_keputusan.png', fullPage: true });
+  await p.click(`[data-tg="${tgE}"] [data-tput=tidak_tercapai]`); await p.waitForSelector('#kpF');
+  await p.click('#kpF button[type=submit]');
+  ok('Tidak tercapai tanpa catatan ditolak', /Catatan wajib/.test(await p.textContent('#kpF .fmsg')));
+  await p.check('[name=kpK][value=bawa]');
+  ok('Bawa: catatan opsional, jumlah tugas open yang ikut pindah', /\(opsional\)/.test(await p.textContent('#kpCn')) && /1 tugas open ikut pindah/.test(await p.textContent('#kpF')));
+  await p.fill('#kpC', 'Matriks belum diparaf SDM');
+  await p.screenshot({ path: SHOT + '/p4_popup_keputusan.png' });
+  await p.click('#kpF button[type=submit]'); await p.waitForSelector('#kpF', { state: 'detached' });
   const baru = (await sql('select * from v_target where asal_id=$1', [tgE]))[0];
   const pind = await sql('select id, target_id from tugas where id = any($1)', [[eOpen, eDone]]);
-  ok('Sebagian + bawa → target baru minggu ini, dibawa 1×', baru && baru.kali_dibawa === 1 && baru.status === 'berjalan', baru);
+  ok('bawa → target lama dibawa, target baru minggu ini dibawa 1×', (await sql('select hasil from target_mingguan where id=$1', [tgE]))[0].hasil === 'dibawa' && baru && baru.kali_dibawa === 1 && baru.status === 'berjalan', baru);
   ok('tugas open pindah ke target baru; tugas ditutup tetap di target lama', pind.find((x) => x.id === eOpen).target_id === baru.id && pind.find((x) => x.id === eDone).target_id === tgE);
   ok('kartu lama: Dibawa ke <kode baru>', /Dibawa ke\s*4\.3\/M\d\d/.test(await kartu(p, tgE)));
 
   console.log('Peta target');
-  await p.click('[data-pm=peta]'); await p.waitForSelector('.pmt');
+  await p.click('#subnav [data-pm=peta]'); await p.waitForSelector('.pmt');
   const cls = async (id) => p.$eval(`[data-cell*="${id}"]`, (e) => e.className);
-  ok('sel: tercapai hijau, sebagian (+ → dibawa), tidak tercapai merah, berjalan biru, rencana putus-putus',
-    /tercapai/.test(await cls(T.k32a)) && /sebagian/.test(await cls(T.k12b)) && /→/.test(await p.textContent(`[data-cell*="${T.k12b}"]`)) && /tidak_tercapai/.test(await cls(T.k41a)) && /berjalan/.test(await cls(T.k12)) && /rencana/.test(await cls(T.k34)));
+  ok('sel: tercapai hijau, dibawa kuning (+ →), tidak tercapai merah, berjalan biru, rencana putus-putus',
+    /tercapai/.test(await cls(T.k32a)) && /dibawa/.test(await cls(T.k12b)) && /→/.test(await p.textContent(`[data-cell*="${T.k12b}"]`)) && /tidak_tercapai/.test(await cls(T.k41a)) && /berjalan/.test(await cls(T.k12)) && /rencana/.test(await cls(T.k34)));
   ok('◆ untuk milestone (1.3 & 2.3)', /◆/.test(await p.textContent(`[data-cell*="${T.k13}"]`)) && /◆/.test(await p.textContent(`[data-cell*="${T.k23}"]`)));
   ok('kolom minggu ini disorot', (await p.$$('.pmt thead th.now')).length === 1);
   await p.screenshot({ path: SHOT + '/p5_peta_target.png', fullPage: true });
@@ -178,37 +186,47 @@ const BASE = 'http://localhost:8794';
   await p.click('[data-prq="6b"]');
   ok('pilihan cepat 6 bulan: 26 kolom minggu', (await p.$$('.pmt thead th')).length === 27);
   await p.click('[data-prq=""]');
-  await p.click('[data-pm=minggu]'); await p.click('[data-mg="0"]');
+  ok('tab Peta target disimpan per browser', (await p.evaluate(() => JSON.parse(localStorage.getItem('spbPortofolio')).mode)) === 'peta');
+  await p.click('#subnav [data-pm=minggu]'); await p.waitForSelector('.pfpr'); await p.click('[data-mg="0"]');
 
   console.log('HP');
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
   const hp = await p.$eval(`[data-tg="${T.k51}"] .tgtb`, (t) => ({ th: getComputedStyle(t.querySelector('thead')).display, tr: getComputedStyle(t.querySelector('tbody tr')).display, sw: document.documentElement.scrollWidth }));
   ok('HP: tabel jadi baris bertumpuk (thead tersembunyi), tanpa gulir samping', hp.th === 'none' && hp.tr === 'flex' && hp.sw <= 390, hp);
+  const potong = await p.$$eval('#view button, #subnav button', (L) => L.filter((b) => b.offsetParent && (b.getBoundingClientRect().right > 391 || b.getBoundingClientRect().left < -1 || b.scrollWidth > b.clientWidth + 2)).map((b) => b.textContent));
+  ok('HP: tidak ada tombol terpotong', !potong.length, potong);
   await p.screenshot({ path: SHOT + '/p8_hp_manager.png', fullPage: true });
   await p.setViewportSize({ width: 1440, height: 900 });
 
   console.log('Tugas di luar target → tab Tugas');
-  await p.selectOption('#pfP', 'g7'); await p.waitForTimeout(200);
-  ok('dropdown Portofolio: hanya 7 Pendukung', (await p.$$('.pfs')).length === 1);
-  await p.click('[data-luar=g7]'); await p.waitForSelector('#ttgt');
-  ok('tab Tugas tersaring program + Tanpa target', /Tanpa target/.test(await p.textContent('#ttgt')) && /2 tugas/.test(await p.textContent('#tinfo')));
+  await p.selectOption('#scope', 'g7'); await p.waitForTimeout(300);
+  ok('dropdown bilah atas (7 Pendukung): hanya portofolio 7 (target 7.2), baris kecil 2 tugas di luar target', (await p.$$('.pfs')).length === 1 && /^7 Pendukung/.test(await p.textContent('.pgh')) && /^2 tugas open di luar target$/.test((await p.textContent('.pfluar')).trim()));
+  await p.click('[data-luar]'); await p.waitForSelector('#ttgt');
+  ok('tab Tugas tersaring portofolio + Tanpa target', /Tanpa target/.test(await p.textContent('#ttgt')) && /2 tugas/.test(await p.textContent('#tinfo')));
   await p.click('#ttgt');
-  await p.goto(BASE + '/dashboard.html#program'); await p.waitForSelector('.pfbar');
-  ok('pilihan Portofolio disimpan per browser', (await p.inputValue('#pfP')) === 'g7');
-  await p.selectOption('#pfP', '');
+  await p.selectOption('#scope', '');
   await p.close();
 
   console.log('Role lain: VP, anggota, Admin (Super Admin tanpa eskalasi)');
   for (const u of ['anita.puspitasari', 'isna', 'sekretaris']) {
     p = await login(u);
     await p.goto(BASE + '/dashboard.html#program'); await p.waitForSelector('.pfbar');
-    ok(u + ': melihat target, tanpa Tambah/Ubah target', /TOR KKP Hub Lamongan/.test(await vt(p)) && !(await p.$('[data-tadd]')) && !(await p.$('[data-tedit]')));
+    if (u !== 'anita.puspitasari') ok(u + ': tab Minggu ini terbuka', !!(await p.$('.pfpr')));
+    else { await p.click('#subnav [data-pm=minggu]'); await p.waitForSelector('.pfpr'); }
+    ok(u + ': melihat target, tanpa Tambah/Ubah/Tandai/batalkan', /TOR KKP Hub Lamongan/.test(await vt(p)) && !(await p.$('[data-tadd]')) && !(await p.$('[data-tedit]')) && !(await p.$('[data-tok]')) && !(await p.$('[data-tbatal]')));
+    if (u === 'isna') {
+      await p.screenshot({ path: SHOT + '/p6_anggota.png', fullPage: true });
+      await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
+      await p.screenshot({ path: SHOT + '/p9_hp_anggota.png', fullPage: true });
+      await p.setViewportSize({ width: 1440, height: 900 });
+    }
     await p.click('[data-mg="-1"]');
-    ok(u + ': tanpa tombol evaluasi', !(await p.$('[data-ev]')));
-    if (u === 'isna') await p.screenshot({ path: SHOT + '/p6_anggota.png', fullPage: true });
+    ok(u + ': tanpa tombol keputusan', !(await p.$('[data-tput]')) && !(await p.$('[data-ev]')));
     if (u === 'anita.puspitasari') {
       const ok1 = await p.evaluate(async (id) => { try { await DB.tugas('hapus_target', { p_id: id }); return 'lolos'; } catch (e) { return e.message; } }, T.k34);
       ok('VP: hapus_target lewat RPC ditolak server', /Hanya Manager/.test(ok1), ok1);
+      const ok2 = await p.evaluate(async (id) => { try { await DB.tugas('tandai_tercapai', { p_id: id }); return 'lolos'; } catch (e) { return e.message; } }, T.k12);
+      ok('VP: tandai_tercapai lewat RPC ditolak server', /Hanya Manager/.test(ok2), ok2);
     }
     await p.close();
   }
@@ -217,7 +235,7 @@ const BASE = 'http://localhost:8794';
   p = await login('akhmad.kunio', 'en');
   await p.goto(BASE + '/dashboard.html#program'); await p.waitForSelector('.pfbar');
   v = await vt(p);
-  ok('EN: Weekly targets, Target map, Done when', /Target map/.test(v) && /Done when/.test(v) && /Weekly targets/.test(await p.textContent('#subnav')));
+  ok('EN: tab This week · Target map, Done when, progres', /This week/.test(await p.textContent('#subnav')) && /Target map/.test(await p.textContent('#subnav')) && /Done when/.test(v) && /\d+ of \d+ targets achieved/.test(v) && /Mark achieved/.test(v), v.slice(0, 300));
   await p.close();
   { // kosongkan target (data uji; trigger dilewati)
     const c = await pool.connect();
@@ -228,9 +246,9 @@ const BASE = 'http://localhost:8794';
     await p.goto(BASE + '/dashboard.html#program'); await p.waitForSelector('.pfbar');
     v = await vt(p);
     ok(u + ': keadaan kosong rapi', u === 'isna' ? /Belum ada target minggu ini\./.test(v) : /Buat target pertama minggu ini/.test(v));
-    await p.click('[data-pm=peta]');
+    await p.click('#subnav [data-pm=peta]'); await p.waitForTimeout(200);
     ok(u + ': peta kosong rapi', /Belum ada target dalam rentang ini/.test(await vt(p)));
-    await p.click('[data-pm=minggu]');
+    await p.click('#subnav [data-pm=minggu]'); await p.waitForTimeout(200);
     if (u === 'akhmad.kunio') await p.screenshot({ path: SHOT + '/p7_kosong_manager.png' });
     await p.close();
   }
