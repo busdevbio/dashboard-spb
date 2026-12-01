@@ -90,14 +90,30 @@ Nama program adalah **contoh awal**. Manager bisa mengubahnya lewat Pengaturan g
 **Kotak angka** (sesuai minggu dan portofolio yang dipilih): Target · Tercapai (`dinilai Jumat` bila belum ada evaluasi) · Tugas belum oke · Kendala 🚩.
 
 ### 5a. Tampilan "Minggu ini"
-Per portofolio:
-- **Header**: kode, nama, dan baris roadmap (teks kecil).
-- **Kartu target**: kode program + nama · label `dibawa n×` bila kali_dibawa > 0 · ◆ bila milestone · PIC · sasaran (tebal) · `Selesai bila: …` · bilah progres `x/y tugas oke` · jumlah 🚩 dan lewat deadline · label hasil bila sudah dievaluasi.
-- **Klik kartu** membuka daftar tugas di bawahnya: kode · judul · PIC · deadline · status kolom Kanban. Klik baris membuka rincian tugas. Lalu baris **+ Tambah tugas untuk target ini** (form tugas dengan program dan target sudah terisi).
-- **Blok evaluasi** (Manager, mulai Jumat): Tercapai / Sebagian / Tidak tercapai · catatan · centang **Bawa ke minggu berikutnya** (tercentang otomatis untuk sebagian/tidak tercapai). Setelah dievaluasi: hasil + catatan.
-- Di bawah kartu, satu baris: `Tanpa target minggu ini: 1.3, 1.4, …`. Untuk portofolio dengan `wajib_target = false`, baris ini tidak ditampilkan.
-- Satu baris: `Tugas di luar target: n tugas open` (klik → tab Tugas dengan filter program + Tanpa target).
-- Program diam (`isDiam`) diberi tanda peringatan di baris program terkait.
+(Direvisi 01/12/2026: kartu satu kolom, daftar tugas selalu tampil, baris "Tanpa target minggu ini" dihapus.)
+
+Per portofolio **yang punya target** pada minggu terpilih:
+- **Header portofolio**: kode, nama, `n target · n dari m program` (tanpa angka roadmap).
+- **Kartu target satu kolom, lebar penuh** (tanpa grid), berurutan ke bawah. Tidak ada klik buka/tutup: semua isi kartu selalu tampil.
+- **Header kartu**:
+  1. **Sasaran** sebagai judul besar; di kanannya label status bila bukan Berjalan (Rencana, Menunggu evaluasi, atau **label hasil** Tercapai/Sebagian/Tidak tercapai setelah dievaluasi) dan tombol **Ubah target** (Manager, target belum dievaluasi).
+  2. Baris kecil: `<nama program> · <kode target>` · ◆ bila milestone · `dibawa n×` · PIC · bilah progres `x/y tugas oke` · `🚩 n` · `n lewat deadline`.
+  3. Peringatan program diam (`isDiam`) bila berlaku.
+  4. `Selesai bila: …`.
+- **Tabel tugas** (selalu tampil): Kode · Judul · PIC · Deadline · Status.
+  - 🚩 di depan judul bila terkendala. Deadline merah + `lewat n hari` bila lewat.
+  - Status: tugas open = kolom Kanban (`Belum dimulai` / `On progress`); ditutup = `Menunggu review`, `Selesai · oke`, `Tidak bisa · oke`.
+  - Urutan: 🚩/lewat deadline → open lainnya (deadline terdekat) → menunggu review → selesai (ditutup terbaru dulu).
+  - Klik baris → rincian tugas.
+- Di bawah tabel selalu **+ Tambah tugas untuk target ini** (form tugas dengan program dan target terisi). Target tanpa tugas: "Belum ada tugas untuk target ini." + tombol yang sama. Tombol hanya muncul bila target masih bisa ditautkan (berjalan/rencana, belum dievaluasi) dan pengguna boleh membuat tugas di program itu.
+- **Blok evaluasi** (Manager, mulai Jumat, target belum dievaluasi) langsung tampil di bawah tabel: Tercapai / Sebagian / Tidak tercapai → pop-up evaluasi (catatan, **Bawa ke minggu berikutnya**). Setelah dievaluasi: label hasil di header kartu; catatan, penilai & waktu, `Dibawa ke <kode>`, dan peringatan tugas open (bila Tercapai) di bawah tabel.
+- Di bawah kartu, satu baris (bila ada): `⚠ Program diam: 1.4, …` (program diam yang tidak punya target minggu itu) dan `Tugas di luar target: n tugas open` (klik → tab Tugas dengan filter portofolio + Tanpa target).
+
+Portofolio **tanpa target** minggu terpilih: satu baris abu-abu `<portofolio>: belum ada target minggu ini` (minggu lalu: `tidak ada target pada minggu ini`), ditambah tanda program diam / tugas di luar target bila ada, dan tombol **+ Tambah target** untuk Manager (minggu ini/ke depan).
+
+Daftar lengkap program hanya ada di **Peta target** dan **Pengaturan**; baris "Tanpa target minggu ini: 1.3, 1.4, …" tidak dipakai lagi.
+
+- **HP** (≤ 600 px): tabel tugas menjadi baris bertumpuk: judul (🚩) di baris pertama, lalu kode · PIC · deadline · status.
 - **Peringatan lunak** saat Manager menambah target ke-9 atau lebih dalam satu minggu: "Lebih dari 8 target minggu ini. Yakin semuanya prioritas?" Tetap bisa disimpan.
 - **Keadaan kosong** (belum ada target sama sekali): ajakan untuk Manager "Buat target pertama minggu ini" + tombol; untuk role lain "Belum ada target minggu ini."
 
