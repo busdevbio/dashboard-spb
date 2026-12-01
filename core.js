@@ -243,6 +243,8 @@ const can = {
   kendala: (t) => !!t && isOpen(t) && can.edit(t),
   // menilai tugas yang ditutup: hanya Manager
   review: () => mgrRecv(),
+  // hapus tugas yang sudah ditutup (mis. tugas uji coba): Super Admin, termasuk Manager
+  hapus: (t) => !!t && !isOpen(t) && me.role === 'superadmin',
   core: (t) =>
     !t ||
     me.role === 'superadmin' ||

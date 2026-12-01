@@ -181,6 +181,15 @@
     'Rapat di luar kantor: tulis nama tempat dan alamatnya.':
       'Meeting outside the office: write the venue name and address.',
     // ---- tab Tugas (penyederhanaan 01/12/2026) ----
+    'Hapus tugas': 'Delete task',
+    'Hapus permanen': 'Delete permanently',
+    '(wajib)': '(required)',
+    'Alasan menghapus ': 'Reason for deleting ',
+    'Alasan menghapus': 'Reason for deleting',
+    'mis. tugas uji coba': 'e.g. test task',
+    'Alasan menghapus wajib diisi.': 'A reason for deleting is required.',
+    'Tugas dan seluruh riwayatnya dihapus permanen. Yang tersisa hanya catatan di menu Aktivitas (kode, judul, PIC, alasan).':
+      'The task and its whole history are deleted permanently. Only an entry in the Activity menu remains (code, title, PIC, reason).',
     'Cari kode, judul, catatan…': 'Search code, title, notes…',
     'Semua program': 'All programs',
     'Saring program': 'Filter program',
@@ -1214,6 +1223,9 @@
     [/\. Klik untuk mengisi\./g, '. Click to fill in.'],
   ];
   const PH0 = [
+    [/^Hapus tugas (\d+\.\d+-\d+)$/, 'Delete task $1'],
+    [/^Tugas (\d+\.\d+-\d+) dihapus\.$/, 'Task $1 deleted.'],
+    [/^PIC (.+) · ditutup (\S+) · $/, 'PIC $1 · closed $2 · '],
     // ---- langkah 4 ----
     [/^Eskalasi · lewat deadline (\d+) hari$/, 'Escalation · $1 days past deadline'],
     [/^Eskalasi · kendala (\d+) hari kerja$/, 'Escalation · blocker $1 working days'],

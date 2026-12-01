@@ -52,7 +52,7 @@ Perubahan `style.css` yang tidak dimaksudkan mengubah tampilan: setelah `./reset
 
 ## Keputusan
 - 30/11/2026: produksi di Supabase + GitHub Pages; HTML/JS; login username+password (alamat internal username@plnepi.co.id, bisa diganti via secret AUTH_EMAIL_DOMAIN); belum ada nomor WA di formulir; reset password oleh Super Admin.
-- Aturan yang dijaga server: penugasan hanya Manager/VP, PIC terkunci, milestone & rebaseline hanya Manager, tugas tidak bisa dihapus, keputusan permintaan hanya Manager, riwayat hanya tambah.
+- Aturan yang dijaga server: penugasan hanya Manager/VP, PIC terkunci, milestone & rebaseline hanya Manager, tugas tidak bisa dihapus (kecuali lewat RPC `hapus_tugas`, lihat 01/12/2026), keputusan permintaan hanya Manager, riwayat hanya tambah.
 - 30/11/2026: tombol Lanjutkan di bilah atas dihapus; butir Kotak masuk tampil terstruktur (pengaju di label, judul, baris Jadwal/Ruangan/Konsumsi/Peserta, dst.); panel kanan Kotak masuk (Manager, Agenda, Tenggat, Pesan terkirim) berupa dropdown, status buka/tutup disimpan per browser.
 - 30/11/2026: agenda punya bentuk rapat (offline/online/hybrid), mitra, tautan rapat (wajib untuk online & hybrid), lokasi kantor/luar kantor. Rapat di kantor: ruangan dipilih admin layanan saat menandai Siap dari tabel `ruangan` (per lantai, bisa lebih dari satu, peringatan bila bentrok) + konfirmasi konsumsi. Daftar ruangan di database (migrasi 20261130000004), belum ada menu kelolanya.
 - 30/11/2026: tab Daftar di Agenda diganti tampilan Hari: satu tanggal (pemilih tanggal + ‹ Hari ini ›), kartu agenda lengkap dengan tombol Buka tautan rapat; judul hari di tampilan Minggu membuka tampilan Hari.
@@ -72,13 +72,15 @@ Perubahan `style.css` yang tidak dimaksudkan mengubah tampilan: setelah `./reset
 - 01/12/2026: Timeline hanya punya satu pilihan waktu: rentang Dari–Sampai + Minggu ini · Bulan ini · 3 bulan (+ Ke hari ini). Tombol skala Minggu/Bulan/Kuartal dihapus; skala dihitung otomatis agar rentang pas selebar layar (penanda harian bila ≤ 16 hari, tiap Senin bila lebih); rentang > ±6 bulan bisa digulir ke samping. Batang di luar rentang dipotong di tepi.
 - 01/12/2026: deploy menambahkan `?v=<commit>` ke semua .js/.css di `index.html`/`dashboard.html` agar browser memuat versi baru setelah deploy.
 - 01/12/2026 (langkah 5): `style.css` dirapikan tanpa perubahan tampilan (dibuktikan `test/banding-gaya.js`: 0 elemen berbeda). 135 aturan untuk fitur yang sudah dihapus dibuang; variabel tema digabung jadi satu `:root` (dashboard selalu tema gelap); aturan dikelompokkan per bagian. Di dalam bagian, urutan asli dipertahankan termasuk posisi `@media`, karena urutan menentukan aturan yang menang. Aturan baru ditaruh di bagian menunya; aturan yang menimpa komponen bersama harus berada setelah bagian Komponen.
+- 01/12/2026: migrasi 20261201000001 diterapkan ke Supabase produksi (tabel tugas kosong saat itu; diuji dengan tugas 4.5-1 "Uji sistem – abaikan").
+- 01/12/2026: tugas yang sudah ditutup boleh dihapus oleh Super Admin (termasuk Manager) lewat RPC `hapus_tugas` (security definer, alasan wajib, dicatat di `log_aktivitas`; riwayat & permintaan tugas itu ikut terhapus). Untuk membersihkan tugas uji coba. Tugas open tidak bisa dihapus; hapus lewat tabel langsung tetap ditolak. Nomor tugas terakhir di program bisa terpakai lagi setelah dihapus.
 - 01/12/2026: hari kerja (eskalasi kendala > 5, review tertunda > 1) = Senin–Jumat, belum memperhitungkan libur nasional. Notifikasi/eskalasi tidak disimpan di tabel; dibaca dari `v_tugas` (`eskalasi`, `review_tertunda`). Alasan terlambat lama (kendala pada tugas yang tidak Terkendala) dipindah ke catatan.
 
 ## Rencana berikutnya
 Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. Satu sesi Claude Code per langkah, satu PR per sesi:
 0. ~~Pecah `dashboard.html` per menu — tanpa perubahan perilaku.~~ selesai 01/12/2026 (per area, lihat Struktur).
 1. ~~Perbarui `CLAUDE.md` (Keputusan) + simpan spec di `docs/`. Tanpa kode.~~ selesai 01/12/2026.
-2. ~~Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.~~ selesai 01/12/2026 (PR; belum diterapkan ke produksi).
+2. ~~Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.~~ selesai 01/12/2026 (diterapkan ke produksi 01/12/2026).
 3. ~~Tab Tugas: form, kartu, kendala, tutup & review, Kanban, Daftar, Timeline, Riwayat, Beban kerja.~~ selesai 01/12/2026 (PR).
 4. ~~Menu lain: Kotak masuk, RAG, Program, Ringkasan eksekutif, Bahan rakor, Laporan mingguan, Arahan/Kirim pesan, Aturan & hak akses, i18n, `docs/STRUKTUR-DATA.md`.~~ selesai 01/12/2026 (PR).
 5. ~~Rapikan `style.css` (variabel tema → komponen → per menu).~~ selesai 01/12/2026 (PR).

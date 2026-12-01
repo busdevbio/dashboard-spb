@@ -366,7 +366,7 @@ function openTask(id, pre) {
     pendingPic = t && (S.req || []).some((r) => r.jenis === 'pic' && r.task === t.id && r.status === 'menunggu');
   let info = '';
   if (t && !open)
-    info = `<div class="tutupbox"><p><b>Ditutup ${dmy(tglTutup(t))}</b> oleh ${esc(uName(t.ditutupOleh))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span> · ${t.review === 'ok' ? 'Sudah oke' + (t.reviewOleh ? ' (' + esc(uName(t.reviewOleh)) + ')' : '') : '<b class="warnc">Menunggu review Manager</b>'}</p>${t.catatanTutup ? `<p>Catatan: ${esc(t.catatanTutup)}</p>` : ''}${linkOk(t.tautanTutup) ? `<p><a href="${esc(t.tautanTutup)}" target="_blank" rel="noopener">↗ Link hasil</a></p>` : ''}${t.review === 'menunggu' && can.review() ? '<div class="row"><button class="btn" type="button" data-fr="ok">✓ Sudah oke</button><button class="btn g" type="button" data-fr="back">↩ Belum oke</button></div>' : ''}</div>`;
+    info = `<div class="tutupbox"><p><b>Ditutup ${dmy(tglTutup(t))}</b> oleh ${esc(uName(t.ditutupOleh))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span> · ${t.review === 'ok' ? 'Sudah oke' + (t.reviewOleh ? ' (' + esc(uName(t.reviewOleh)) + ')' : '') : '<b class="warnc">Menunggu review Manager</b>'}</p>${t.catatanTutup ? `<p>Catatan: ${esc(t.catatanTutup)}</p>` : ''}${linkOk(t.tautanTutup) ? `<p><a href="${esc(t.tautanTutup)}" target="_blank" rel="noopener">↗ Link hasil</a></p>` : ''}${t.review === 'menunggu' && can.review() ? '<div class="row"><button class="btn" type="button" data-fr="ok">✓ Sudah oke</button><button class="btn g" type="button" data-fr="back">↩ Belum oke</button></div>' : ''}${can.hapus(t) ? '<div class="row"><button class="btn d sm" type="button" id="fHapus">Hapus tugas</button></div>' : ''}</div>`;
   modal(
     `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah tugas')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
@@ -407,6 +407,7 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
       q('#fKd2')?.addEventListener('click', () => openKendala(t.id));
       q('#fTutup')?.addEventListener('click', () => openTutup(t.id));
       b.querySelectorAll('[data-fr]').forEach((x) => (x.onclick = () => openReview(t.id, x.dataset.fr)));
+      q('#fHapus')?.addEventListener('click', () => openHapus(t.id));
       if (ro) return;
       q('#tF').onsubmit = (e) => {
         e.preventDefault();
@@ -561,6 +562,41 @@ function openTutup(id) {
   );
 }
 
+// ---- hapus tugas yang sudah ditutup (Super Admin/Manager; dijaga RPC hapus_tugas) ----
+function openHapus(id) {
+  const t = tAny(id);
+  if (!t || !can.hapus(t)) return;
+  modal(
+    `<form id="hF" novalidate>${head('Hapus tugas ' + tcode(t))}<p><b>${esc(t.judul)}</b></p>
+<p class="note">PIC ${esc(uName(t.pic))} · ditutup ${dmy(tglTutup(t))} · ${hasilName(t.hasilTutup)}</p>
+<p class="note warnc">Tugas dan seluruh riwayatnya dihapus permanen. Yang tersisa hanya catatan di menu Aktivitas (kode, judul, PIC, alasan).</p>
+<label for="hA"><span>Alasan menghapus <span class="note">(wajib)</span></span><textarea id="hA" maxlength="300" placeholder="mis. tugas uji coba"></textarea></label>
+<p class="note bad fmsg" role="alert"></p>
+<div class="row act"><button class="btn d" type="submit">Hapus permanen</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
+    (b) => {
+      b.querySelector('#hF').onsubmit = async (e) => {
+        e.preventDefault();
+        const m = b.querySelector('.fmsg'),
+          a = b.querySelector('#hA').value.trim(),
+          btns = [...b.querySelectorAll('button')];
+        if (!a) {
+          m.textContent = 'Alasan menghapus wajib diisi.';
+          b.querySelector('#hA').focus();
+          return;
+        }
+        btns.forEach((x) => (x.disabled = true));
+        try {
+          await DB.tugas('hapus_tugas', { p_id: t.id, p_alasan: a });
+          closeM();
+          toast('Tugas ' + tcode(t) + ' dihapus.');
+        } catch (err) {
+          btns.forEach((x) => (x.disabled = false));
+          m.textContent = err.message;
+        }
+      };
+    },
+  );
+}
 // ---- pop-up Review Manager ----
 function openReview(id, fokus) {
   const t = tAny(id);

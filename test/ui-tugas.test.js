@@ -157,6 +157,17 @@ async function rpc(uid, q, p) {
   await p.click('#tadd'); await p.waitForSelector('#tF');
   ok('Manager melihat centang Milestone di form', !!(await p.$('#fMs')));
   await p.click('#tF [data-close]');
+  // hapus tugas yang sudah ditutup (Manager)
+  await p.click(`[data-id="${a6}"] h3`); await p.waitForSelector('#fHapus');
+  await p.click('#fHapus'); await p.waitForSelector('#hF');
+  await p.click('#hF button[type=submit]'); await p.waitForTimeout(200);
+  ok('hapus tanpa alasan ditolak di web', /wajib/.test(await p.textContent('#hF .fmsg')));
+  await p.fill('#hA', 'Tugas uji coba');
+  await p.screenshot({ path: SHOT + '/7_hapus_tugas.png' });
+  await p.click('#hF button[type=submit]'); await p.waitForSelector('#hF', { state: 'detached' });
+  ok('Manager menghapus tugas yang sudah ditutup; hilang dari Kanban', !(await row(a6)) && !(await p.$(`[data-id="${a6}"]`)));
+  await p.click('#tadd'); await p.waitForSelector('#tF');
+  await p.click('#tF [data-close]');
   // rentang Kanban
   await p.click('#trng [data-rq="minggu"]'); await p.waitForTimeout(200);
   ok('Kanban: filter rentang Minggu ini', /rentang/.test(await p.textContent('#tinfo')) && (await p.inputValue('#trng [data-rg=dari]')) !== '');
@@ -175,9 +186,9 @@ async function rpc(uid, q, p) {
   await p.click('#tlrng [data-rq="bulan"]'); await p.waitForTimeout(250);
   ok('Timeline: default Bulan ini', (await p.inputValue('#tlrng [data-rg=dari]')) === td.slice(0, 8) + '01');
   await p.fill('#tlrng [data-rg=dari]', add(-15)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(200);
-  ok('Timeline: yang sudah ditutup disembunyikan secara bawaan', !!(await p.$(`[data-tb="${a2}"]`)) && !(await p.$(`[data-tb="${a6}"]`)));
+  ok('Timeline: yang sudah ditutup disembunyikan secara bawaan', !!(await p.$(`[data-tb="${a2}"]`)) && !(await p.$(`[data-tb="${a5}"]`)));
   await p.check('#tldone'); await p.waitForTimeout(200);
-  ok('Timeline: centang "Tampilkan yang sudah ditutup"', !!(await p.$(`[data-tb="${a6}"]`)));
+  ok('Timeline: centang "Tampilkan yang sudah ditutup"', !!(await p.$(`[data-tb="${a5}"]`)));
   await p.click('#tlrng [data-rq="3bulan"]'); await p.waitForTimeout(200);
   ok('Timeline: pilihan cepat 3 bulan, pas selebar layar', (await p.$eval('#tlrng [data-rq="3bulan"]', e => e.getAttribute('aria-pressed'))) === 'true' && (await isiLebar()));
   await p.fill('#tlrng [data-rg=dari]', add(-400)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(250);
