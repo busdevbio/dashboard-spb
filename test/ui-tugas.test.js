@@ -166,14 +166,23 @@ async function rpc(uid, q, p) {
   ok('Daftar: Kode · Judul · Program · PIC · Mulai · Deadline · ★ · 🚩 · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent))).join('|') === 'Kode|Judul|Program|PIC|Mulai|Deadline|★|🚩|Kolom');
   // Timeline
   await p.goto(BASE + '/dashboard.html#timeline'); await p.waitForSelector('#tlw');
-  ok('Timeline: skala Minggu/Bulan/Kuartal tetap ada', (await p.$$('.seg [data-z]')).length === 3);
+  ok('Timeline: satu baris pilihan waktu (tanpa tombol skala terpisah)', (await p.$$('[data-z]')).length === 0 && (await p.$$('#tlrng [data-rq]')).length === 3);
+  const isiLebar = () => p.evaluate(() => { const w = document.getElementById('tlw'), g = w.querySelector('.tlg'); return g.scrollWidth <= w.clientWidth + 2 && g.scrollWidth >= w.clientWidth - 40; });
+  ok('Timeline: Bulan ini pas selebar layar, penanda tiap Senin', (await isiLebar()) && (await p.$$('.tlh .tk')).length >= 4 && (await p.$$('.tlh .tk')).length <= 5);
+  await p.click('#tlrng [data-rq="minggu"]'); await p.waitForTimeout(250);
+  ok('Timeline: Minggu ini pas selebar layar, penanda harian (7 hari)', (await isiLebar()) && (await p.$$('.tlh .tk')).length === 7);
+  await p.screenshot({ path: SHOT + '/5_timeline_minggu.png' });
+  await p.click('#tlrng [data-rq="bulan"]'); await p.waitForTimeout(250);
   ok('Timeline: default Bulan ini', (await p.inputValue('#tlrng [data-rg=dari]')) === td.slice(0, 8) + '01');
   await p.fill('#tlrng [data-rg=dari]', add(-15)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(200);
   ok('Timeline: yang sudah ditutup disembunyikan secara bawaan', !!(await p.$(`[data-tb="${a2}"]`)) && !(await p.$(`[data-tb="${a6}"]`)));
   await p.check('#tldone'); await p.waitForTimeout(200);
   ok('Timeline: centang "Tampilkan yang sudah ditutup"', !!(await p.$(`[data-tb="${a6}"]`)));
   await p.click('#tlrng [data-rq="3bulan"]'); await p.waitForTimeout(200);
-  ok('Timeline: pilihan cepat 3 bulan', (await p.$eval('#tlrng [data-rq="3bulan"]', e => e.getAttribute('aria-pressed'))) === 'true');
+  ok('Timeline: pilihan cepat 3 bulan, pas selebar layar', (await p.$eval('#tlrng [data-rq="3bulan"]', e => e.getAttribute('aria-pressed'))) === 'true' && (await isiLebar()));
+  await p.fill('#tlrng [data-rg=dari]', add(-400)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(250);
+  ok('Timeline: rentang > 6 bulan bisa digulir ke samping', await p.evaluate(() => { const w = document.getElementById('tlw'); return w.querySelector('.tlg').scrollWidth > w.clientWidth * 1.5; }));
+  await p.click('#tlrng [data-rq="3bulan"]'); await p.waitForTimeout(250);
   await p.fill('#tlrng [data-rg=dari]', add(8)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(200);
   ok('Timeline: filter Dari menyembunyikan tugas yang tidak beririsan', !(await p.$(`[data-tb="${a2}"]`)) && !!(await p.$(`[data-tb="${n30.id}"]`)));
   // Beban kerja

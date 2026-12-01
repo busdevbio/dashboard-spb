@@ -66,7 +66,7 @@ let S = null,
   lockUntil = 0,
   nF = 'belum';
 let TF = { q: '', pic: '', prog: '', mine: false, pri: false, layout: 'papan' };
-let TL = { zoom: 'bulan', done: false, col: new Set(), first: true },
+let TL = { done: false, col: new Set(), first: true },
   TLC = null,
   drag = null;
 
