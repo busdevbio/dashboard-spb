@@ -15,7 +15,7 @@ Keputusan: tetap HTML/JS (bukan React), login hanya username + password, terpisa
 - Satu sesi = satu tugas. Catat keputusan baru di bagian "Keputusan" file ini.
 
 ## Struktur
-- `index.html` login · `dashboard.html` kerangka HTML aplikasi (tanpa script inline) · `style.css` · `i18n.js` (ID/EN)
+- `index.html` login · `dashboard.html` kerangka HTML aplikasi (tanpa script inline) · `style.css` (bagian: variabel tema → dasar → komponen bersama → kerangka → per menu → cetak) · `i18n.js` (ID/EN)
 - `core.js` aturan & perhitungan (kolom Kanban, kendala, status program/RAG, hak akses tampilan)
 - `db.js` lapisan data: muat semua tabel → model `S`, simpan per kolom yang berubah (kecuali tugas), `DB.tugas` untuk RPC tugas, realtime, login
 - `js/` kode tampilan per area, classic script (bukan ES module, tanpa bundler) yang berbagi lingkup global:
@@ -46,6 +46,8 @@ cd test && npm i pg@8
 ./reset.sh && node ui-menu.test.js [folder]   # uji terima Kotak masuk & menu lain (§8, §9, §13) + tangkapan layar
 node migrasi.test.js               # migrasi data penyederhanaan (menjalankan reset.sh sendiri)
 ```
+Perubahan `style.css` yang tidak dimaksudkan mengubah tampilan: setelah `./reset.sh && node ui-menu.test.js`, jalankan
+`git show HEAD:style.css > /tmp/gaya-lama.css && node banding-gaya.js /tmp/gaya-lama.css ../style.css` (gaya akhir semua elemen di 80 keadaan harus sama).
 `./reset.sh <awalan>` berhenti sebelum migrasi dengan awalan itu (untuk uji migrasi data).
 
 ## Keputusan
@@ -69,6 +71,7 @@ node migrasi.test.js               # migrasi data penyederhanaan (menjalankan re
 - 01/12/2026 (langkah 4, menu lain): semua tugas (open & closed) di `S.tasks`; tugas tidak lagi disimpan per kolom (tabel `tugas`, `tugas_checklist`, `tugas_komentar`, `tugas_riwayat_tenggat` keluar dari simpan per kolom; `tugas_dilihat` & `permintaan` tetap). Kotak masuk sesuai tabel §8; review ✓/↩ di Persetujuan memakai pop-up review; review tertunda > 1 hari kerja ditandai di butir yang sama. Lewat deadline tampil ke PIC berapa pun harinya (> 3 hari diberi keterangan "dieskalasi ke Manager"). Butir info (tugas baru, sudah oke, dll.) ditutup lewat "Tutup" / "Tandai semua sudah dilihat" (preferensi per pengguna). Pengalihan PIC disetujui lewat RPC `ubah_tugas`. Arahan → tugas & Kirim pesan → tugas: prioritas ya, tanpa tag, program ditebak dari teks. Panel "Kinerja saya" diganti "Tugas saya". Fungsi tag, skor, toleransi, durasi, perpanjangan, pembatalan, dependensi, checklist, dan status lama dihapus dari kode; terjemahan EN-nya dihapus dari `i18n.js`.
 - 01/12/2026: Timeline hanya punya satu pilihan waktu: rentang Dari–Sampai + Minggu ini · Bulan ini · 3 bulan (+ Ke hari ini). Tombol skala Minggu/Bulan/Kuartal dihapus; skala dihitung otomatis agar rentang pas selebar layar (penanda harian bila ≤ 16 hari, tiap Senin bila lebih); rentang > ±6 bulan bisa digulir ke samping. Batang di luar rentang dipotong di tepi.
 - 01/12/2026: deploy menambahkan `?v=<commit>` ke semua .js/.css di `index.html`/`dashboard.html` agar browser memuat versi baru setelah deploy.
+- 01/12/2026 (langkah 5): `style.css` dirapikan tanpa perubahan tampilan (dibuktikan `test/banding-gaya.js`: 0 elemen berbeda). 135 aturan untuk fitur yang sudah dihapus dibuang; variabel tema digabung jadi satu `:root` (dashboard selalu tema gelap); aturan dikelompokkan per bagian. Di dalam bagian, urutan asli dipertahankan termasuk posisi `@media`, karena urutan menentukan aturan yang menang. Aturan baru ditaruh di bagian menunya; aturan yang menimpa komponen bersama harus berada setelah bagian Komponen.
 - 01/12/2026: hari kerja (eskalasi kendala > 5, review tertunda > 1) = Senin–Jumat, belum memperhitungkan libur nasional. Notifikasi/eskalasi tidak disimpan di tabel; dibaca dari `v_tugas` (`eskalasi`, `review_tertunda`). Alasan terlambat lama (kendala pada tugas yang tidak Terkendala) dipindah ke catatan.
 
 ## Rencana berikutnya
@@ -78,5 +81,5 @@ Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah ra
 2. ~~Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.~~ selesai 01/12/2026 (PR; belum diterapkan ke produksi).
 3. ~~Tab Tugas: form, kartu, kendala, tutup & review, Kanban, Daftar, Timeline, Riwayat, Beban kerja.~~ selesai 01/12/2026 (PR).
 4. ~~Menu lain: Kotak masuk, RAG, Program, Ringkasan eksekutif, Bahan rakor, Laporan mingguan, Arahan/Kirim pesan, Aturan & hak akses, i18n, `docs/STRUKTUR-DATA.md`.~~ selesai 01/12/2026 (PR).
-5. Rapikan `style.css` (variabel tema → komponen → per menu).
+5. ~~Rapikan `style.css` (variabel tema → komponen → per menu).~~ selesai 01/12/2026 (PR).
 6. (Setelah uji coba 2 minggu stabil) Drop kolom/tabel lama.
