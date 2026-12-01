@@ -18,6 +18,7 @@ Semua orang membuka alamat yang sama dan melihat data yang sama. Perubahan dari 
 
 ```
 index.html, dashboard.html, style.css, i18n.js   tampilan (dari prototipe v23)
+js/*.js                                          kode tampilan dashboard per area (app.js dimuat terakhir)
 core.js                                          aturan & perhitungan dashboard (tanpa data contoh)
 db.js                                            lapisan data: muat, simpan per kolom, realtime, login
 config.js                                        URL proyek + publishable key Supabase  ← diisi

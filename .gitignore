@@ -7,3 +7,4 @@ _site/
 node_modules/
 .env
 supabase/.temp/
+test/package-lock.json

@@ -1,0 +1,7 @@
+# File pihak ketiga dan file di luar tampilan dashboard tidak diformat
+vendor/
+supabase/
+test/
+scripts/
+docs/
+*.md
