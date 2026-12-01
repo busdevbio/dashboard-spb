@@ -59,7 +59,7 @@ cd test && npm i pg@8
 - 01/12/2026: semua aksi tugas lewat fungsi RPC Supabase (dipakai web dan bot WA); validasi & hak akses di server.
 
 ## Rencana berikutnya
-Urutan penyederhanaan tugas (§14 docs/spec-penyederhanaan-tugas.md; satu sesi Claude Code per langkah, satu PR per sesi):
+Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. Satu sesi Claude Code per langkah, satu PR per sesi:
 0. ~~Pecah `dashboard.html` per menu — tanpa perubahan perilaku.~~ selesai 01/12/2026 (per area, lihat Struktur).
 1. ~~Perbarui `CLAUDE.md` (Keputusan) + simpan spec di `docs/`. Tanpa kode.~~ selesai 01/12/2026.
 2. Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.
