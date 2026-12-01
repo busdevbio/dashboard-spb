@@ -77,6 +77,8 @@ Perubahan `style.css` yang tidak dimaksudkan mengubah tampilan: setelah `./reset
 - 01/12/2026: tugas yang sudah ditutup boleh dihapus oleh Super Admin (termasuk Manager) lewat RPC `hapus_tugas` (security definer, alasan wajib, dicatat di `log_aktivitas`; riwayat & permintaan tugas itu ikut terhapus). Untuk membersihkan tugas uji coba. Tugas open tidak bisa dihapus; hapus lewat tabel langsung tetap ditolak. Nomor tugas terakhir di program bisa terpakai lagi setelah dihapus.
 - 01/12/2026: hari kerja (eskalasi kendala > 5, review tertunda > 1) = Senin–Jumat, belum memperhitungkan libur nasional. Notifikasi/eskalasi tidak disimpan di tabel; dibaca dari `v_tugas` (`eskalasi`, `review_tertunda`). Alasan terlambat lama (kendala pada tugas yang tidak Terkendala) dipindah ke catatan.
 
+- 01/12/2026 (migrasi 20261201000003): catatan wajib saat menutup tugas untuk semua hasil (Selesai: hasil yang dicapai; Tidak bisa: alasan), semua role termasuk Manager/Super Admin. Dijaga RPC `tutup_tugas` + trigger `trg_wajib_catatan_tutup` (hanya saat open → closed, jadi tugas lama yang sudah ditutup tanpa catatan tetap bisa dinilai). Diterapkan ke Supabase produksi 01/12/2026 (saat itu 1 dari 2 tugas closed tanpa catatan; dibiarkan).
+
 ## Rencana berikutnya
 Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. Satu sesi Claude Code per langkah, satu PR per sesi:
 0. ~~Pecah `dashboard.html` per menu — tanpa perubahan perilaku.~~ selesai 01/12/2026 (per area, lihat Struktur).

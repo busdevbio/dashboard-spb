@@ -518,7 +518,7 @@ function openTutup(id) {
   modal(
     `<form id="xF" novalidate>${head('Tutup tugas ' + tcode(t))}<p class="note">${esc(t.judul)}</p>
 <fieldset class="hasil"><legend>Hasil</legend><label class="ck"><input type="radio" name="xH" value="selesai" checked> Selesai</label><label class="ck"><input type="radio" name="xH" value="tidak_bisa"> Tidak bisa diselesaikan</label></fieldset>
-<label for="xC"><span>Catatan <span class="note" id="xCn">(opsional)</span></span><textarea id="xC" maxlength="2000" placeholder="Hasil, kesimpulan, atau tindak lanjut"></textarea></label>
+<label for="xC"><span>Catatan <span class="note" id="xCn">(wajib: hasil yang dicapai)</span></span><textarea id="xC" maxlength="2000" placeholder="Hasil, kesimpulan, atau tindak lanjut"></textarea></label>
 <label for="xL"><span>Link <span class="note">(opsional)</span></span><input id="xL" type="url" maxlength="400" placeholder="https://..."></label>
 <p class="note">${mPic ? 'Tugas milik Manager langsung dianggap oke.' : 'Setelah ditutup, tugas masuk Menunggu review dan dinilai Manager.'}</p>
 <p class="note bad fmsg" role="alert"></p>
@@ -528,19 +528,25 @@ function openTutup(id) {
         sync = () => {
           const tb = h() === 'tidak_bisa';
           b.querySelector('.fmsg').textContent = '';
-          b.querySelector('#xCn').textContent = tb ? '(wajib: alasan tidak bisa diselesaikan)' : '(opsional)';
+          b.querySelector('#xCn').textContent = tb
+            ? '(wajib: alasan tidak bisa diselesaikan)'
+            : '(wajib: hasil yang dicapai)';
           b.querySelector('#xC').placeholder = tr(
             tb ? 'Alasan tugas tidak bisa diselesaikan' : 'Hasil, kesimpulan, atau tindak lanjut',
           );
         };
       b.querySelectorAll('input[name=xH]').forEach((x) => (x.onchange = sync));
+      b.querySelector('#xC').oninput = () => (b.querySelector('.fmsg').textContent = '');
       b.querySelector('#xF').onsubmit = (e) => {
         e.preventDefault();
         const m = b.querySelector('.fmsg'),
           c = b.querySelector('#xC').value.trim(),
           l = b.querySelector('#xL').value.trim();
-        if (h() === 'tidak_bisa' && !c) {
-          m.textContent = 'Catatan (alasan) wajib diisi bila tugas tidak bisa diselesaikan.';
+        if (!c) {
+          m.textContent =
+            h() === 'tidak_bisa'
+              ? 'Catatan (alasan) wajib diisi bila tugas tidak bisa diselesaikan.'
+              : 'Catatan (hasil) wajib diisi saat menutup tugas.';
           b.querySelector('#xC').focus();
           return;
         }
