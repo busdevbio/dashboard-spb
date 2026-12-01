@@ -1,90 +1,218 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="robots" content="noindex,nofollow">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Masuk Dashboard SPB</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
-<style>#lStep2:not([hidden]){display:flex}</style>
-</head>
-<body>
-<section class="login" id="login">
-  <div class="lside">
-    <h1>Dashboard SPB</h1>
-    <p>Monitoring dan project management Bidang Perencanaan dan Pemasaran, Direktorat Biomassa PLN EPI. Setiap orang masuk dengan akun dan password masing-masing, dan hak aksesnya mengikuti role.</p>
-    <div class="tree" aria-hidden="true">
-      <div>1 · Pasokan Cofiring PLTU PLN Group<span>1.1 Perencanaan · 1.2 TOR & pengadaan · 1.3 Kontrak & performa · 1.4 Logistik & hub · 1.5 Sumber & keberlanjutan · 1.6 Kepatuhan & audit</span></div>
-      <div>2 · Potensi Beyond kWh<span>2.1 Biomassa non-PLN · 2.2 BioCNG · 2.3 Bio-H2 & amonia · 2.4 Biochar & karbon · 2.5 Syngas · 2.6 Kemitraan & pasar</span></div>
-      <div style="margin-left:22px">Tugas, milestone, dan timeline<span>PIC, status, tanggal mulai dan tenggat, dependensi, progres checklist</span></div>
-    </div>
-  </div>
-  <div class="lcard">
-  <form id="lForm" autocomplete="on" style="display:contents"><div id="lStep1" style="display:flex;flex-direction:column;gap:14px">
-    <div style="display:flex;justify-content:flex-end;align-items:center"><div class="lang seg" role="group" aria-label="Bahasa"><button type="button" data-lang="id">ID</button><button type="button" data-lang="en">EN</button></div></div>
-    <h2>Masuk</h2>
-    <label for="lUser">Username<input id="lUser" autocomplete="username" required></label>
-    <label for="lPass">Password<input id="lPass" type="password" autocomplete="current-password" required></label>
-    <button class="btn" type="submit" id="lBtn">Masuk</button>
-    <p class="note bad" id="lMsg" role="alert"></p>
-    <p class="note">Belum punya akun atau lupa password? Hubungi Super Admin (Manager atau Admin & Sekretaris VP).</p>
-  </div></form>
-  <form id="cForm" autocomplete="off" style="display:contents"><div id="lStep2" hidden style="flex-direction:column;gap:14px">
-    <h2>Buat password baru</h2>
-    <p class="note">Akun <b id="cWho"></b> masih memakai password sementara dari Super Admin. Buat password baru sebelum membuka dashboard.</p>
-    <label for="c0">Password sementara<input id="c0" type="password" autocomplete="current-password" required></label>
-    <label for="c1">Password baru<input id="c1" type="password" autocomplete="new-password" required></label>
-    <label for="c2">Ulangi password baru<input id="c2" type="password" autocomplete="new-password" required></label>
-    <p class="note">Minimal 8 karakter, berisi huruf dan angka.</p>
-    <p class="note bad" id="cMsg" role="alert"></p>
-    <div class="row"><button class="btn" type="submit" id="cBtn">Simpan dan buka dashboard</button><button class="btn g" type="button" id="cBack">Kembali</button></div>
-  </div></form>
-  <div id="lGo" hidden><h2>Membuka dashboard…</h2><p class="note">Jika tidak berpindah otomatis, <a href="dashboard.html" style="color:var(--run);font-weight:700">klik di sini</a>.</p></div>
-  <div id="lCfg" hidden><h2>Belum terhubung ke database</h2><p class="note">Isi <b>config.js</b> dengan URL proyek dan publishable key Supabase. Langkahnya ada di README.</p></div>
-</div>
-</section>
-<script src="vendor/supabase.js"></script>
-<script src="config.js"></script>
-<script src="i18n.js"></script>
-<script src="core.js"></script>
-<script src="db.js"></script>
-<script>
-{
-let prof=null,email='';
-const show=id=>['lStep1','lStep2','lGo','lCfg'].forEach(x=>{$(x).hidden=x!==id});
-const goDash=()=>{show('lGo');location.href='dashboard.html'};
-function showChange(){show('lStep2');$('cWho').textContent=prof.nama+' ('+prof.username+')';$('c0').focus()}
-$('cBack').onclick=async()=>{await DB.signOut();prof=null;show('lStep1');$('lPass').value='';$('lUser').focus()};
-async function afterLogin(uidv){
-  prof=await DB.profile(uidv);email=prof.email;
-  if(!prof.aktif){await DB.signOut();throw new Error('Akun ini belum aktif atau dinonaktifkan. Hubungi Super Admin.')}
-  await DB.markLogin(uidv);
-  if(prof.wajib_ganti_password)showChange();else goDash();
-}
-$('lForm').onsubmit=async e=>{
-  e.preventDefault();$('lMsg').textContent='';$('lBtn').disabled=true;
-  try{const s=await DB.signIn($('lUser').value,$('lPass').value);await afterLogin(s.user.id)}
-  catch(err){$('lMsg').textContent=err.message}
-  finally{$('lBtn').disabled=false}
-};
-$('cForm').onsubmit=async e=>{
-  e.preventDefault();const m=$('cMsg'),p0=$('c0').value,p1=$('c1').value,p2=$('c2').value;m.textContent='';
-  if(!pwOk(p1)){m.textContent='Password baru minimal 8 karakter, berisi huruf dan angka.';return}
-  if(p1!==p2){m.textContent='Ulangan password tidak sama.';return}
-  if(p1===p0){m.textContent='Password baru harus berbeda dari password sementara.';return}
-  $('cBtn').disabled=true;
-  try{await DB.changePassword(email,p0,p1);goDash()}catch(err){m.textContent=err.message}finally{$('cBtn').disabled=false}
-};
-(async()=>{
-  if(!DB.ok){show('lCfg');return}
-  $('lBtn').disabled=true;$('lBtn').textContent='Menyiapkan…';
-  try{const s=await DB.session();if(s){await afterLogin(s.user.id);return}}catch(err){$('lMsg').textContent=err.message}
-  $('lBtn').disabled=false;$('lBtn').textContent='Masuk';$('lUser').focus();
-})();
-}
-</script>
-<script>document.querySelectorAll('[data-lang]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.lang===(window.LANG||'id')));b.onclick=()=>{if(b.dataset.lang!==(window.LANG||'id'))setLang(b.dataset.lang)}})</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Masuk Dashboard SPB</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      #lStep2:not([hidden]) {
+        display: flex;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="login" id="login">
+      <div class="lside">
+        <h1>Dashboard SPB</h1>
+        <p>
+          Monitoring dan project management Bidang Perencanaan dan Pemasaran, Direktorat Biomassa PLN EPI. Setiap orang
+          masuk dengan akun dan password masing-masing, dan hak aksesnya mengikuti role.
+        </p>
+        <div class="tree" aria-hidden="true">
+          <div>
+            1 · Pasokan Cofiring PLTU PLN Group<span
+              >1.1 Perencanaan · 1.2 TOR & pengadaan · 1.3 Kontrak & performa · 1.4 Logistik & hub · 1.5 Sumber &
+              keberlanjutan · 1.6 Kepatuhan & audit</span
+            >
+          </div>
+          <div>
+            2 · Potensi Beyond kWh<span
+              >2.1 Biomassa non-PLN · 2.2 BioCNG · 2.3 Bio-H2 & amonia · 2.4 Biochar & karbon · 2.5 Syngas · 2.6
+              Kemitraan & pasar</span
+            >
+          </div>
+          <div style="margin-left: 22px">
+            Tugas, milestone, dan timeline<span
+              >PIC, status, tanggal mulai dan tenggat, dependensi, progres checklist</span
+            >
+          </div>
+        </div>
+      </div>
+      <div class="lcard">
+        <form id="lForm" autocomplete="on" style="display: contents">
+          <div id="lStep1" style="display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; justify-content: flex-end; align-items: center">
+              <div class="lang seg" role="group" aria-label="Bahasa">
+                <button type="button" data-lang="id">ID</button><button type="button" data-lang="en">EN</button>
+              </div>
+            </div>
+            <h2>Masuk</h2>
+            <label for="lUser">Username<input id="lUser" autocomplete="username" required /></label>
+            <label for="lPass"
+              >Password<input id="lPass" type="password" autocomplete="current-password" required
+            /></label>
+            <button class="btn" type="submit" id="lBtn">Masuk</button>
+            <p class="note bad" id="lMsg" role="alert"></p>
+            <p class="note">
+              Belum punya akun atau lupa password? Hubungi Super Admin (Manager atau Admin & Sekretaris VP).
+            </p>
+          </div>
+        </form>
+        <form id="cForm" autocomplete="off" style="display: contents">
+          <div id="lStep2" hidden style="flex-direction: column; gap: 14px">
+            <h2>Buat password baru</h2>
+            <p class="note">
+              Akun <b id="cWho"></b> masih memakai password sementara dari Super Admin. Buat password baru sebelum
+              membuka dashboard.
+            </p>
+            <label for="c0"
+              >Password sementara<input id="c0" type="password" autocomplete="current-password" required
+            /></label>
+            <label for="c1">Password baru<input id="c1" type="password" autocomplete="new-password" required /></label>
+            <label for="c2"
+              >Ulangi password baru<input id="c2" type="password" autocomplete="new-password" required
+            /></label>
+            <p class="note">Minimal 8 karakter, berisi huruf dan angka.</p>
+            <p class="note bad" id="cMsg" role="alert"></p>
+            <div class="row">
+              <button class="btn" type="submit" id="cBtn">Simpan dan buka dashboard</button
+              ><button class="btn g" type="button" id="cBack">Kembali</button>
+            </div>
+          </div>
+        </form>
+        <div id="lGo" hidden>
+          <h2>Membuka dashboard…</h2>
+          <p class="note">
+            Jika tidak berpindah otomatis,
+            <a href="dashboard.html" style="color: var(--run); font-weight: 700">klik di sini</a>.
+          </p>
+        </div>
+        <div id="lCfg" hidden>
+          <h2>Belum terhubung ke database</h2>
+          <p class="note">
+            Isi <b>config.js</b> dengan URL proyek dan publishable key Supabase. Langkahnya ada di README.
+          </p>
+        </div>
+      </div>
+    </section>
+    <script src="vendor/supabase.js"></script>
+    <script src="config.js"></script>
+    <script src="i18n.js"></script>
+    <script src="core.js"></script>
+    <script src="db.js"></script>
+    <script>
+      {
+        let prof = null,
+          email = '';
+        const show = (id) =>
+          ['lStep1', 'lStep2', 'lGo', 'lCfg'].forEach((x) => {
+            $(x).hidden = x !== id;
+          });
+        const goDash = () => {
+          show('lGo');
+          location.href = 'dashboard.html';
+        };
+        function showChange() {
+          show('lStep2');
+          $('cWho').textContent = prof.nama + ' (' + prof.username + ')';
+          $('c0').focus();
+        }
+        $('cBack').onclick = async () => {
+          await DB.signOut();
+          prof = null;
+          show('lStep1');
+          $('lPass').value = '';
+          $('lUser').focus();
+        };
+        async function afterLogin(uidv) {
+          prof = await DB.profile(uidv);
+          email = prof.email;
+          if (!prof.aktif) {
+            await DB.signOut();
+            throw new Error('Akun ini belum aktif atau dinonaktifkan. Hubungi Super Admin.');
+          }
+          await DB.markLogin(uidv);
+          if (prof.wajib_ganti_password) showChange();
+          else goDash();
+        }
+        $('lForm').onsubmit = async (e) => {
+          e.preventDefault();
+          $('lMsg').textContent = '';
+          $('lBtn').disabled = true;
+          try {
+            const s = await DB.signIn($('lUser').value, $('lPass').value);
+            await afterLogin(s.user.id);
+          } catch (err) {
+            $('lMsg').textContent = err.message;
+          } finally {
+            $('lBtn').disabled = false;
+          }
+        };
+        $('cForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const m = $('cMsg'),
+            p0 = $('c0').value,
+            p1 = $('c1').value,
+            p2 = $('c2').value;
+          m.textContent = '';
+          if (!pwOk(p1)) {
+            m.textContent = 'Password baru minimal 8 karakter, berisi huruf dan angka.';
+            return;
+          }
+          if (p1 !== p2) {
+            m.textContent = 'Ulangan password tidak sama.';
+            return;
+          }
+          if (p1 === p0) {
+            m.textContent = 'Password baru harus berbeda dari password sementara.';
+            return;
+          }
+          $('cBtn').disabled = true;
+          try {
+            await DB.changePassword(email, p0, p1);
+            goDash();
+          } catch (err) {
+            m.textContent = err.message;
+          } finally {
+            $('cBtn').disabled = false;
+          }
+        };
+        (async () => {
+          if (!DB.ok) {
+            show('lCfg');
+            return;
+          }
+          $('lBtn').disabled = true;
+          $('lBtn').textContent = 'Menyiapkan…';
+          try {
+            const s = await DB.session();
+            if (s) {
+              await afterLogin(s.user.id);
+              return;
+            }
+          } catch (err) {
+            $('lMsg').textContent = err.message;
+          }
+          $('lBtn').disabled = false;
+          $('lBtn').textContent = 'Masuk';
+          $('lUser').focus();
+        })();
+      }
+    </script>
+    <script>
+      document.querySelectorAll('[data-lang]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.lang === (window.LANG || 'id')));
+        b.onclick = () => {
+          if (b.dataset.lang !== (window.LANG || 'id')) setLang(b.dataset.lang);
+        };
+      });
+    </script>
+  </body>
 </html>
