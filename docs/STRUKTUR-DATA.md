@@ -13,7 +13,7 @@ Penyederhanaan tugas (01/12/2026, `docs/spec-penyederhanaan-tugas.md`): status t
 | `portofolio` | Portofolio 1–4 (id g1…g4). | id text, kode text, nama text, warna text, deskripsi text, pj_id uuid, urut integer, arsip boolean, dibuat_pada timestamptz, diubah_pada timestamptz |
 | `program` | Program 1.1–4.5 (id s11…s45), induk tugas. `target` dipakai status program (Delay bila terlewati). | id text, portofolio_id text, kode text, nama text, deskripsi text, pj_id uuid, target date, urut integer, arsip boolean, dibuat_pada timestamptz, diubah_pada timestamptz |
 | `arahan` | Arahan/catatan dari Direksi, VP, rakor, audit. Bisa dijadikan tugas (`tugas.dari_arahan_id`). | id uuid, portofolio_id text, sumber sumber_arahan, teks text, tanggal date, dicatat_oleh uuid, selesai boolean, selesai_oleh uuid, selesai_pada timestamptz, sumber_data sumber_data, dibuat_pada timestamptz, diubah_pada timestamptz |
-| `tugas` | Inti data. Kode tugas = `program.kode || '-' || no` (mis. 1.3-2). Tidak bisa dihapus. Diubah **hanya lewat RPC** (lihat bawah). | lihat rincian di bawah |
+| `tugas` | Inti data. Kode tugas = `program.kode || '-' || no` (mis. 1.3-2). Tidak bisa dihapus, kecuali tugas closed oleh Super Admin/Manager lewat `hapus_tugas`. Diubah **hanya lewat RPC** (lihat bawah). | lihat rincian di bawah |
 | `tugas_riwayat` | Riwayat semua perubahan tugas (hanya tambah, ditulis trigger). `aksi`: dibuat, diubah, tenggat_digeser, pic_dialihkan, kendala_diisi, kendala_teratasi, ditutup, dinilai_ok, dikembalikan. `rincian` = `{kolom: [lama, baru]}`. | id uuid, tugas_id uuid, aksi text, rincian jsonb, oleh uuid, sumber sumber_data, pada timestamptz |
 | `tugas_riwayat_tenggat` | Setiap pergeseran deadline (hanya tambah). | id uuid, tugas_id uuid, dari date, ke date, oleh uuid, sumber sumber_data, disetujui_oleh uuid *(lama)*, revisi boolean *(lama)*, dibuat_pada timestamptz |
 | `tugas_dilihat` | Tanda "sudah dilihat" per pengguna. | tugas_id uuid, pengguna_id uuid, pada timestamptz |
@@ -69,6 +69,7 @@ Semua `security invoker`: hak akses (RLS) dan aturan (trigger `jaga_tugas`) berl
 | `hapus_kendala` | p_id | Kendala teratasi. |
 | `tutup_tugas` | p_id, p_hasil (`selesai`/`tidak_bisa`), p_catatan, p_tautan | Catatan wajib bila `tidak_bisa`; link https; review otomatis `menunggu` (oke bila PIC Manager). |
 | `review_tugas` | p_id, p_keputusan (`ok`/`belum_oke`), p_catatan | Hanya Manager; catatan wajib bila `belum_oke` (tugas kembali open, hasil dikosongkan). |
+| `hapus_tugas` | p_id, p_alasan | Hanya Super Admin (termasuk Manager); hanya tugas closed; alasan wajib; dicatat di `log_aktivitas`; riwayat & permintaan tugas ikut terhapus. Mengembalikan `true`. `security definer` (satu-satunya jalan menghapus tugas). |
 
 Contoh (supabase-js): `await sb.rpc('tutup_tugas', { p_id, p_hasil: 'selesai', p_catatan: 'Nota dinas 123 terkirim', p_sumber: 'wa' })`.
 
