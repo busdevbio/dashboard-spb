@@ -57,14 +57,19 @@ const err=async(uid,sql,p)=>{try{await as(uid,sql,p);return null}catch(e){return
   const d=(await as(U.mgr,"select diubah_oleh from tugas where id=$1",[t3.id])).rows[0];ok('diubah_oleh dicatat server',d.diubah_oleh===U.mgr);
   ok('Tugas tidak bisa dihapus (Manager pun)',!!(await err(U.mgr,"delete from tugas where id=$1",[t1.id])));
 
-  console.log('Pembatalan & dependensi');
+  console.log('Pembatalan & dependensi (tampilan lama → aturan baru: tutup = dinilai Manager)');
   await as(U.isna,"update tugas set dependensi_id=$2 where id=$1",[t2.id,t1.id]);
   ok('pembatalan tanpa alasan ditolak',!!(await err(U.isna,"update tugas set status='batal' where id=$1",[t1.id])));
-  ok('anggota: batalkan inisiatif sendiri',(await as(U.isna,"update tugas set status='batal',alasan_batal='digabung' where id=$1",[t1.id])).rowCount===1);
-  const b=(await as(U.mgr,"select status_sebelum_batal,dibatalkan_oleh from tugas where id=$1",[t1.id])).rows[0];
-  ok('status_sebelum_batal & dibatalkan_oleh terisi',b.status_sebelum_batal==='todo'&&b.dibatalkan_oleh===U.isna,b);
+  ok('anggota: batalkan inisiatif sendiri (tampilan lama)',(await as(U.isna,"update tugas set status='batal',alasan_batal='digabung' where id=$1",[t1.id])).rowCount===1);
+  const b=(await as(U.mgr,"select status,keadaan,hasil_tutup,review,catatan_tutup from tugas where id=$1",[t1.id])).rows[0];
+  ok('batal dari tampilan lama → closed, tidak_bisa, menunggu review Manager',b.keadaan==='closed'&&b.hasil_tutup==='tidak_bisa'&&b.review==='menunggu'&&b.status==='review'&&b.catatan_tutup==='digabung',b);
+  ok('dependensi belum dilepas sebelum dinilai',(await as(U.mgr,"select dependensi_id from tugas where id=$1",[t2.id])).rows[0].dependensi_id===t1.id);
+  ok('anggota: tidak bisa menilai lewat tabel',/Hanya Manager/.test(await err(U.isna,"update tugas set review='ok' where id=$1",[t1.id])));
+  ok('Manager: ✓ oke → status lama batal',(await as(U.mgr,"select status from review_tugas($1,'ok')",[t1.id])).rows[0].status==='closed');
+  const b2=(await as(U.mgr,"select status,status_sebelum_batal,dibatalkan_oleh,alasan_batal from tugas where id=$1",[t1.id])).rows[0];
+  ok('status_sebelum_batal, dibatalkan_oleh, alasan_batal terisi',b2.status==='batal'&&!!b2.status_sebelum_batal&&b2.dibatalkan_oleh===U.mgr&&b2.alasan_batal==='digabung',b2);
   ok('dependensi tugas lain dilepas otomatis',(await as(U.mgr,"select dependensi_id from tugas where id=$1",[t2.id])).rows[0].dependensi_id===null);
-  ok('PIC: tidak bisa batalkan tugas yang diberikan VP',/persetujuan Manager/.test(await err(U.isna,"update tugas set status='batal',alasan_batal='x' where id=$1",[t4.id])));
+  ok('PIC: tugas dari VP ditutup tidak_bisa → menunggu review (bukan langsung batal)',(await as(U.isna,"update tugas set status='batal',alasan_batal='x' where id=$1 returning status",[t4.id])).rows[0].status==='review');
 
   console.log('Checklist, komentar, riwayat');
   ok('PIC: tambah checklist',(await as(U.isna,"insert into tugas_checklist(tugas_id,teks) values($1,'langkah 1')",[t2.id])).rowCount===1);
