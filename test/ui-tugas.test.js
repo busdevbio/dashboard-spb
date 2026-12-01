@@ -182,6 +182,7 @@ async function rpc(uid, q, p) {
   const hariBulan = new Date(Date.UTC(+td.slice(0, 4), +td.slice(5, 7), 0)).getUTCDate();
   ok('Timeline: Bulan ini pas selebar layar, penanda harian', (await isiLebar()) && (await p.$$('.tlh .tk')).length === hariBulan);
   ok('Timeline: batang program tanpa isian % selesai', (await p.$$('.tsum')).length > 0 && (await p.$$('.tsum i')).length === 0);
+  ok('Timeline: baris program tanpa label status (On track/At risk/Delay)', (await p.$$('#tlw .trw.s .hp, #tlw .trw.s [class*="pill"]')).length === 0 && !/On track|At risk|Delay|Belum ada tugas/.test(await p.textContent('#tlw')));
   await p.screenshot({ path: SHOT + '/5_timeline_bulan.png' });
   await p.click('#tlrng [data-rq="minggu"]'); await p.waitForTimeout(250);
   ok('Timeline: Minggu ini pas selebar layar, penanda harian (7 hari)', (await isiLebar()) && (await p.$$('.tlh .tk')).length === 7);

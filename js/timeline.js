@@ -92,7 +92,7 @@ function vTimeline(v) {
         if (s.target && s.target >= lo && s.target <= hi)
           sum += `<div class="tbr ms ro" style="left:${X(s.target)}px;opacity:.55" title="Target program ${dmy(s.target)}"></div>`;
         const open = !TL.col.has(s.id);
-        rows += `<div class="trw s"><div class="tll"><button type="button" class="tgl" data-tg="${esc(s.id)}" aria-expanded="${open}" aria-label="${open ? 'Ciutkan' : 'Bentangkan'} ${esc(s.nama)}">${open ? '▾' : '▸'}</button><span class="code">${esc(s.kode)}</span><span class="tt" title="${esc(s.nama)}">${esc(s.nama)}</span>${hpill(s.id)}</div><div class="tlr" style="width:${W}px">${sum}</div></div>`;
+        rows += `<div class="trw s"><div class="tll"><button type="button" class="tgl" data-tg="${esc(s.id)}" aria-expanded="${open}" aria-label="${open ? 'Ciutkan' : 'Bentangkan'} ${esc(s.nama)}">${open ? '▾' : '▸'}</button><span class="code">${esc(s.kode)}</span><span class="tt" title="${esc(s.nama)}">${esc(s.nama)}</span></div><div class="tlr" style="width:${W}px">${sum}</div></div>`;
         if (open)
           dated
             .sort((x, y) => (x.mulai || x.tenggat).localeCompare(y.mulai || y.tenggat))
