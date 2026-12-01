@@ -27,7 +27,8 @@ jobs:
 
       - name: Cek file wajib dan konfigurasi
         run: |
-          for f in index.html dashboard.html core.js db.js config.js i18n.js style.css vendor/supabase.js; do
+          for f in index.html dashboard.html core.js db.js config.js i18n.js style.css vendor/supabase.js \
+            js/app.js js/tugas.js js/timeline.js js/kotak.js js/riwayat.js js/laporan.js js/agenda.js js/admin.js; do
             test -s "$f" || { echo "File $f tidak ada atau kosong"; exit 1; }
           done
           if grep -q "GANTI" config.js; then
@@ -55,9 +56,10 @@ jobs:
 
       - name: Siapkan folder situs
         run: |
-          mkdir -p _site/vendor
+          mkdir -p _site/vendor _site/js
           cp index.html dashboard.html core.js db.js config.js i18n.js style.css .nojekyll _site/
           cp vendor/supabase.js _site/vendor/
+          cp js/*.js _site/js/
 
       - uses: actions/configure-pages@v5
 
