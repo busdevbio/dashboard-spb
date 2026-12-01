@@ -74,8 +74,8 @@ let S = null,
   lockUntil = 0,
   nF = 'belum',
   steps = [];
-let TF = { q: '', pic: '', mine: false, hide: false, quick: '', layout: 'papan' };
-let TL = { zoom: 'bulan', done: true, col: new Set(), first: true },
+let TF = { q: '', pic: '', prog: '', mine: false, pri: false, hide: false, quick: '', layout: 'papan' };
+let TL = { zoom: 'bulan', done: false, col: new Set(), first: true },
   TLC = null,
   drag = null;
 
@@ -126,13 +126,34 @@ const tcode = (t) => {
 };
 const gLabel = (g) => (g.kode ? g.kode + ' ' : '') + g.nama;
 const inScope = (t) => !scope || t.subgrup === scope || topId(t.subgrup) === scope;
-const isLate = (t) => t.status !== 'done' && t.status !== 'review' && !!t.tenggat && t.tenggat < today();
-const isSoon = (t) =>
-  t.status !== 'done' &&
-  t.status !== 'review' &&
-  !!t.tenggat &&
-  t.tenggat >= today() &&
-  t.tenggat <= addDays(today(), 7);
+// tugas terbuka: memakai kolom keadaan (open/closed); data tanpa keadaan memakai status lama
+const isOpen = (t) => (t.keadaan ? t.keadaan === 'open' : t.status !== 'done' && t.status !== 'review');
+const isLate = (t) => isOpen(t) && !!t.tenggat && t.tenggat < today();
+const isSoon = (t) => isOpen(t) && !!t.tenggat && t.tenggat >= today() && t.tenggat <= addDays(today(), 7);
+// ---- penyederhanaan tugas (spec 01/12/2026): 4 kolom Kanban diturunkan dari data ----
+const KOL = [
+  ['belum_dimulai', 'Belum dimulai'],
+  ['on_progress', 'On progress'],
+  ['menunggu_review', 'Menunggu review'],
+  ['selesai', 'Selesai'],
+];
+const kolomOf = (t) =>
+  isOpen(t)
+    ? t.mulai && t.mulai > today()
+      ? 'belum_dimulai'
+      : 'on_progress'
+    : t.review === 'menunggu'
+      ? 'menunggu_review'
+      : 'selesai';
+const kolName = (k) => (KOL.find((x) => x[0] === k) || KOL[1])[1];
+const adaKendala = (t) => isOpen(t) && !!t.terhambatSejak && !!String(t.alasan || '').trim();
+const hasilName = (h) => (h === 'tidak_bisa' ? 'Tidak bisa' : 'Selesai');
+// semua tugas, termasuk yang ditutup "Tidak bisa" dan sudah oke (disimpan terpisah di S.batal)
+const semuaT = () => S.tasks.concat(S.batal || []);
+const tAny = (id) => semuaT().find((t) => t.id === id);
+// tanggal (WIB) dari cap waktu ISO
+const tglWIB = (ts) => (ts ? new Date(Date.parse(ts) + 7 * 36e5).toISOString().slice(0, 10) : '');
+const tglTutup = (t) => tglWIB(t.ditutupPada);
 const doneRecent = (t) =>
   t.status === 'done' && !!t.selesaiPada && new Date(t.selesaiPada).getTime() >= Date.now() - 7 * 864e5;
 const waiting = (t) => {
@@ -272,7 +293,49 @@ function guessTags(txt, sg, lab) {
     );
   return out;
 }
-// tebak program dari judul: skor tagar tebakan terhadap tagar baku dan tagar yang dipakai di tiap program
+// tebak program dari judul (tanpa tag): kata judul dicocokkan dengan nama/deskripsi program
+// dan judul tugas lama di tiap program
+const KATA0 = new Set(
+  'yang dan untuk dari dengan pada dalam atau oleh akan sudah belum serta para tahun bulan minggu hari baru lama data buat siapkan susun kirim cek ke di se ini itu per'.split(
+    ' ',
+  ),
+);
+const kataOf = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9]+/)
+    .filter((w) => (w.length >= 4 || /^[a-z]{2,3}$/.test(w)) && !KATA0.has(w))
+    .map((w) => w.slice(0, 6));
+function guessProg(txt, ok) {
+  const w = [...new Set(kataOf(txt))];
+  if (!w.length) return '';
+  const L = S.groups.filter((x) => x.parent && !x.arsip && (!ok || ok(x)));
+  let best = '',
+    bs = 0;
+  L.forEach((x) => {
+    const pk = new Set(kataOf(x.nama + ' ' + x.deskripsi));
+    let sc = 0;
+    w.forEach((k) => {
+      if (pk.has(k)) sc += 3;
+    });
+    const tk = {};
+    semuaT()
+      .filter((t) => t.subgrup === x.id)
+      .forEach((t) => new Set(kataOf(t.judul)).forEach((k) => (tk[k] = (tk[k] || 0) + 1)));
+    w.forEach((k) => {
+      sc += Math.min(2, (tk[k] || 0) * 0.5);
+    });
+    if (sc > 0 && me && (me.grup || []).includes(x.parent)) sc += 0.5;
+    if (sc > bs) {
+      bs = sc;
+      best = x.id;
+    }
+  });
+  return best;
+}
+// LAMA (dipakai menu lain sampai sesi 4): tebak program dari tagar
 function guessSub(txt, ok) {
   const g = guessTags(txt, '', ''),
     L = S.groups.filter((x) => x.parent && !x.arsip && (!ok || ok(x)));
@@ -382,11 +445,12 @@ const can = {
   arahan: (id) => me.role === 'superadmin' || me.role === 'pimpinan' || me.role === 'admin' || me.role === 'anggota',
   ms: (id) => mgrRecv(),
   // PIC, judul, dan program tugas yang sudah berjalan hanya diubah pemberi tugas atau Super Admin
-  pic: (t) =>
-    !t ||
-    (t.status !== 'done' &&
-      t.status !== 'review' &&
-      (mgrRecv() || (me.role === 'pimpinan' && t.ditugaskanOleh === me.id))),
+  pic: (t) => !t || (isOpen(t) && (mgrRecv() || (me.role === 'pimpinan' && t.ditugaskanOleh === me.id))),
+  // tutup tugas & isi kendala: yang berhak mengubah tugas, selama tugas masih open
+  tutup: (t) => !!t && isOpen(t) && can.edit(t),
+  kendala: (t) => !!t && isOpen(t) && can.edit(t),
+  // menilai tugas yang ditutup: hanya Manager
+  review: () => mgrRecv(),
   core: (t) =>
     !t ||
     me.role === 'superadmin' ||

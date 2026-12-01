@@ -7,25 +7,29 @@ function vTimeline(v) {
     keepY = v.dataset.v === 'timeline' && $('tlw') ? $('tlw').scrollTop : 0;
   v.dataset.v = 'timeline';
   const ppd = PPD[TL.zoom],
-    td = today();
-  const T = S.tasks.filter(
-    (t) =>
-      inScope(t) && (!TF.pic || t.pic === TF.pic) && (!TF.mine || t.pic === me.id) && (TL.done || t.status !== 'done'),
-  );
-  let lo = addDays(td, -14),
-    hi = addDays(td, 75);
-  T.forEach((t) => {
+    td = today(),
+    R = RNG.timeline;
+  rngInit(R, true);
+  // tugas yang beririsan dengan rentang Dari–Sampai (jadwal mulai–deadline); yang ditutup hanya bila dicentang
+  const T = semuaT().filter((t) => {
+    if (!(inScope(t) && (!TF.pic || t.pic === TF.pic) && (!TF.mine || t.pic === me.id) && (TL.done || isOpen(t))))
+      return false;
     const s = t.mulai || t.tenggat,
       e = t.tenggat || t.mulai;
-    if (s && s < lo) lo = s;
-    if (e && e > hi) hi = e;
+    return !s || ((!R.sampai || s <= R.sampai) && (!R.dari || e >= R.dari));
   });
-  S.groups.forEach((g) => {
-    if (g.target && g.target > hi && (!scope || g.id === scope || g.parent === scope || topId(scope) === g.parent))
-      hi = g.target;
-  });
-  lo = addDays(lo, -7).slice(0, 8) + '01';
-  hi = addDays(hi, 21);
+  let lo = R.dari || addDays(td, -14),
+    hi = R.sampai || addDays(td, 75);
+  if (!R.dari || !R.sampai) {
+    T.forEach((t) => {
+      const s = t.mulai || t.tenggat,
+        e = t.tenggat || t.mulai;
+      if (!R.dari && s && s < lo) lo = s;
+      if (!R.sampai && e && e > hi) hi = e;
+    });
+    lo = addDays(lo, -7).slice(0, 8) + '01';
+    hi = addDays(hi, 21);
+  }
   const n = dd(lo, hi) + 1,
     W = Math.round(n * ppd),
     X = (d) => Math.round(dd(lo, d) * ppd);
@@ -75,10 +79,11 @@ function vTimeline(v) {
               .map((t) => t.tenggat || t.mulai)
               .sort()
               .pop();
-          const all = S.tasks.filter((t) => t.subgrup === s.id);
-          sum = `<div class="tsum" style="left:${X(s0)}px;width:${Math.max(X(addDays(e0, 1)) - X(s0), 6)}px;--hc:${hc}" title="${esc(s.nama)}: ${dmy(s0)} – ${dmy(e0)}, ${pct(all)}% selesai"><i style="width:${pct(all)}%"></i></div>`;
+          const all = semuaT().filter((t) => t.subgrup === s.id),
+            pc = all.length ? Math.round((all.filter((t) => kolomOf(t) === 'selesai').length / all.length) * 100) : 0;
+          sum = `<div class="tsum" style="left:${X(s0)}px;width:${Math.max(X(addDays(e0, 1)) - X(s0), 6)}px;--hc:${hc}" title="${esc(s.nama)}: ${dmy(s0)} – ${dmy(e0)}, ${pc}% selesai"><i style="width:${pc}%"></i></div>`;
         }
-        if (s.target)
+        if (s.target && s.target >= lo && s.target <= hi)
           sum += `<div class="tbr ms ro" style="left:${X(s.target)}px;opacity:.55" title="Target program ${dmy(s.target)}"></div>`;
         const open = !TL.col.has(s.id);
         rows += `<div class="trw s"><div class="tll"><button type="button" class="tgl" data-tg="${esc(s.id)}" aria-expanded="${open}" aria-label="${open ? 'Ciutkan' : 'Bentangkan'} ${esc(s.nama)}">${open ? '▾' : '▸'}</button><span class="code">${esc(s.kode)}</span><span class="tt" title="${esc(s.nama)}">${esc(s.nama)}</span>${hpill(s.id)}</div><div class="tlr" style="width:${W}px">${sum}</div></div>`;
@@ -88,11 +93,12 @@ function vTimeline(v) {
             .forEach((t) => {
               const s1 = t.mulai || t.tenggat,
                 e1 = t.tenggat || t.mulai,
-                w = waiting(t),
-                ed = can.edit(t),
-                lw = X(addDays(e1, 1)) - X(s1);
-              const cls = t.milestone ? 'ms' : 'st-' + t.status;
-              const bar = `<div class="tbr ${cls}${isLate(t) && !t.milestone ? ' late' : ''}${w ? ' wait' : ''}${ed ? '' : ' ro'}" data-tb="${esc(t.id)}" tabindex="0" role="button" style="left:${X(t.milestone ? e1 : s1)}px;width:${Math.max(lw, 8)}px" title="${esc(tcode(t) + ' ' + t.judul)} · ${dmy(s1)}${s1 !== e1 ? ' – ' + dmy(e1) : ''} · ${stName(t.status)}${w ? ' · menunggu ' + esc(tcode(w)) : ''}${ed ? ' · geser untuk mengubah jadwal' : ''}">${ed && !t.milestone ? '<span class="h l"></span><span class="h r"></span>' : ''}<span class="lbl${t.milestone || lw < 130 ? ' out' : ''}">${esc(t.judul)}</span></div>`;
+                ed = isOpen(t) && can.edit(t),
+                lw = X(addDays(e1, 1)) - X(s1),
+                k = kolomOf(t),
+                kd = adaKendala(t);
+              const cls = t.milestone ? 'ms' : 'k-' + k;
+              const bar = `<div class="tbr ${cls}${isLate(t) && !t.milestone ? ' late' : ''}${kd ? ' kend' : ''}${ed ? '' : ' ro'}" data-tb="${esc(t.id)}" tabindex="0" role="button" style="left:${X(t.milestone ? e1 : s1)}px;width:${Math.max(lw, 8)}px" title="${esc(tcode(t) + ' ' + t.judul)} · ${dmy(s1)}${s1 !== e1 ? ' – ' + dmy(e1) : ''} · ${kolName(k)}${kd ? ' · 🚩 ' + esc(t.alasan) : ''}${ed ? ' · geser untuk mengubah jadwal' : ''}">${ed && !t.milestone ? '<span class="h l"></span><span class="h r"></span>' : ''}<span class="lbl${t.milestone || lw < 130 ? ' out' : ''}">${kd ? '🚩 ' : ''}${esc(t.judul)}</span></div>`;
               rows += `<div class="trw t"><div class="tll"><span class="code">${esc(tcode(t))}</span><span class="tt" title="${esc(t.judul)}">${esc(t.judul)}</span><span class="who" title="${esc(uName(t.pic))}">${esc(ini(t.pic))}</span></div><div class="tlr" style="width:${W}px">${bar}${t.baseline && t.baseline !== e1 ? `<div class="bl" style="left:${X(addDays(t.baseline, 1))}px" title="Tenggat awal ${dmy(t.baseline)}"></div>` : ''}</div></div>`;
             });
       });
@@ -106,10 +112,10 @@ function vTimeline(v) {
     .map(([k, l]) => `<button type="button" data-z="${k}" aria-pressed="${TL.zoom === k}">${l}</button>`)
     .join(
       '',
-    )}</div><button class="btn g sm" type="button" id="tlToday">Ke hari ini</button><select id="tlpic" aria-label="Saring PIC">${userOpts(TF.pic, 'Semua anggota')}</select><label class="ck"><input type="checkbox" id="tlmine" ${TF.mine ? 'checked' : ''}> Tugas saya</label><label class="ck"><input type="checkbox" id="tldone" ${TL.done ? 'checked' : ''}> Tampilkan selesai</label><span style="flex:1"></span><button class="btn g sm" type="button" id="tlAll">${TL.col.size ? 'Bentangkan semua' : 'Ciutkan semua'}</button><button class="btn y" type="button" id="tlAdd" ${anyCreate() ? '' : 'disabled'}>+ Tambah tugas</button></div>
+    )}</div><button class="btn g sm" type="button" id="tlToday">Ke hari ini</button><select id="tlpic" aria-label="Saring PIC">${userOpts(TF.pic, 'Semua anggota')}</select><label class="ck"><input type="checkbox" id="tlmine" ${TF.mine ? 'checked' : ''}> Tugas saya</label><label class="ck"><input type="checkbox" id="tldone" ${TL.done ? 'checked' : ''}> Tampilkan yang sudah ditutup</label></div><div class="bar" id="tlrng">${rngBar(R, false)}<span style="flex:1"></span><button class="btn g sm" type="button" id="tlAll">${TL.col.size ? 'Bentangkan semua' : 'Ciutkan semua'}</button><button class="btn y" type="button" id="tlAdd" ${anyCreate() ? '' : 'disabled'}>+ Tambah tugas</button></div>
 <div class="tlw" id="tlw"><div class="tlg" style="width:calc(var(--lw) + ${W}px)"><div class="tlh"><div class="tll">Grup · program · tugas</div><div class="tlr" style="width:${W}px;height:46px">${hd}</div></div>${we}${rows}<div class="tdy" style="left:calc(var(--lw) + ${tx}px)"><span>Hari ini</span></div></div></div>
-<div class="tlleg"><span><i class="dot st-todo"></i>Belum dimulai</span><span><i class="dot st-run"></i>On progress</span><span><i class="dot st-block"></i>Terkendala</span><span><i class="dot st-done"></i>Selesai</span><span><i class="msd"></i>Milestone</span><span>Garis putus-putus: menunggu tugas lain</span><span>Bingkai merah: lewat tenggat</span><span>Garis tipis: tenggat awal (baseline)</span><span>Batang abu-abu di baris program: rentang jadwal dan % selesai</span></div>
-${unsched ? `<p class="note" style="margin-top:6px">${unsched} tugas belum punya tanggal dan tidak tampil di timeline. Isi tanggal mulai atau tenggat di tab Tugas.</p>` : ''}<p class="note" style="margin-top:6px">${me.role === 'viewer' ? 'Role Viewer hanya bisa melihat.' : 'Geser batang untuk memindahkan jadwal, tarik ujung kiri atau kanan untuk mengubah tanggal mulai atau tenggat. Klik batang untuk membuka rincian.'}</p>`;
+<div class="tlleg"><span><i class="dot k-belum_dimulai"></i>Belum dimulai</span><span><i class="dot k-on_progress"></i>On progress</span><span><i class="dot k-menunggu_review"></i>Menunggu review</span><span><i class="dot k-selesai"></i>Selesai</span><span><i class="msd"></i>Milestone</span><span>🚩 garis merah putus-putus: ada kendala</span><span>Bingkai merah: lewat deadline</span><span>Garis tipis: deadline awal</span><span>Batang abu-abu di baris program: rentang jadwal dan % selesai</span></div>
+${unsched ? `<p class="note" style="margin-top:6px">${unsched} tugas belum punya tanggal dan tidak tampil di timeline.</p>` : ''}<p class="note" style="margin-top:6px">${me.role === 'viewer' ? 'Role Viewer hanya bisa melihat.' : 'Geser batang untuk memindahkan jadwal, tarik ujung kiri atau kanan untuk mengubah tanggal mulai atau deadline (tercatat di riwayat). Klik batang untuk membuka rincian.'}</p>`;
   const w = $('tlw');
   if (keepX != null && !TL.first) {
     w.scrollLeft = keepX;
@@ -152,6 +158,10 @@ ${unsched ? `<p class="note" style="margin-top:6px">${unsched} tugas belum punya
     render();
   };
   $('tlAdd').onclick = () => openTask(null);
+  rngWire($('tlrng'), R, true, () => {
+    TL.first = true;
+    render();
+  });
   w.onclick = (e) => {
     const tg = e.target.closest('[data-tg]');
     if (tg) {
@@ -170,10 +180,10 @@ ${unsched ? `<p class="note" style="margin-top:6px">${unsched} tugas belum punya
   w.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('[data-tb]');
     if (!b || e.button > 0) return;
-    const t = tById(b.dataset.tb);
+    const t = tAny(b.dataset.tb);
     if (!t) return;
     const mode =
-      !can.edit(t) || (t.milestone && !can.ms(t.subgrup))
+      !isOpen(t) || !can.edit(t) || (t.milestone && !can.ms(t.subgrup))
         ? 'none'
         : e.target.classList.contains('l')
           ? 'l'
@@ -235,44 +245,23 @@ ${unsched ? `<p class="note" style="margin-top:6px">${unsched} tugas belum punya
       render();
       return;
     }
-    const oldT = t.tenggat || d.ne;
-    let inc = 0;
-    if (!extFree(t) && d.ne > oldT) {
-      const dl = dd(oldT, d.ne);
-      if (dl > TOL || (t.ext || 0) >= MAXEXT) {
-        toast(
-          'Perpanjangan lebih dari ' +
-            TOL +
-            ' hari atau lebih dari ' +
-            MAXEXT +
-            ' kali perlu persetujuan Manager. Buka rincian tugas untuk mengajukan.',
+    const ch = { mulai: d.ns, tenggat: d.ne },
+      ubah = {};
+    if (ch.mulai !== t.mulai) ubah.mulai = ch.mulai;
+    if (ch.tenggat !== t.tenggat) ubah.tenggat = ch.tenggat;
+    DB.tugas('ubah_tugas', { p_id: t.id, p_perubahan: ubah })
+      .then(() => {
+        addLog(
+          'menjadwalkan ulang (' + dmy(ch.mulai) + (ch.mulai !== ch.tenggat ? ' – ' + dmy(ch.tenggat) : '') + ')',
+          t.judul,
         );
+        save();
+        toast('Jadwal diperbarui.');
+      })
+      .catch((err) => {
+        toast(err.message);
         render();
-        return;
-      }
-      inc = 1;
-    }
-    if (inc) {
-      t.ext = (t.ext || 0) + 1;
-      t.extLog = [...(t.extLog || []), { dari: oldT, ke: d.ne, by: me.id, at: new Date().toISOString() }];
-    }
-    t.mulai = t.milestone ? d.ne : d.ns;
-    t.tenggat = d.ne;
-    t.diubahOleh = me.id;
-    t.diubahPada = new Date().toISOString();
-    commit(
-      'menjadwalkan ulang (' + dmy(t.mulai) + (t.mulai !== t.tenggat ? ' – ' + dmy(t.tenggat) : '') + ')',
-      t.judul,
-    );
-    const nx = S.tasks.filter(
-      (x) =>
-        x.menunggu === t.id && x.status !== 'done' && (x.mulai || x.tenggat) && (x.mulai || x.tenggat) <= t.tenggat,
-    );
-    toast(
-      nx.length
-        ? `Jadwal diperbarui. Perhatian: ${nx.map(tcode).join(', ')} dimulai sebelum tugas ini selesai.`
-        : 'Jadwal diperbarui.',
-    );
+      });
   });
   w.addEventListener('pointercancel', () => {
     drag = null;

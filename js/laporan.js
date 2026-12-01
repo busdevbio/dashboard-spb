@@ -608,53 +608,42 @@ function wdaysAhead(n) {
 function vTim(v) {
   v.dataset.v = 'tim';
   const td = today(),
-    T = S.tasks.filter(inScope),
-    DAYS = wdaysAhead(10),
-    wt = (t) => (t.milestone || t.prioritas === 'tinggi' ? 2 : 1);
-  const onDay = (t, d) =>
-    t.status !== 'done' &&
-    t.status !== 'review' &&
-    (isLate(t) || ((t.mulai || t.tenggat) <= d && d <= (t.tenggat || t.mulai)));
+    T = semuaT().filter(inScope),
+    DAYS = wdaysAhead(10);
+  const onDay = (t, d) => isOpen(t) && (isLate(t) || ((t.mulai || t.tenggat) <= d && d <= (t.tenggat || t.mulai)));
   const R = workers()
     .map((u) => {
       const a = T.filter((t) => t.pic === u.id),
-        act = a.filter((t) => t.status !== 'done');
-      const st = Object.fromEntries(ST.map(([k]) => [k, act.filter((t) => t.status === k).length]));
+        act = a.filter(isOpen);
       const grp = tops().map((g) => [g, act.filter((t) => topId(t.subgrup) === g.id).length]);
       const heat = DAYS.map((d) => a.filter((t) => onDay(t, d)).length);
       const wk = [3, 2, 1, 0].map((i) => {
         const e = addDays(td, -7 * i),
           s0 = addDays(e, -6);
-        return a.filter(
-          (t) =>
-            t.status === 'done' && t.selesaiPada && t.selesaiPada.slice(0, 10) >= s0 && t.selesaiPada.slice(0, 10) <= e,
-        ).length;
+        return a.filter((t) => kolomOf(t) === 'selesai' && tglTutup(t) >= s0 && tglTutup(t) <= e).length;
       });
       return {
         u,
         act,
-        st,
         grp,
         heat,
         wk,
-        I: initStat(u.id),
-        poin: act.reduce((x, t) => x + wt(t), 0),
+        pri: act.filter((t) => t.prioritas === 'tinggi').length,
         lt: act.filter(isLate).length,
-        d14: act.filter((t) => t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 14)).length,
-        P: perf(u.id),
+        kd: act.filter(adaKendala).length,
       };
     })
-    .sort((x, y) => y.poin - x.poin);
+    .sort((x, y) => y.act.length - x.act.length);
   const tot = R.reduce((a, r) => a + r.act.length, 0),
-    noPic = T.filter((t) => t.status !== 'done' && !t.pic).length,
-    over = R.filter((r) => r.st.run > 7 || Math.max(...r.heat) >= 7);
-  const mxP = Math.max(1, ...R.map((r) => r.poin)),
+    noPic = T.filter((t) => isOpen(t) && !t.pic).length,
+    over = R.filter((r) => r.act.length > 7 || Math.max(...r.heat) >= 7);
+  const mxA = Math.max(1, ...R.map((r) => r.act.length)),
     mxW = Math.max(1, ...R.flatMap((r) => r.wk));
   const ins = [];
   const top = R[0];
   if (top && tot && top.act.length / tot >= 0.35)
     ins.push(
-      `<b>${esc(top.u.nama)}</b> memegang ${Math.round((top.act.length / tot) * 100)}% tugas aktif tim (${top.act.length} dari ${tot}). Pertimbangkan membagi tugas baru ke anggota lain.`,
+      `<b>${esc(top.u.nama)}</b> memegang ${Math.round((top.act.length / tot) * 100)}% tugas open tim (${top.act.length} dari ${tot}). Pertimbangkan membagi tugas baru ke anggota lain.`,
     );
   R.forEach((r) => {
     const m = Math.max(...r.heat);
@@ -664,27 +653,15 @@ function vTim(v) {
     }
   });
   R.filter((r) => r.lt >= 2).forEach((r) =>
-    ins.push(`<b>${esc(r.u.nama)}</b>: ${r.lt} tugas lewat tenggat. Cek apakah perlu dibantu atau dialihkan.`),
+    ins.push(`<b>${esc(r.u.nama)}</b>: ${r.lt} tugas lewat deadline. Cek apakah perlu dibantu atau dialihkan.`),
   );
+  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} tugas ada kendala 🚩.`));
   R.filter((r) => r.heat.every((x) => x === 0)).forEach((r) =>
-    ins.push(`<b>${esc(r.u.nama)}</b> belum punya tugas aktif 2 minggu ke depan, bisa menerima tugas baru.`),
+    ins.push(`<b>${esc(r.u.nama)}</b> belum punya tugas open 2 minggu ke depan, bisa menerima tugas baru.`),
   );
-  {
-    const tI = R.filter((r) => r.I.acc > 0).sort((a, b) => b.I.acc - a.I.acc)[0];
-    if (tI)
-      ins.push(
-        `<b>${esc(tI.u.nama)}</b>: ${tI.I.acc} tugas inisiatif sendiri selesai dan diterima dalam 90 hari, tertinggi di tim.`,
-      );
-  }
-  if (noPic) ins.push(`${noPic} tugas aktif belum punya PIC.`);
+  if (noPic) ins.push(`${noPic} tugas open belum punya PIC.`);
   const hc = (n) => (n === 0 ? 'q0' : n <= 3 ? 'q1' : n <= 6 ? 'q2' : 'q3');
-  const pc = (r) => {
-    if (!canPerf(r.u.id)) return '<span class="note">—</span>';
-    if (!r.P.cukup)
-      return `<span class="note" title="Minimal 3 tugas jatuh tempo dalam 90 hari">Data belum cukup (${r.P.n})</span>`;
-    return `<span class="rt ${scl(r.P.skor)}" title="Ketepatan ${r.P.k.tepat ?? '–'} · Mutu ${r.P.k.mutu ?? '–'} · Disiplin ${r.P.k.disiplin ?? '–'}">${r.P.skor}</span><span class="note pk">T ${r.P.k.tepat ?? '–'} · M ${r.P.k.mutu ?? '–'} · D ${r.P.k.disiplin ?? '–'}</span>`;
-  };
-  v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn y" type="button" data-lap>Laporan mingguan (PDF)</button></div><div class="kpis k4"><div class="kp"><span>Tugas aktif tim</span><b>${tot}</b></div><div class="kp"><span>Rata-rata per orang</span><b>${fmt1(R.length ? Math.round((tot / R.length) * 10) / 10 : 0)}</b></div><div class="kp${over.length ? ' alert' : ''}"><span>Di atas kapasitas (lebih dari 7 tugas)</span><b>${over.length}<small> / ${R.length}</small></b></div><div class="kp${noPic ? ' alert' : ''}"><span>Tugas tanpa PIC</span><b>${noPic}</b></div></div>
+  v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn y" type="button" data-lap>Laporan mingguan (PDF)</button></div><div class="kpis k4"><div class="kp"><span>Tugas open tim</span><b>${tot}</b></div><div class="kp"><span>Rata-rata per orang</span><b>${fmt1(R.length ? Math.round((tot / R.length) * 10) / 10 : 0)}</b></div><div class="kp${over.length ? ' alert' : ''}"><span>Di atas kapasitas (lebih dari 7 tugas)</span><b>${over.length}<small> / ${R.length}</small></b></div><div class="kp${noPic ? ' alert' : ''}"><span>Tugas tanpa PIC</span><b>${noPic}</b></div></div>
 ${
   ins.length
     ? `<div class="panel" style="margin:14px 0"><h2>Temuan</h2><ul class="howto">${ins
@@ -693,16 +670,12 @@ ${
         .join('')}</ul></div>`
     : ''
 }
-<div class="panel scroll" style="margin-bottom:14px"><h2>Beban dan kinerja per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Tugas aktif per status</th><th class="c" title="Prioritas tinggi dan milestone bernilai 2">Poin beban</th><th>Sebaran portofolio</th><th class="c">Lewat tenggat</th><th class="c" title="Tenggat dalam 14 hari ke depan">Tenggat ≤14 hari</th><th title="Jumlah tugas selesai per minggu, 4 minggu terakhir">Selesai 4 minggu</th><th title="Tugas yang dibuat dalam 90 hari: diberikan Manager/VP vs dibuat sendiri; diterima = inisiatif yang selesai dan diterima reviewer">Diberikan · inisiatif (90 hari)</th><th>Skor kinerja 90 hari</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
+<div class="panel scroll" style="margin-bottom:14px"><h2>Tugas open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Tugas open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">🚩 Kendala</th><th>Sebaran portofolio</th><th title="Tugas ditutup dan sudah oke per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
     (
       r,
     ) => `<tr class="rw" data-pic="${esc(r.u.id)}" tabindex="0"><td><b>${esc(r.u.nama)}</b><br><span class="note">${esc(r.u.jabatan || roleName(r.u.role))}</span></td>
-<td style="min-width:170px"><span class="sbar">${seg(r.act)}</span><span class="note">${
-      ST.filter(([k]) => k !== 'done' && r.st[k])
-        .map(([k, l]) => r.st[k] + ' ' + l.toLowerCase())
-        .join(' · ') || 'tidak ada'
-    }</span>${r.st.run > 7 ? '<span class="note warnc">Lebih dari 7 tugas berjalan</span>' : ''}</td>
-<td class="c"><span class="pbw"><span class="ab"><i class="load" style="width:${(r.poin / mxP) * 100}%"></i></span>${r.poin}</span></td>
+<td style="min-width:120px"><span class="pbw"><span class="ab"><i class="load" style="width:${(r.act.length / mxA) * 100}%"></i></span>${r.act.length}</span>${r.act.length > 7 ? '<span class="note warnc">Lebih dari 7 tugas open</span>' : ''}</td>
+<td class="c">${r.pri}</td><td class="c ${r.lt ? 'bad' : ''}">${r.lt}</td><td class="c ${r.kd ? 'bad' : ''}">${r.kd}</td>
 <td style="min-width:120px"><span class="gbar">${r.grp
       .filter((x) => x[1])
       .map(([g, n]) => `<i style="flex:${n};background:${esc(g.warna)}" title="${esc(gLabel(g))}: ${n}"></i>`)
@@ -712,12 +685,9 @@ ${
         .map(([g, n]) => 'G' + esc(g.kode) + ' ' + n)
         .join(' · ') || '–'
     }</span></td>
-<td class="c ${r.lt ? 'bad' : ''}">${r.lt}</td><td class="c">${r.d14}</td>
-<td><span class="spk">${r.wk.map((n) => `<i style="height:${n ? Math.max(4, (n / mxW) * 26) : 2}px" title="${n} selesai"></i>`).join('')}</span></td>
-<td style="min-width:150px">${r.I.tot ? `<span class="ibar"><i class="ia" style="flex:${r.I.asg}"></i><i class="io" style="flex:${r.I.own}"></i></span><span class="note">${r.I.asg} diberikan · <b class="ownc">${r.I.own} inisiatif</b> (${r.I.pct}%)<br>${r.I.acc} inisiatif selesai dan diterima</span>` : '<span class="note">–</span>'}</td><td>${pc(r)}</td>${can.msg() ? `<td>${can.assign() ? `<button class="btn sm" type="button" data-asgto="${esc(r.u.id)}">Beri tugas</button>` : ''}</td>` : ''}</tr>`,
+<td><span class="spk">${r.wk.map((n) => `<i style="height:${n ? Math.max(4, (n / mxW) * 26) : 2}px" title="${n} selesai"></i>`).join('')}</span><span class="note">${r.wk.reduce((a, b) => a + b, 0)} selesai</span></td>${can.msg() ? `<td>${can.assign() ? `<button class="btn sm" type="button" data-asgto="${esc(r.u.id)}">Beri tugas</button>` : ''}</td>` : ''}</tr>`,
   ).join('')}</tbody></table></div>
-<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><p class="note" style="margin-bottom:8px">Jumlah tugas yang berjalan bersamaan per hari (tugas lewat tenggat dihitung setiap hari sampai selesai). Hijau 1–3, kuning 4–6, merah 7 atau lebih.</p><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b></td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} tugas">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>
-<details class="panel"><summary>Cara menghitung skor kinerja tugas</summary><ul class="howto"><li>Skor 1–20 per orang dari tugas yang ia pegang sebagai PIC dalam <b>90 hari terakhir</b>. Milestone dan prioritas tinggi berbobot 2.</li><li><b>Ketepatan waktu (50%)</b>: hasil diserahkan pada atau sebelum tenggat awal bernilai penuh, telat sampai ${TOL} hari bernilai setengah, lebih dari itu nol. Tugas yang lewat tenggat dan belum diserahkan ikut dihitung.</li><li><b>Mutu hasil (30%)</b>: hasil yang diterima reviewer tanpa revisi bernilai penuh, satu kali revisi setengah, dua kali atau lebih nol.</li><li><b>Disiplin (20%)</b>: porsi tugas aktif yang tidak lewat toleransi, tidak telat mulai, dan sudah diterima paling lambat 1 hari kerja setelah ditugaskan.</li><li>Skor baru muncul bila ada minimal 3 tugas yang dinilai. Perpanjangan tenggat tidak menaikkan skor karena yang dipakai tenggat awal. Memecah pekerjaan menjadi tugas kecil juga tidak menaikkan skor, karena yang dinilai porsi, bukan jumlah.</li><li><b>Inisiatif</b> tidak masuk ke skor, supaya orang tidak terdorong memecah pekerjaan menjadi banyak tugas kecil. Yang ditampilkan: jumlah tugas buatan sendiri dan berapa yang selesai serta diterima reviewer dalam 90 hari.</li><li><b>Siapa yang melihat:</b> Manager, Admin & Sekretaris, dan VP melihat skor dan laporan mingguan semua orang; anggota tim hanya miliknya sendiri.</li><li>Skor ini indikator disiplin eksekusi tugas di dashboard, <b>bukan pengganti penilaian kinerja formal</b>. Ia tidak menangkap kualitas pekerjaan yang tidak tercatat sebagai tugas.</li></ul></details>`;
+<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><p class="note" style="margin-bottom:8px">Jumlah tugas open yang berjalan bersamaan per hari (tugas lewat deadline dihitung setiap hari sampai ditutup). Hijau 1–3, kuning 4–6, merah 7 atau lebih.</p><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b></td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} tugas">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   v.onclick = (e) => {
     if (e.target.closest('[data-lap]')) {
       openLap();
