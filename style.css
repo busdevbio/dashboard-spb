@@ -2217,11 +2217,6 @@ fieldset.hasil legend {
   overflow: hidden;
   pointer-events: none;
 }
-.tsum i {
-  display: block;
-  height: 100%;
-  background: var(--hc);
-}
 .tlleg {
   display: flex;
   flex-wrap: wrap;

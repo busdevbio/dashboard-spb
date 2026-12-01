@@ -179,7 +179,11 @@ async function rpc(uid, q, p) {
   await p.goto(BASE + '/dashboard.html#timeline'); await p.waitForSelector('#tlw');
   ok('Timeline: satu baris pilihan waktu (tanpa tombol skala terpisah)', (await p.$$('[data-z]')).length === 0 && (await p.$$('#tlrng [data-rq]')).length === 3);
   const isiLebar = () => p.evaluate(() => { const w = document.getElementById('tlw'), g = w.querySelector('.tlg'); return g.scrollWidth <= w.clientWidth + 2 && g.scrollWidth >= w.clientWidth - 40; });
-  ok('Timeline: Bulan ini pas selebar layar, penanda tiap Senin', (await isiLebar()) && (await p.$$('.tlh .tk')).length >= 4 && (await p.$$('.tlh .tk')).length <= 5);
+  const hariBulan = new Date(Date.UTC(+td.slice(0, 4), +td.slice(5, 7), 0)).getUTCDate();
+  ok('Timeline: Bulan ini pas selebar layar, penanda harian', (await isiLebar()) && (await p.$$('.tlh .tk')).length === hariBulan);
+  ok('Timeline: batang program tanpa isian % selesai', (await p.$$('.tsum')).length > 0 && (await p.$$('.tsum i')).length === 0);
+  ok('Timeline: baris program tanpa label status (On track/At risk/Delay)', (await p.$$('#tlw .trw.s .hp, #tlw .trw.s [class*="pill"]')).length === 0 && !/On track|At risk|Delay|Belum ada tugas/.test(await p.textContent('#tlw')));
+  await p.screenshot({ path: SHOT + '/5_timeline_bulan.png' });
   await p.click('#tlrng [data-rq="minggu"]'); await p.waitForTimeout(250);
   ok('Timeline: Minggu ini pas selebar layar, penanda harian (7 hari)', (await isiLebar()) && (await p.$$('.tlh .tk')).length === 7);
   await p.screenshot({ path: SHOT + '/5_timeline_minggu.png' });
@@ -190,7 +194,8 @@ async function rpc(uid, q, p) {
   await p.check('#tldone'); await p.waitForTimeout(200);
   ok('Timeline: centang "Tampilkan yang sudah ditutup"', !!(await p.$(`[data-tb="${a5}"]`)));
   await p.click('#tlrng [data-rq="3bulan"]'); await p.waitForTimeout(200);
-  ok('Timeline: pilihan cepat 3 bulan, pas selebar layar', (await p.$eval('#tlrng [data-rq="3bulan"]', e => e.getAttribute('aria-pressed'))) === 'true' && (await isiLebar()));
+  ok('Timeline: pilihan cepat 3 bulan, pas selebar layar, penanda tiap Senin', (await p.$eval('#tlrng [data-rq="3bulan"]', e => e.getAttribute('aria-pressed'))) === 'true' && (await isiLebar()) && (await p.$$('.tlh .tk')).length >= 12 && (await p.$$('.tlh .tk')).length <= 15);
+  await p.screenshot({ path: SHOT + '/5_timeline_3bulan.png' });
   await p.fill('#tlrng [data-rg=dari]', add(-400)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(250);
   ok('Timeline: rentang > 6 bulan bisa digulir ke samping', await p.evaluate(() => { const w = document.getElementById('tlw'); return w.querySelector('.tlg').scrollWidth > w.clientWidth * 1.5; }));
   await p.click('#tlrng [data-rq="3bulan"]'); await p.waitForTimeout(250);

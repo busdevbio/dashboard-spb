@@ -39,8 +39,9 @@ function vTimeline(v) {
   const n = dd(lo, hi) + 1,
     avail = lebarTimeline(v),
     ppd = Math.max(avail / n, avail / TL_MAXHARI),
-    // penanda di header: harian bila cukup lebar, tiap Senin bila sedang, selebihnya hanya nama bulan
-    tick = n <= 16 ? 'hari' : ppd >= 4 ? 'senin' : '',
+    // penanda di header: harian untuk rentang ≤ 1 bulan (bila tiap hari cukup lebar untuk angkanya),
+    // tiap Senin untuk rentang lebih panjang, selebihnya hanya nama bulan
+    tick = n <= 31 && ppd >= 16 ? 'hari' : ppd >= 4 ? 'senin' : '',
     W = Math.round(n * ppd),
     // batang yang melewati batas rentang dipotong di tepi
     jepit = (d) => (d < lo ? lo : d > hi ? hi : d),
@@ -76,14 +77,6 @@ function vTimeline(v) {
         const a = T.filter((t) => t.subgrup === s.id),
           dated = a.filter((t) => t.mulai || t.tenggat);
         unsched += a.length - dated.length;
-        const h = health(s.id),
-          hc = {
-            ok: 'var(--done)',
-            risk: 'var(--warn)',
-            off: 'var(--block)',
-            done: 'var(--done)',
-            none: 'var(--todo)',
-          }[h[0]];
         let sum = '';
         if (dated.length) {
           const s0 = jepit(dated.map((t) => t.mulai || t.tenggat).sort()[0]),
@@ -94,12 +87,12 @@ function vTimeline(v) {
             e1s = jepit(e0);
           const all = semuaT().filter((t) => t.subgrup === s.id),
             pc = all.length ? Math.round((all.filter((t) => kolomOf(t) === 'selesai').length / all.length) * 100) : 0;
-          sum = `<div class="tsum" style="left:${X(s0)}px;width:${Math.max(X(addDays(e1s, 1)) - X(s0), 6)}px;--hc:${hc}" title="${esc(s.nama)}: ${dmy(s0)} – ${dmy(e0)}, ${pc}% selesai"><i style="width:${pc}%"></i></div>`;
+          sum = `<div class="tsum" style="left:${X(s0)}px;width:${Math.max(X(addDays(e1s, 1)) - X(s0), 6)}px;" title="${esc(s.nama)}: ${dmy(s0)} – ${dmy(e0)}, ${pc}% selesai"></div>`;
         }
         if (s.target && s.target >= lo && s.target <= hi)
           sum += `<div class="tbr ms ro" style="left:${X(s.target)}px;opacity:.55" title="Target program ${dmy(s.target)}"></div>`;
         const open = !TL.col.has(s.id);
-        rows += `<div class="trw s"><div class="tll"><button type="button" class="tgl" data-tg="${esc(s.id)}" aria-expanded="${open}" aria-label="${open ? 'Ciutkan' : 'Bentangkan'} ${esc(s.nama)}">${open ? '▾' : '▸'}</button><span class="code">${esc(s.kode)}</span><span class="tt" title="${esc(s.nama)}">${esc(s.nama)}</span>${hpill(s.id)}</div><div class="tlr" style="width:${W}px">${sum}</div></div>`;
+        rows += `<div class="trw s"><div class="tll"><button type="button" class="tgl" data-tg="${esc(s.id)}" aria-expanded="${open}" aria-label="${open ? 'Ciutkan' : 'Bentangkan'} ${esc(s.nama)}">${open ? '▾' : '▸'}</button><span class="code">${esc(s.kode)}</span><span class="tt" title="${esc(s.nama)}">${esc(s.nama)}</span></div><div class="tlr" style="width:${W}px">${sum}</div></div>`;
         if (open)
           dated
             .sort((x, y) => (x.mulai || x.tenggat).localeCompare(y.mulai || y.tenggat))
@@ -119,7 +112,7 @@ function vTimeline(v) {
   const tx = X(td);
   v.innerHTML = `<div class="bar" id="tlrng">${rngBar(R, false)}<button class="btn g sm" type="button" id="tlToday">Ke hari ini</button></div><div class="bar"><select id="tlpic" aria-label="Saring PIC">${userOpts(TF.pic, 'Semua anggota')}</select><label class="ck"><input type="checkbox" id="tlmine" ${TF.mine ? 'checked' : ''}> Tugas saya</label><label class="ck"><input type="checkbox" id="tldone" ${TL.done ? 'checked' : ''}> Tampilkan yang sudah ditutup</label><span style="flex:1"></span><button class="btn g sm" type="button" id="tlAll">${TL.col.size ? 'Bentangkan semua' : 'Ciutkan semua'}</button><button class="btn y" type="button" id="tlAdd" ${anyCreate() ? '' : 'disabled'}>+ Tambah tugas</button></div>
 <div class="tlw" id="tlw"><div class="tlg" style="width:calc(var(--lw) + ${W}px)"><div class="tlh"><div class="tll">Grup · program · tugas</div><div class="tlr" style="width:${W}px;height:46px">${hd}</div></div>${we}${rows}<div class="tdy" style="left:calc(var(--lw) + ${tx}px)"><span>Hari ini</span></div></div></div>
-<div class="tlleg"><span><i class="dot k-belum_dimulai"></i>Belum dimulai</span><span><i class="dot k-on_progress"></i>On progress</span><span><i class="dot k-menunggu_review"></i>Menunggu review</span><span><i class="dot k-selesai"></i>Selesai</span><span><i class="msd"></i>Milestone</span><span>🚩 garis merah putus-putus: ada kendala</span><span>Bingkai merah: lewat deadline</span><span>Garis tipis: deadline awal</span><span>Batang abu-abu di baris program: rentang jadwal dan % selesai</span></div>
+<div class="tlleg"><span><i class="dot k-belum_dimulai"></i>Belum dimulai</span><span><i class="dot k-on_progress"></i>On progress</span><span><i class="dot k-menunggu_review"></i>Menunggu review</span><span><i class="dot k-selesai"></i>Selesai</span><span><i class="msd"></i>Milestone</span><span>🚩 garis merah putus-putus: ada kendala</span><span>Bingkai merah: lewat deadline</span><span>Garis tipis: deadline awal</span><span>Batang abu-abu di baris program: rentang jadwal tugasnya</span></div>
 ${unsched ? `<p class="note" style="margin-top:6px">${unsched} tugas belum punya tanggal dan tidak tampil di timeline.</p>` : ''}<p class="note" style="margin-top:6px">${me.role === 'viewer' ? 'Role Viewer hanya bisa melihat.' : 'Geser batang untuk memindahkan jadwal, tarik ujung kiri atau kanan untuk mengubah tanggal mulai atau deadline (tercatat di riwayat). Klik batang untuk membuka rincian.'}</p>`;
   const w = $('tlw');
   if (keepX != null && !TL.first) {
