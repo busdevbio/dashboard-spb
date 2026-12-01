@@ -154,8 +154,8 @@
     'Menggeser deadline bila perlu; setiap pergeseran tercatat dan deadline awal tetap disimpan.':
       'Moves deadlines when needed; every change is recorded and the original deadline is kept.',
     'Menandai 🚩 kendala beserta bantuan yang dibutuhkan.': 'Flags 🚩 blockers with the help needed.',
-    'Menutup tugas: Selesai, atau Tidak bisa diselesaikan dengan alasan. Lampirkan link hasil bila ada.':
-      "Closes tasks: Done, or Couldn't be done with a reason. Attaches a result link if there is one.",
+    'Menutup tugas: Selesai atau Tidak bisa diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.':
+      "Closes tasks: Done or Couldn't be done, always with a note (what was achieved or the reason). Attaches a result link if there is one.",
     'Mengajukan pengalihan PIC ke Manager bila perlu.': 'Asks the Manager to reassign the PIC when needed.',
     'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala 🚩.':
       "Does not assign tasks to colleagues. Need a colleague's help? Write it in the 🚩 blocker.",
@@ -241,6 +241,7 @@
     'Hasil': 'Result',
     '(opsional)': '(optional)',
     '(wajib: alasan tidak bisa diselesaikan)': '(required: why it could not be completed)',
+    '(wajib: hasil yang dicapai)': '(required: what was achieved)',
     'Hasil, kesimpulan, atau tindak lanjut': 'Result, conclusion, or follow-up',
     'Alasan tugas tidak bisa diselesaikan': 'Why the task could not be completed',
     'Tugas milik Manager langsung dianggap oke.': "The Manager's own tasks are approved right away.",
@@ -248,6 +249,7 @@
       'Once closed, the task moves to Awaiting review and is assessed by the Manager.',
     'Catatan (alasan) wajib diisi bila tugas tidak bisa diselesaikan.':
       'A note (reason) is required when the task could not be completed.',
+    'Catatan (hasil) wajib diisi saat menutup tugas.': 'A note (result) is required when closing a task.',
     'Tugas ditutup dan langsung oke.': 'Task closed and approved.',
     'Tugas ditutup. Menunggu review Manager.': 'Task closed. Awaiting Manager review.',
     'Review tugas': 'Task review',

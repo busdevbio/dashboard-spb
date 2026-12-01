@@ -121,7 +121,8 @@ async function rpc(uid, q, p) {
   await p.click(`[data-id="${a1}"] [data-tutup]`); await p.waitForSelector('#xF');
   await p.check('input[name=xH][value=tidak_bisa]'); await p.click('#xF button[type=submit]'); await p.waitForTimeout(200);
   ok('Tutup "Tidak bisa" tanpa catatan → ditolak (web)', /wajib/.test(await p.textContent('#xF .fmsg')) && (await row(a1)).keadaan === 'open');
-  await p.check('input[name=xH][value=selesai]');
+  await p.check('input[name=xH][value=selesai]'); await p.click('#xF button[type=submit]'); await p.waitForTimeout(200);
+  ok('Tutup "Selesai" tanpa catatan → ditolak (web)', /wajib/.test(await p.textContent('#xF .fmsg')) && (await row(a1)).keadaan === 'open');
   await p.fill('#xC', 'Rekap November selesai: 14 dari 17 pemasok memenuhi komitmen volume'); await p.fill('#xL', 'https://contoh.sharepoint.com/rekap-nov');
   await p.screenshot({ path: SHOT + '/3_popup_tutup.png' });
   await p.click('#xF button[type=submit]'); await p.waitForSelector('#xF', { state: 'detached' });

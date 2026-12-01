@@ -47,7 +47,7 @@ Penyederhanaan tugas (01/12/2026, `docs/spec-penyederhanaan-tugas.md`): status t
 | **keadaan** | `open` / `closed`. |
 | kendala, terkendala_sejak | Kendala 🚩: ada kendala bila keduanya terisi (tugas open). |
 | **hasil_tutup** | `selesai` / `tidak_bisa`, diisi saat ditutup. |
-| **catatan_tutup**, **tautan_tutup** | Catatan (wajib bila `tidak_bisa`) dan link hasil (https) saat ditutup. |
+| **catatan_tutup**, **tautan_tutup** | Catatan (wajib untuk semua hasil: hasil yang dicapai atau alasan tidak bisa) dan link hasil (https) saat ditutup. |
 | **ditutup_pada**, **ditutup_oleh** | Otomatis. |
 | **review** | `menunggu` (otomatis saat ditutup) / `ok`. Tugas milik Manager langsung `ok`. |
 | **review_catatan**, direview_oleh, direview_pada | Catatan review Manager (wajib bila ↩ Belum oke) dan penilainya. |
@@ -67,7 +67,7 @@ Semua `security invoker`: hak akses (RLS) dan aturan (trigger `jaga_tugas`) berl
 | `geser_tenggat` | p_id, p_tenggat | Bebas digeser selama open; deadline awal tetap; tercatat. |
 | `set_kendala` | p_id, p_kendala | Wajib diisi; `terkendala_sejak` otomatis saat pertama diisi. |
 | `hapus_kendala` | p_id | Kendala teratasi. |
-| `tutup_tugas` | p_id, p_hasil (`selesai`/`tidak_bisa`), p_catatan, p_tautan | Catatan wajib bila `tidak_bisa`; link https; review otomatis `menunggu` (oke bila PIC Manager). |
+| `tutup_tugas` | p_id, p_hasil (`selesai`/`tidak_bisa`), p_catatan, p_tautan | Catatan wajib (selesai & tidak_bisa); link https; review otomatis `menunggu` (oke bila PIC Manager). |
 | `review_tugas` | p_id, p_keputusan (`ok`/`belum_oke`), p_catatan | Hanya Manager; catatan wajib bila `belum_oke` (tugas kembali open, hasil dikosongkan). |
 | `hapus_tugas` | p_id, p_alasan | Hanya Super Admin (termasuk Manager); hanya tugas closed; alasan wajib; dicatat di `log_aktivitas`; riwayat & permintaan tugas ikut terhapus. Mengembalikan `true`. `security definer` (satu-satunya jalan menghapus tugas). |
 
