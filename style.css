@@ -1058,6 +1058,10 @@ details[open] summary::before {
   position: relative;
   flex: none;
 }
+/* timeline dipaskan selebar rentang: label/batang di luar rentang dipotong di tepi */
+.trw .tlr {
+  overflow: hidden;
+}
 .mo {
   position: absolute;
   top: 0;
