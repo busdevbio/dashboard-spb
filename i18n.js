@@ -257,19 +257,17 @@
     'belum diisi': 'not filled in',
     'Permintaan ruangan & konsumsi': 'Room & catering request',
     'Bentuk': 'Format',
+    'Perubahan jadwal (jam, tanggal, judul) disampaikan ke admin lewat WA; admin yang mengubahnya lewat tombol':
+      'Schedule changes (time, date, title) go to the admin via WhatsApp; the admin edits the event with the',
+    'di rincian agenda.': 'button in the event details.',
+    'Jadwal diperbarui. Cek lagi ruangannya untuk jadwal baru.':
+      'Event updated. Check the room again for the new schedule.',
+    'Ruangan sudah ditetapkan. Bila tanggal, jam, atau lokasi diubah, pilihan ruangan dibuka lagi setelah disimpan supaya bisa dicek bentrok.':
+      'A room is already assigned. If the date, time or location changes, room selection opens again after saving so you can check for clashes.',
     'Ubah jadwal': 'Edit event',
     'Simpan perubahan': 'Save changes',
     'Tidak ada perubahan.': 'No changes.',
     'Jadwal diperbarui.': 'Event updated.',
-    'Jadwal diperbarui. Permintaan ruangan/konsumsi dikirim ulang ke admin untuk dikonfirmasi.':
-      'Event updated. The room/catering request was sent to the admin again for confirmation.',
-    'Jadwal diperbarui. Permintaan ruangan/konsumsi dikirim ke admin.':
-      'Event updated. The room/catering request was sent to the admin.',
-    'Permintaan ruangan & konsumsi diubah': 'Room & catering request changed',
-    'Ruangan & konsumsi untuk jadwal ini sudah disiapkan admin. Mengubah tanggal, jam, lokasi, ruangan, atau konsumsi akan mengirim ulang permintaan ke admin untuk dikonfirmasi lagi. Mengubah judul, mitra, tautan, atau tim yang hadir tidak.':
-      'The admin has already prepared the room & catering for this event. Changing the date, time, location, room or catering sends the request back to the admin for confirmation. Changing the title, partner, link or attending team does not.',
-    'Ruangan & konsumsi untuk jadwal ini sudah diproses admin. Mengubah tanggal, jam, lokasi, ruangan, atau konsumsi akan mengirim ulang permintaan ke admin untuk dikonfirmasi lagi. Mengubah judul, mitra, tautan, atau tim yang hadir tidak.':
-      'The admin is already processing the room & catering for this event. Changing the date, time, location, room or catering sends the request back to the admin for confirmation. Changing the title, partner, link or attending team does not.',
     'Yang hadir dari tim': 'Attending from the team',
     'Pilih minimal satu orang tim yang hadir.': 'Choose at least one team member who will attend.',
     'Jadwal tersimpan. Tim yang hadir akan mendapat pengingat H-1 dan hari H.':
