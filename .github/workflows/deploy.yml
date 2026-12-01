@@ -28,7 +28,7 @@ jobs:
       - name: Cek file wajib dan konfigurasi
         run: |
           for f in index.html dashboard.html core.js db.js config.js i18n.js style.css vendor/supabase.js \
-            js/app.js js/tugas.js js/timeline.js js/kotak.js js/riwayat.js js/laporan.js js/agenda.js js/admin.js; do
+            js/app.js js/tugas.js js/timeline.js js/kotak.js js/riwayat.js js/laporan.js js/agenda.js js/portofolio.js js/admin.js; do
             test -s "$f" || { echo "File $f tidak ada atau kosong"; exit 1; }
           done
           if grep -q "GANTI" config.js; then

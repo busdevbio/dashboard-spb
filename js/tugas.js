@@ -89,6 +89,7 @@ function tSaring(t) {
     (!TF.mine || t.pic === me.id) &&
     (!TF.prog || t.subgrup === TF.prog || topId(t.subgrup) === TF.prog) &&
     (!TF.pri || t.prioritas === 'tinggi') &&
+    (!TF.tgt || (TF.tgt === 'none' ? !t.target : t.target === TF.tgt)) &&
     (!q || [tcode(t), t.judul, t.catatan].join(' ').toLowerCase().includes(q))
   );
 }
@@ -144,6 +145,11 @@ function vTugas(v) {
     $('tadd').onclick = () => openTask(null);
     $('tcopy').onclick = () => rakor();
     rngWire($('trng'), RNG.tugas, false, drawTasks);
+    $('tinfo').onclick = (e) => {
+      if (!e.target.closest('#ttgt')) return;
+      TF.tgt = '';
+      drawTasks();
+    };
     const b = $('tbody');
     b.onclick = (e) => {
       if (e.target.closest('a[href]')) return;
@@ -227,6 +233,9 @@ function drawTasks() {
     R = RNG.tugas,
     sc = scope ? gById(scope) : null;
   $('tinfo').innerHTML =
+    (TF.tgt
+      ? `<button type="button" class="chip" id="ttgt" aria-pressed="true" title="Hapus saringan">${TF.tgt === 'none' ? 'Tanpa target' : 'Target ' + esc(kodeTarget(tgById(TF.tgt)))} ✕</button> `
+      : '') +
     `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}. ${me.role === 'viewer' ? 'Role Viewer hanya bisa melihat.' : 'Klik kartu untuk membuka form Ubah tugas.'}</span>`;
   if (TF.layout === 'daftar') {
     const rows = [...L]
@@ -315,6 +324,22 @@ async function aksiTugas(b, fn, args, log, judul, ok) {
   }
 }
 
+// pilihan "Untuk target": target berjalan/rencana di program terpilih, lalu (bila program boleh diganti)
+// target di program lain; memilih target dari program lain ikut mengganti program
+function tgOpts(prog, sel, hanyaProg) {
+  const L = (S.targets || []).filter((g) => targetBuka(g) || g.id === sel).sort(urutTarget),
+    sama = L.filter((g) => g.prog === prog),
+    lain = hanyaProg ? [] : L.filter((g) => g.prog !== prog && can.create(g.prog)),
+    o = (g) =>
+      `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(kodeTarget(g))}${g.milestone ? ' ◆' : ''} · ${esc(g.sasaran.length > 70 ? g.sasaran.slice(0, 69) + '…' : g.sasaran)}</option>`;
+  return (
+    '<option value="">Tanpa target</option>' +
+    (sama.length ? `<optgroup label="Target program ini">${sama.map(o).join('')}</optgroup>` : '') +
+    (lain.length
+      ? `<optgroup label="Target program lain (program ikut diganti)">${lain.map(o).join('')}</optgroup>`
+      : '')
+  );
+}
 // ---- form Tambah / Ubah tugas (satu layar) ----
 function openTask(id, pre) {
   const t = id ? tAny(id) : null;
@@ -324,6 +349,8 @@ function openTask(id, pre) {
     return;
   }
   pre = pre || {};
+  const preT = !id && pre.target ? tgById(pre.target) : null;
+  if (preT) pre.subgrup = preT.prog;
   const mgr = mgrRecv(),
     open = !t || isOpen(t),
     ro = !!t && (!open || !can.edit(t)),
@@ -346,7 +373,7 @@ function openTask(id, pre) {
         mulai: t.mulai,
         tenggat: t.tenggat,
         pri: t.prioritas === 'tinggi',
-        ms: !!t.milestone,
+        target: t.target || '',
         catatan: t.catatan,
         tautan: t.tautan,
       }
@@ -354,10 +381,11 @@ function openTask(id, pre) {
         judul: pre.judul || '',
         subgrup: firstSub,
         pic: selfOnly ? me.id : pre.pic != null && pre.pic !== '' ? pre.pic : me.id,
-        mulai: today(),
-        tenggat: addDays(today(), 7),
+        // tugas untuk target: mulai paling cepat Senin minggu target, deadline Jumat minggu target
+        mulai: preT && preT.minggu > today() ? preT.minggu : today(),
+        tenggat: preT && jumatOf(preT.minggu) >= today() ? jumatOf(preT.minggu) : addDays(today(), 7),
         pri: pre.prioritas === 'tinggi' || pre.prioritas === true,
-        ms: false,
+        target: preT ? preT.id : '',
         catatan: pre.catatan || '',
         tautan: '',
       };
@@ -371,10 +399,11 @@ function openTask(id, pre) {
     `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah tugas')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
 <label for="fS">Program<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
+<label for="fTg">Untuk target <span class="note">(opsional)</span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target, lockC)}</select></label>
 <label for="fPic">PIC<select id="fPic" ${ro || lockP || selfOnly ? 'disabled' : ''}>${userOpts(d.pic, t ? 'Belum ditentukan' : '')}</select></label>${lockP && open ? `<p class="note">PIC terkunci. ${pendingPic ? '<b class="warnc">Pengalihan PIC sedang menunggu persetujuan Manager.</b>' : '<button type="button" class="lk" id="fAlih">Ajukan pengalihan PIC ke Manager</button>'}</p>` : ''}${selfOnly ? '<p class="note">Tugas yang Anda buat menjadi tugas Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.</p>' : ''}
-<div class="g2"><label for="fM0">Mulai<input type="date" id="fM0" value="${esc(d.mulai)}" ${dis}></label><label for="fT">Deadline<input type="date" id="fT" value="${esc(d.tenggat)}" ${dis}></label></div>
+<div class="g2"><label for="fM0">Mulai<input type="date" id="fM0" value="${esc(d.mulai)}" ${dis}></label><label for="fT">Deadline<input type="date" id="fT" value="${esc(d.tenggat)}" ${dis}></label></div><p class="note warnc" id="fTw" aria-live="polite"></p>
 ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (bergeser ${sh > 0 ? '+' : ''}${sh} hari)` : ''}</p>` : ''}${t && open && mgr && !ro ? '<label class="ck"><input type="checkbox" id="fRb"> Jadikan deadline ini sebagai deadline awal baru (rebaseline)</label>' : ''}
-<div class="row ckrow"><label class="ck"><input type="checkbox" id="fP" ${d.pri ? 'checked' : ''} ${dis}> Prioritas</label>${mgr ? `<label class="ck"><input type="checkbox" id="fMs" ${d.ms ? 'checked' : ''} ${dis}> Milestone</label>` : d.ms ? '<span class="note">◆ Milestone (diatur Manager)</span>' : ''}</div>
+<div class="row ckrow"><label class="ck"><input type="checkbox" id="fP" ${d.pri ? 'checked' : ''} ${dis}> Prioritas</label></div>
 <label for="fC">Catatan (opsional)<textarea id="fC" maxlength="4000" ${dis}>${esc(d.catatan)}</textarea></label>
 <label for="fL">Link file (opsional)<input id="fL" type="url" maxlength="400" placeholder="https://..." value="${esc(d.tautan)}" ${dis}></label>${t && linkOk(t.tautan) ? `<p class="note"><a href="${esc(t.tautan)}" target="_blank" rel="noopener">↗ Buka link file</a></p>` : ''}
 ${t && open && adaKendala(t) ? `<p class="kdl">🚩 ${esc(t.alasan)} · sejak ${dmy(tglWIB(t.terhambatSejak))} ${can.kendala(t) ? '<button type="button" class="lk" id="fKd">Ubah / teratasi</button>' : ''}</p>` : ''}${t && open && t.reviewCatatan ? `<p class="rvl">↩ Catatan Manager: ${esc(t.reviewCatatan)}</p>` : ''}
@@ -385,17 +414,46 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
       const q = (s) => b.querySelector(s),
         fJ = q('#fJ'),
         fS = q('#fS'),
-        sg = q('#fSg');
+        sg = q('#fSg'),
+        fTg = q('#fTg'),
+        tw = q('#fTw');
       let touched = !!t || !!pre.subgrup;
+      // peringatan lunak: deadline melewati Jumat minggu target (tetap bisa disimpan)
+      const cekTw = () => {
+        const g = tgById(fTg.value),
+          ten = q('#fT').value;
+        tw.textContent =
+          g && ten && ten > jumatOf(g.minggu)
+            ? `Deadline di luar minggu target ${kodeTarget(g)} (Jumat ${dmy(jumatOf(g.minggu))}). Tetap bisa disimpan.`
+            : '';
+      };
+      cekTw();
+      // ganti program → target dikosongkan
       fS.addEventListener('change', (e) => {
         if (e.isTrusted) touched = true;
         sg.textContent = '';
+        fTg.innerHTML = tgOpts(fS.value, '', lockC);
+        cekTw();
       });
+      // pilih target lebih dulu → program ikut terisi
+      fTg.addEventListener('change', () => {
+        const g = tgById(fTg.value);
+        if (g && g.prog !== fS.value) {
+          fS.value = g.prog;
+          sg.textContent = '';
+          fTg.innerHTML = tgOpts(g.prog, g.id, lockC);
+        }
+        if (g) touched = true;
+        cekTw();
+      });
+      q('#fT').addEventListener('change', cekTw);
+      q('#fT').addEventListener('input', cekTw);
       fJ.addEventListener('input', () => {
         if (touched) return;
         const g = guessProg(fJ.value, (x) => can.create(x.id));
         if (g && g !== fS.value) {
           fS.value = g;
+          fTg.innerHTML = tgOpts(g, '', lockC);
           sg.textContent = 'Program ditebak dari judul. Ganti bila kurang tepat.';
         }
       });
@@ -420,7 +478,7 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
           ten = q('#fT').value,
           link = v('#fL'),
           pri = q('#fP').checked,
-          ms = q('#fMs') ? q('#fMs').checked : d.ms;
+          tgt = fTg.value;
         if (!judul) return ((m.textContent = 'Judul wajib diisi.'), fJ.focus());
         if (!prog) return (m.textContent = 'Pilih program.');
         if (!mul || !ten) return (m.textContent = 'Isi tanggal mulai dan deadline.');
@@ -438,10 +496,10 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
               p_mulai: mul,
               p_tenggat: ten,
               p_prioritas: pri,
-              p_milestone: ms,
               p_catatan: v('#fC'),
               p_tautan: link,
               p_dari_arahan_id: pre.dariCatatan || null,
+              p_target_id: tgt || null,
             },
             'menambah tugas',
             judul,
@@ -457,7 +515,7 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
         if (ten !== t.tenggat) ch.tenggat = ten;
         if (q('#fRb') && q('#fRb').checked) ch.tenggat_awal = ten;
         if (pri !== (t.prioritas === 'tinggi')) ch.prioritas = pri;
-        if (ms !== !!t.milestone) ch.milestone = ms;
+        if (tgt !== (t.target || '')) ch.target_id = tgt || null;
         if (v('#fC') !== (t.catatan || '').trim()) ch.catatan = v('#fC');
         if (link !== (t.tautan || '')) ch.tautan = link;
         if (!Object.keys(ch).length) {

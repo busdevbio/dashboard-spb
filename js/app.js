@@ -89,7 +89,7 @@ const VIEWS = {
   tim: ['Beban kerja', (u) => u.role === 'superadmin' || u.role === 'pimpinan'],
   agenda: ['Agenda', (u) => u.role !== 'viewer'],
   strategis: ['Ringkasan eksekutif', () => true],
-  program: ['Program', () => true],
+  program: ['Target mingguan', () => true],
   grup: ['Portofolio & program', staff],
   pengguna: ['Pengguna', (u) => u.role === 'superadmin'],
   aktivitas: ['Aktivitas', (u) => u.role === 'superadmin' || u.role === 'admin'],
@@ -115,7 +115,7 @@ const SUBT = {
   strategis:
     'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.',
   program:
-    'Kartu setiap program: status (Delay, At risk, On track), tugas open, kendala, lewat deadline, dan milestone berikutnya.',
+    'Target mingguan per program: hasil yang ingin dicapai minggu ini, progres tugas, dan evaluasi Manager mulai Jumat. Peta target menampilkan target per minggu.',
   tugas:
     'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.',
   timeline: 'Jadwal tugas dan milestone per program. Geser batang untuk mengubah mulai atau deadline.',
@@ -134,6 +134,7 @@ const progs = () => {
   const g = gById(scope);
   return g.parent ? [g] : subs(g.id);
 };
+// hsum & reason (RAG) tinggal dipakai Ringkasan eksekutif; dihapus di target langkah 3
 const hsum = (ss) => {
   const H = ss.map((x) => health(x.id)[0]),
     n = (k) => H.filter((h) => h === k).length,
@@ -259,15 +260,17 @@ function renderChrome() {
         .join(' · ') || 'Semua beres';
   $('need').className = 'need' + (n && !vw ? ' on' : '');
   {
-    const P = progs(),
-      H = P.map((x) => health(x.id)[0]),
-      cn = (k) => H.filter((h) => h === k).length,
-      T = S.tasks.filter(inScope),
-      td0 = today(),
-      msd = T.filter((t) => t.milestone && base(t) && base(t) <= td0),
-      mso = msd.filter((t) => selesaiOk(t) && tglTutup(t) <= base(t)).length;
+    // angka fakta (tanpa RAG): tugas open · 🚩 kendala · lewat deadline + milestone ◆ (target) jatuh tempo tercapai
+    const T = S.tasks.filter((t) => inScope(t) && isOpen(t)),
+      mi = mingguIni(),
+      msd = (S.targets || []).filter(
+        (x) => x.milestone && x.minggu < mi && (!scope || x.prog === scope || topId(x.prog) === scope),
+      ),
+      mso = msd.filter((x) => x.hasil === 'tercapai').length,
+      kd = T.filter(adaKendala).length,
+      lt = T.filter(isLate).length;
     $('idx').innerHTML =
-      `<span>Status program</span><div class="hcnt"><b class="lo">${cn('off')}</b><small>Delay</small><b class="mid">${cn('risk')}</b><small>At risk</small><b class="hi">${cn('ok') + cn('done')}</b><small>On track</small></div><small class="note">Milestone tercapai ${mso} dari ${msd.length} · ${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
+      `<span>Tugas</span><div class="icnt"><b>${T.length}</b><small>open</small><b class="${kd ? 'lo' : ''}">${kd}</b><small>🚩 kendala</small><b class="${lt ? 'lo' : ''}">${lt}</b><small>lewat deadline</small></div><small class="note">Milestone ◆ tercapai ${mso} dari ${msd.length} · ${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
     $('idx').onclick = () => go(staff(me) ? 'program' : 'strategis');
     $('idx').setAttribute('role', 'button');
     $('idx').tabIndex = 0;

@@ -36,7 +36,7 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   console.log('Struktur & is_manager()');
   const st=await db("select (select count(*) from portofolio where not arsip)::int np,(select count(*) from program where not arsip)::int npr,(select string_agg(kode,',' order by urut) from portofolio where not wajib_target) nw,(select count(distinct warna) from portofolio)::int nwarna");
   ok('7 portofolio / 35 program aktif; hanya 7 Pendukung tanpa wajib target; warna berbeda',st[0].np===7&&st[0].npr===35&&st[0].nw==='7'&&st[0].nwarna===7,st[0]);
-  ok('roadmap terisi untuk portofolio 1–6',(await db("select count(*)::int n from portofolio where roadmap<>'' and wajib_target"))[0].n===6);
+  ok('roadmap kosong di semua portofolio (bukan acuan, migrasi 20261201000006)',(await db("select count(*)::int n from portofolio where roadmap<>''"))[0].n===0);
   const im=async u=>(await one(u,"select is_manager() m, adalah_manager() a")).m;
   ok('is_manager(): true hanya untuk superadmin + penerima eskalasi',(await im(U.mgr))===true&&(await im(U.sek))===false&&(await im(U.vp))===false&&(await im(U.adm))===false&&(await im(U.isna))===false);
   ok('adalah_manager() lama = is_manager()',(await one(U.sek,"select adalah_manager() a")).a===false&&(await one(U.mgr,"select adalah_manager() a")).a===true);

@@ -65,7 +65,8 @@ let S = null,
   fails = 0,
   lockUntil = 0,
   nF = 'belum';
-let TF = { q: '', pic: '', prog: '', mine: false, pri: false, layout: 'papan' };
+// tgt: '' semua · 'none' tanpa target (dari Portofolio › Tugas di luar target)
+let TF = { q: '', pic: '', prog: '', tgt: '', mine: false, pri: false, layout: 'papan' };
 let TL = { done: false, col: new Set(), first: true },
   TLC = null,
   drag = null;
@@ -253,8 +254,88 @@ const can = {
   decide: () => mgrRecv(),
   delNote: (n) => me.role === 'superadmin' || (me.role === 'admin' && mine(n.grup)) || n.oleh === me.id,
   log: () => me.role === 'superadmin' || me.role === 'admin',
+  // target mingguan: buat, ubah, hapus, evaluasi hanya Manager (is_manager() di server)
+  target: () => mgrRecv(),
 };
 const anyCreate = () => S.groups.some((g) => g.parent && !g.arsip && can.create(g.id));
+// ---- eskalasi & aktivitas program (spec tanpa RAG §1–§2) ----
+// hari kerja sejak cap waktu ISO sampai hari ini (WIB)
+const hkSejak = (ts) => (ts ? wdays(tglWIB(ts), today()) : 0);
+// eskalasi ke Manager: lewat deadline > 3 hari atau kendala > 5 hari kerja (sama dengan v_tugas.eskalasi)
+const isEskalasi = (t) => isOpen(t) && (lateDays(t) > 3 || (adaKendala(t) && hkSejak(t.terhambatSejak) > 5));
+// program diam: ada tugas open tanpa aktivitas (dibuat/diubah/ditutup) lebih dari HARI_DIAM hari (nilai uji coba)
+const HARI_DIAM = 14;
+function aktivitasTerakhir(sid) {
+  let a = '';
+  S.tasks.forEach((t) => {
+    if (t.subgrup !== sid) return;
+    [tglWIB(t.dibuatPada), tglWIB(t.diubahPada), tglTutup(t)].forEach((d) => {
+      if (d && d > a) a = d;
+    });
+  });
+  return a || null;
+}
+function isDiam(sid) {
+  if (!S.tasks.some((t) => t.subgrup === sid && isOpen(t))) return false;
+  const a = aktivitasTerakhir(sid);
+  return !!a && a < addDays(today(), -HARI_DIAM);
+}
+// ---- target mingguan (spec target §3): minggu Senin–Minggu WIB, kode 1.2/M49 ----
+const senin = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
+const mingguIni = () => senin(today());
+const jumatOf = (m) => addDays(m, 4);
+// minggu ISO dihitung dari Kamis minggu itu
+const isoMg = (m) => {
+  const k = addDays(senin(m), 3),
+    y = +k.slice(0, 4);
+  return { y, w: Math.floor(dd(y + '-01-01', k) / 7) + 1 };
+};
+// M49, atau M01 2027 bila tahun ISO berbeda dengan tahun ini (sama dengan kode_target di server)
+const mgLabel = (m) => {
+  const x = isoMg(m);
+  return 'M' + String(x.w).padStart(2, '0') + (x.y !== isoMg(today()).y ? ' ' + x.y : '');
+};
+// 30/11–04/12/2026 (Senin–Jumat)
+const mgRentang = (m) => dmy(m).slice(0, 5) + '–' + dmy(jumatOf(m));
+const tgById = (id) => (S.targets || []).find((g) => g.id === id);
+function kodeTarget(g) {
+  if (!g) return '';
+  const s = gById(g.prog),
+    l = mgLabel(g.minggu),
+    sp = l.indexOf(' ');
+  return (
+    (s ? s.kode : '?') +
+    '/' +
+    (sp < 0 ? l : l.slice(0, sp)) +
+    (g.no > 1 ? '-' + g.no : '') +
+    (sp < 0 ? '' : l.slice(sp))
+  );
+}
+const STG = [
+  ['rencana', 'Rencana'],
+  ['berjalan', 'Berjalan'],
+  ['menunggu_evaluasi', 'Menunggu evaluasi'],
+  ['tercapai', 'Tercapai'],
+  ['sebagian', 'Sebagian'],
+  ['tidak_tercapai', 'Tidak tercapai'],
+];
+const statusTarget = (g) => {
+  if (g.hasil) return g.hasil;
+  const mi = mingguIni();
+  return g.minggu > mi ? 'rencana' : g.minggu === mi ? 'berjalan' : 'menunggu_evaluasi';
+};
+const stgName = (k) => (STG.find((x) => x[0] === k) || STG[0])[1];
+// target yang masih bisa ditautkan ke tugas: berjalan atau rencana
+const targetBuka = (g) => !!g && !g.hasil && g.minggu >= mingguIni();
+// evaluasi mulai Jumat minggu target
+const bisaEval = (g) => !!g && !g.hasil && today() >= jumatOf(g.minggu);
+const tugasTarget = (id) => S.tasks.filter((t) => t.target === id);
+const urutTarget = (a, b) =>
+  (gById(a.prog)?.kode || '').localeCompare(gById(b.prog)?.kode || '', undefined, { numeric: true }) ||
+  a.minggu.localeCompare(b.minggu) ||
+  a.no - b.no;
+// RAG (health, hpill; hsum & reason di app.js) TINGGAL dipakai Ringkasan eksekutif; dihapus saat Ringkasan
+// diganti (target langkah 3).
 // status program (RAG, spec §9): Delay bila ada milestone open lewat deadline atau target program terlewati
 // (selama masih ada tugas open); At risk bila ada tugas open lewat deadline atau ada kendala; selebihnya On track
 function health(sid) {

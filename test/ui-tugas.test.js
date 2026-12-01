@@ -156,7 +156,7 @@ async function rpc(uid, q, p) {
   await p.click(`[data-id="${a5}"] [data-rv=ok]`); await p.waitForSelector('#rF'); await p.click('#rF [data-k=ok]'); await p.waitForSelector('#rF', { state: 'detached' });
   ok('✓ → kolom Selesai, review ok', (await kol(p, 'selesai')).includes('Update risk register') && (await row(a5)).review === 'ok');
   await p.click('#tadd'); await p.waitForSelector('#tF');
-  ok('Manager melihat centang Milestone di form', !!(await p.$('#fMs')));
+  ok('Manager: form tanpa centang Milestone (milestone = target ◆), ada dropdown Untuk target', !(await p.$('#fMs')) && !!(await p.$('#fTg')));
   await p.click('#tF [data-close]');
   // hapus tugas yang sudah ditutup (Manager)
   await p.click(`[data-id="${a6}"] h3`); await p.waitForSelector('#fHapus');
