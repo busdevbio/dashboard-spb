@@ -183,7 +183,8 @@ function browser(uid, label) {
   M.ev(`Object.assign(uById(${JSON.stringify(U.isna)}),{jabatan:'Officer Renstra Bio',grup:['g1']});save()`); await M.save();
   const pi = (await sql('select * from pengguna where id=$1', [U.isna]))[0];
   ok('profil Isna: jabatan + portofolio fokus (no_wa tidak disentuh)', pi.jabatan === 'Officer Renstra Bio' && pi.no_wa === null && (await sql('select * from pengguna_portofolio')).length === 1, M.ctx.errors);
-  ok('v_tugas siap dipakai (kode + nama PIC + status)', (await asUser(U.vp, c => c.query("select kode_tugas,pic,status_label from v_tugas where status='done'"))).rows[0]?.kode_tugas === '1.3-1');
+  { const v = (await asUser(U.vp, c => c.query("select kode,kode_tugas,pic,status,kolom,status_label from v_tugas where status_lama='done'"))).rows[0];
+    ok('v_tugas siap dipakai (kode + nama PIC + status closed + kolom selesai)', v?.kode === '1.3-1' && v.kode_tugas === '1.3-1' && v.status === 'closed' && v.kolom === 'selesai', v); }
 
   console.log('Konsistensi akhir');
   for (const x of [M, I, V, F, T]) { await x.refresh(); }

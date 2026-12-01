@@ -40,8 +40,11 @@ Butuh PostgreSQL 16 (database lokal meniru Supabase) dan Node 22; uji UI butuh C
 cd test && npm i pg@8
 ./reset.sh && node rls.test.js     # hak akses per role
 ./reset.sh && node sync.test.js    # sinkron 5 pengguna
+./reset.sh && node rpc.test.js     # fungsi RPC tugas + v_tugas + riwayat
 ./reset.sh && node ui.test.js      # alur UI di Chrome headless
+node migrasi.test.js               # migrasi data penyederhanaan (menjalankan reset.sh sendiri)
 ```
+`./reset.sh <awalan>` berhenti sebelum migrasi dengan awalan itu (untuk uji migrasi data).
 
 ## Keputusan
 - 30/11/2026: produksi di Supabase + GitHub Pages; HTML/JS; login username+password (alamat internal username@plnepi.co.id, bisa diganti via secret AUTH_EMAIL_DOMAIN); belum ada nomor WA di formulir; reset password oleh Super Admin.
@@ -57,12 +60,16 @@ cd test && npm i pg@8
 - 01/12/2026: DIHAPUS: tag, dependensi, checklist, skor kinerja & nilai mingguan, skor program 1–20, batas durasi 7 hari, toleransi & batas perpanjangan, permintaan perpanjangan, pengajuan pembatalan, penerimaan tugas. Kolom/tabel lama tidak di-drop sampai uji coba 2 minggu stabil.
 - 01/12/2026: deadline bebas digeser (tercatat, tenggat awal disimpan). Eskalasi ke Manager: lewat deadline > 3 hari atau kendala > 5 hari kerja. Milestone tetap, hanya Manager yang mengisi. Pengalihan PIC lewat Manager tetap.
 - 01/12/2026: semua aksi tugas lewat fungsi RPC Supabase (dipakai web dan bot WA); validasi & hak akses di server.
+- 01/12/2026 (langkah 2, migrasi 20261201000001): status baru di kolom `keadaan` (open/closed), hasil di `hasil_tutup` (selesai/tidak_bisa) — nama permanen, karena `status` dan `hasil` lama masih dipakai tampilan lama. Prioritas tetap kolom enum: ya = 'tinggi', tidak = 'sedang' (boolean di `v_tugas`). `kendala_sejak` = `terkendala_sejak`, pemberi = `dibuat_oleh`.
+- 01/12/2026: RPC `tambah_tugas`, `ubah_tugas` (jsonb hanya field yang berubah), `geser_tenggat`, `set_kendala`, `hapus_kendala`, `tutup_tugas`, `review_tugas` bersifat security invoker; aturan (milestone & review hanya Manager, buka kembali hanya Manager, catatan wajib) dijaga trigger `jaga_tugas` + constraint, sehingga berlaku juga untuk tulis tabel langsung. Riwayat semua perubahan di `tugas_riwayat` (ditulis trigger, sumber dari `set_config('app.sumber')`).
+- 01/12/2026: sampai tampilan langkah 3 terpasang, trigger menyinkronkan dua arah kolom `status` lama ↔ `keadaan`/`review`. Akibatnya di tampilan lama, tugas yang ditandai Selesai/Batal oleh bukan Manager masuk Menunggu review. Migrasi ini sebaiknya diterapkan ke produksi bersamaan dengan tampilan langkah 3.
+- 01/12/2026: hari kerja (eskalasi kendala > 5, review tertunda > 1) = Senin–Jumat, belum memperhitungkan libur nasional. Notifikasi/eskalasi tidak disimpan di tabel; dibaca dari `v_tugas` (`eskalasi`, `review_tertunda`). Alasan terlambat lama (kendala pada tugas yang tidak Terkendala) dipindah ke catatan.
 
 ## Rencana berikutnya
 Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. Satu sesi Claude Code per langkah, satu PR per sesi:
 0. ~~Pecah `dashboard.html` per menu — tanpa perubahan perilaku.~~ selesai 01/12/2026 (per area, lihat Struktur).
 1. ~~Perbarui `CLAUDE.md` (Keputusan) + simpan spec di `docs/`. Tanpa kode.~~ selesai 01/12/2026.
-2. Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.
+2. ~~Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.~~ selesai 01/12/2026 (PR; belum diterapkan ke produksi).
 3. Tab Tugas: form, kartu, kendala, tutup & review, Kanban, Daftar, Timeline, Riwayat, Beban kerja.
 4. Menu lain: Kotak masuk, RAG, Program, Ringkasan eksekutif, Bahan rakor, Laporan mingguan, Arahan/Kirim pesan, Aturan & hak akses, i18n, `docs/STRUKTUR-DATA.md`.
 5. Rapikan `style.css` (variabel tema → komponen → per menu).
