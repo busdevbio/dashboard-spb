@@ -41,6 +41,7 @@ cd test && npm i pg@8
 ./reset.sh && node rls.test.js     # hak akses per role
 ./reset.sh && node sync.test.js    # sinkron 5 pengguna
 ./reset.sh && node rpc.test.js     # fungsi RPC tugas + v_tugas + riwayat
+./reset.sh && node target.test.js  # is_manager(), target mingguan: RLS, RPC, trigger, v_target
 ./reset.sh && node ui.test.js      # alur UI di Chrome headless
 ./reset.sh && node ui-tugas.test.js [folder]  # uji terima tab Tugas (§13) + tangkapan layar
 ./reset.sh && node ui-menu.test.js [folder]   # uji terima Kotak masuk & menu lain (§8, §9, §13) + tangkapan layar
@@ -78,6 +79,8 @@ Perubahan `style.css` yang tidak dimaksudkan mengubah tampilan: setelah `./reset
 - 01/12/2026: hari kerja (eskalasi kendala > 5, review tertunda > 1) = Senin–Jumat, belum memperhitungkan libur nasional. Notifikasi/eskalasi tidak disimpan di tabel; dibaca dari `v_tugas` (`eskalasi`, `review_tertunda`). Alasan terlambat lama (kendala pada tugas yang tidak Terkendala) dipindah ke catatan.
 
 - 01/12/2026 (migrasi 20261201000003): catatan wajib saat menutup tugas untuk semua hasil (Selesai: hasil yang dicapai; Tidak bisa: alasan), semua role termasuk Manager/Super Admin. Dijaga RPC `tutup_tugas` + trigger `trg_wajib_catatan_tutup` (hanya saat open → closed, jadi tugas lama yang sudah ditutup tanpa catatan tetap bisa dinilai). Diterapkan ke Supabase produksi 01/12/2026 (saat itu 1 dari 2 tugas closed tanpa catatan; dibiarkan).
+- 01/12/2026: Database production dikosongkan (data uji); tersisa akun Fikri, ruangan, tautan, pengaturan. Portofolio mengikuti roadmap bioenergi (6 lini + Pendukung, 35 program). Hierarki Portofolio → Program → Target mingguan → Tugas. Manager = superadmin + penerima_eskalasi (is_manager()). Target hanya dibuat/dievaluasi Manager, wajib "Selesai bila", satu minggu, bisa dibawa ke minggu berikutnya (tugas open ikut pindah). Evaluasi mulai Jumat: Tercapai/Sebagian/Tidak tercapai, catatan wajib bila tidak tercapai penuh. Milestone = target ◆ (bukan centang di tugas). Rencana target maks. 8 minggu ke depan, milestone 52 minggu. Timeline tugas diganti Peta target di Portofolio. Tugas tanpa target tetap boleh. Tidak ada skor target. (Spec: docs/spec-portofolio-target-mingguan.md; RAG: docs/spec-portofolio-ringkasan-tanpa-rag.md.)
+- 01/12/2026 (target langkah 1, migrasi 20261201000004–05): `is_manager()` tanpa cadangan lama; `adalah_manager()`/`adalah_manager_id()` kini sama dengan `is_manager()`, dan `mgrRecv()` (core.js) ikut. Akibatnya bila tidak ada Super Admin penerima eskalasi, tidak ada Manager (sebelumnya semua Super Admin). Struktur 7 portofolio / 35 program ditulis sebagai upsert (id g1–g7, s11–s75; s16 & s26 lama dihapus bila kosong, diarsipkan bila punya tugas); seed lama 20261130000002 tidak diubah karena sudah dijalankan. Tabel `target_mingguan` (+ `target_riwayat`, ditulis trigger), `tugas.target_id`, view `v_target` (kode `1.2/M49`, `-2` bila no > 1, ` 2027` bila tahun ISO beda dengan tahun ini), `v_tugas` + `target_id`/`target_kode`. RPC `tambah_target`, `ubah_target`, `hapus_target`, `evaluasi_target` (security invoker; aturan dijaga trigger `jaga_target` + RLS `is_manager()`, berlaku juga untuk tulis tabel langsung). Aturan rentang minggu, batas Jumat, dan status target saat menautkan tugas hanya diperiksa untuk pengguna login (service role/data uji bebas, seperti `jaga_tugas`). Bawa ke minggu berikutnya = target baru di max(minggu + 1, minggu ini), sehingga evaluasi terlambat tidak membuat target di minggu yang sudah lewat. `evaluasi_target` mengembalikan target yang dievaluasi + target baru bila dibawa. `tugas.milestone` masih diterima RPC tugas sampai tampilan langkah 3 (centang Milestone dihapus di sana). Hapus target dicatat di `log_aktivitas`. Diterapkan ke Supabase produksi 01/12/2026 (Manager: akhmad.kunio; uji asap dalam transaksi yang dibatalkan, tanpa sisa data).
 
 ## Rencana berikutnya
 Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. Satu sesi Claude Code per langkah, satu PR per sesi:
@@ -88,3 +91,9 @@ Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah ra
 4. ~~Menu lain: Kotak masuk, RAG, Program, Ringkasan eksekutif, Bahan rakor, Laporan mingguan, Arahan/Kirim pesan, Aturan & hak akses, i18n, `docs/STRUKTUR-DATA.md`.~~ selesai 01/12/2026 (PR).
 5. ~~Rapikan `style.css` (variabel tema → komponen → per menu).~~ selesai 01/12/2026 (PR).
 6. (Setelah uji coba 2 minggu stabil) Drop kolom/tabel lama.
+
+Portofolio roadmap + target mingguan (docs/spec-portofolio-target-mingguan.md §11), satu sesi per langkah:
+1. ~~Database: `is_manager()`, struktur 7/35, `target_mingguan`, `tugas.target_id`, trigger, `v_target`, RPC, RLS, uji (`test/target.test.js`).~~ selesai 01/12/2026 (PR; diterapkan ke produksi 01/12/2026).
+2. Menu Portofolio (Minggu ini + Peta target) + hapus RAG + `isEskalasi`/`aktivitasTerakhir`/`isDiam` di `core.js`. Data dummy §9 untuk uji lokal.
+3. Tab Tugas (§6) + Ringkasan eksekutif (§7) + Kotak masuk, sidebar, Bahan rakor, laporan mingguan, Pengaturan grup, Aturan, i18n, `docs/STRUKTUR-DATA.md` (§8).
+4. (Setelah uji coba 2 minggu stabil) hapus kode Timeline, drop `tugas.milestone` bila tetap tidak terpakai.

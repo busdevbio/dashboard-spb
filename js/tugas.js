@@ -508,13 +508,7 @@ function openKendala(id) {
 function openTutup(id) {
   const t = tAny(id);
   if (!t || !can.tutup(t)) return;
-  const mPic = S.users.some(
-    (u) =>
-      u.id === t.pic &&
-      u.aktif &&
-      u.role === 'superadmin' &&
-      (u.eskalasi || !S.users.some((x) => x.aktif && x.role === 'superadmin' && x.eskalasi)),
-  );
+  const mPic = S.users.some((u) => u.id === t.pic && u.aktif && u.role === 'superadmin' && u.eskalasi);
   modal(
     `<form id="xF" novalidate>${head('Tutup tugas ' + tcode(t))}<p class="note">${esc(t.judul)}</p>
 <fieldset class="hasil"><legend>Hasil</legend><label class="ck"><input type="radio" name="xH" value="selesai" checked> Selesai</label><label class="ck"><input type="radio" name="xH" value="tidak_bisa"> Tidak bisa diselesaikan</label></fieldset>

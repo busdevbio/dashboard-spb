@@ -197,10 +197,8 @@ const layananUsers = () => {
 };
 const isAsg = (t) => !!t.ditugaskanOleh && t.ditugaskanOleh !== t.pic;
 const lateDays = (t) => (isLate(t) ? dd(t.tenggat, today()) : 0);
-const mgrRecv = () =>
-  !!me &&
-  me.role === 'superadmin' &&
-  (!!me.eskalasi || !S.users.some((u) => u.aktif && u.role === 'superadmin' && u.eskalasi));
+// Manager = Super Admin penerima eskalasi (sama dengan is_manager() di server; tanpa cadangan)
+const mgrRecv = () => !!me && me.role === 'superadmin' && !!me.eskalasi;
 const base = (t) => t.baseline || t.tenggat;
 const shift = (t) => (t.baseline && t.tenggat && t.baseline !== t.tenggat ? dd(t.baseline, t.tenggat) : 0);
 const wdays = (a, b) => {

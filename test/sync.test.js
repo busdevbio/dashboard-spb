@@ -104,7 +104,7 @@ function browser(uid, label) {
   const M = browser(U.mgr, 'Manager'), I = browser(U.isna, 'Isna'), V = browser(U.vp, 'VP');
   console.log('Memuat');
   await M.load(); await I.load(); await V.load();
-  ok('Manager memuat 4 portofolio + 22 program', M.ev('S.groups.length') === 26);
+  ok('Manager memuat 7 portofolio + 35 program', M.ev('S.groups.length') === 42);
   ok('5 pengguna terbaca, me = Manager', M.ev('S.users.length') === 5 && M.ev('me.nama') === 'Akhmad Kunio');
   ok('tautan & folder dokumen termuat', M.ev('S.tautan.length') === 2 && /BUSDEV/.test(M.ev('S.cfg.folderNama')));
   ok('setelah muat: tidak ada perubahan palsu (Manager)', M.diffCount() === 0, M.diffCount());
