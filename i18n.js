@@ -109,8 +109,8 @@
     'Target = hasil yang ingin dicapai satu program dalam satu minggu (Senin–Jumat), dengan definisi "Selesai bila". Tugas dikaitkan ke target lewat form tugas.':
       'A target = the result one program aims to achieve in one week (Monday–Friday), with a "Done when" definition. Tasks are linked to a target in the task form.',
     'Belum ada target minggu ini.': 'No targets this week yet.',
-    'Tidak ada target pada minggu ini.': 'No targets in this week.',
-    'Tanpa target minggu ini:': 'Without a target this week:',
+    'Selesai · oke': 'Done · approved',
+    'Tidak bisa · oke': 'Could not be done · approved',
     '8 minggu': '8 weeks',
     'Kuartal ini': 'This quarter',
     '6 bulan': '6 months',
@@ -1321,10 +1321,8 @@
       /^Masih ada (\d+) tugas open; tugas tetap tertaut ke target ini\.$/,
       'Still $1 open tasks; they stay linked to this target.',
     ],
-    [
-      /^Evaluasi oleh Manager mulai Jumat (\S+)\. Hasil target tidak dihitung otomatis dari tugas\.$/,
-      'Evaluated by the Manager from Friday $1. The result is not calculated automatically from tasks.',
-    ],
+    [/^(.+): belum ada target minggu ini$/, '$1: no targets this week yet'],
+    [/^(.+): tidak ada target pada minggu ini$/, '$1: no targets in this week'],
     [/^(\d+) target · (\d+) dari (\d+) program/, '$1 targets · $2 of $3 programs'],
     [/ · tidak wajib punya target$/, ' · targets not required'],
     [/^Tugas di luar target: (\d+) tugas open$/, 'Tasks outside targets: $1 open tasks'],
