@@ -1,4 +1,4 @@
-// Kotak masuk: pesan otomatis, review hasil tugas, pesan & penugasan, permintaan (batal, ganti PIC, perpanjangan).
+// Kotak masuk (spec penyederhanaan §8): butir tugas, review Manager, pesan & penugasan, pengalihan PIC.
 // Classic script: berbagi lingkup global dengan core.js, db.js, dan file js/ lain.
 // ---- kotak masuk ----
 const snzd = (id) => {
@@ -16,81 +16,28 @@ function unsnooze(id) {
 }
 function allMsgs() {
   const L = allMsgs0();
-  if (!me || me.role === 'viewer') return L;
-  const td = today();
-  L.forEach((m) => {
-    if (m.id.startsWith('rvw:')) {
-      const t = tById(m.id.split(':')[1]),
-        w = t && t.diajukanPada ? wdays(t.diajukanPada.slice(0, 10), td) : 0;
-      if (w > 1) {
-        m.tag = 'Review lewat batas 1 hari kerja · ' + w + ' hari';
-        m.c = 'lo';
-      }
-    }
-  });
-  if (mgrRecv())
-    S.tasks.forEach((t) => {
-      if (
-        inScope(t) &&
-        t.status === 'review' &&
-        reviewerOf(t) !== me.id &&
-        t.diajukanPada &&
-        wdays(t.diajukanPada.slice(0, 10), td) > 1
-      )
-        L.push({
-          id: 'rvl:' + t.id + ':' + t.diajukanPada,
-          p: 1,
-          tag: 'Review tertunda di ' + uName(reviewerOf(t)),
-          c: 'mid',
-          sg: t.subgrup,
-          d: t.diajukanPada.slice(0, 10),
-          teks: `${tcode(t)} ${t.judul} menunggu review ${uName(reviewerOf(t))} sejak ${dmy(t.diajukanPada.slice(0, 10))}.`,
-          act: [['task', t.id, 'Buka tugas']],
-        });
-    });
-  L.sort((a, b) => a.p - b.p || (a.d || '9').localeCompare(b.d || '9'));
-  // lean: Manager hanya menerima pengecualian untuk tugas orang lain; masa toleransi, terkendala <=5 hari kerja,
-  // milestone mendekat, dan "seharusnya mulai" ditangani PIC dan Admin Grup
-  const mg = mgrRecv(),
-    tk = (m) => {
-      const p = m.id.split(':');
-      return TASKMSG.includes(p[0]) ? p[1] : '';
-    },
-    hasAdm = (g) => S.users.some((u) => u.aktif && u.role === 'admin' && (u.grup || []).includes(g));
-  const out = L.filter((m) => {
-    const p = m.id.split(':')[0];
-    if (mg && ['tol', 'blk', 'msn', 'start', 'latex'].includes(p)) {
-      const t = tById(m.id.split(':')[1]);
-      return !!t && t.pic === me.id;
-    }
-    if (p === 'note' && me.role === 'superadmin') {
-      const n = S.notes.find((x) => x.id === m.id.split(':')[1]);
-      if (!n) return false;
-      const old = m.id.endsWith(':old');
-      return mg ? old || !hasAdm(n.grup) : subs(n.grup).some((x) => x.pj === me.id);
-    }
-    return true;
-  });
-  // satu butir per tugas: ambil yang paling mendesak (daftar sudah urut)
+  // satu butir "perlu tindakan" per tugas: ambil yang paling mendesak (daftar sudah urut)
   const seen = new Set();
-  return out.filter((m) => {
+  return L.filter((m) => {
     if (kindOf(m) !== 'act') return true;
-    const t = tk(m);
-    if (!t) return true;
-    if (seen.has(t)) return false;
-    seen.add(t);
+    const p = m.id.split(':');
+    if (!TASKMSG.includes(p[0])) return true;
+    if (seen.has(p[1])) return false;
+    seen.add(p[1]);
     return true;
   });
 }
-const TASKMSG = ['esk', 'msl', 'eskl', 'latex', 'tol', 'blk', 'msn', 'start', 'extmax', 'soon', 'rev', 'asg', 'rvl'];
+const TASKMSG = ['esk', 'rev', 'late'];
+// hari kerja sejak cap waktu ISO sampai hari ini (WIB)
+const hkSejak = (ts) => (ts ? wdays(tglWIB(ts), today()) : 0);
+const pemberiOf = (t) => t.ditugaskanOleh || t.dibuatOleh;
 function allMsgs0() {
   if (!me || me.role === 'viewer') return [];
   const td = today(),
     sa = me.role === 'superadmin',
-    adm = me.role === 'admin',
     L = [],
-    mg = mgrRecv();
-  const rel = (t) => mg || (adm && mine(t.subgrup)) || t.pic === me.id || (sa && t.dibuatOleh === me.id);
+    mg = mgrRecv(),
+    baru = (ts, n) => !!ts && Date.now() - new Date(ts).getTime() < n * 864e5;
   const P = (o) => L.push(o);
   (S.pesan || []).forEach((p) => {
     if (p.ke.includes(me.id) && !(p.baca || {})[me.id])
@@ -121,203 +68,55 @@ function allMsgs0() {
         }),
       );
   });
+  // pengalihan PIC: permintaan (Manager) dan keputusan (pengaju, PIC lama)
   (S.req || []).forEach((r) => {
-    if (r.jenis !== 'batal') return;
-    const t = tById(r.task) || (S.batal || []).find((x) => x.id === r.task);
+    if (r.jenis !== 'pic') return;
+    const t = tAny(r.task);
     if (!t) return;
-    if (r.status === 'menunggu' && mg && tById(r.task))
-      P({
-        id: 'req:' + r.id,
-        p: 0,
-        tag: 'Permintaan pembatalan tugas',
-        by: 'Diajukan oleh ' + uName(r.by),
-        judul: tcode(t) + ' ' + t.judul,
-        rows: [
-          ['PIC', uName(t.pic)],
-          ['Alasan', r.alasan || '-'],
-        ],
-        c: 'mid',
-        sg: t.subgrup,
-        d: r.at.slice(0, 10),
-        teks: `${uName(r.by)} mengajukan pembatalan ${tcode(t)} ${t.judul} (PIC ${uName(t.pic)}). Alasan: ${r.alasan}.`,
-        act: [
-          ['rok', r.id, 'Setujui pembatalan'],
-          ['rno', r.id, 'Tolak'],
-          ['task', t.id, 'Buka tugas'],
-        ],
-      });
-    if (r.by === me.id && r.status === 'ditolak')
-      P({
-        id: 'reqd:' + r.id,
-        p: 2,
-        tag: 'Pembatalan ditolak',
-        c: 'lo',
-        sg: t.subgrup,
-        d: (r.diputus || '').slice(0, 10),
-        teks: `Pengajuan pembatalan ${tcode(t)} ${t.judul} ditolak ${uName(r.oleh)}. Tugas tetap berjalan.`,
-        act: [['task', t.id, 'Buka tugas']],
-      });
-  });
-  (S.batal || []).forEach((t) => {
-    if (!t.batalPada || Date.now() - new Date(t.batalPada).getTime() > 7 * 864e5 || t.batalOleh === me.id) return;
-    if (t.pic === me.id || (mg && t.batalOleh !== me.id) || t.ditugaskanOleh === me.id)
-      P({
-        id: 'btl:' + t.id,
-        p: 2,
-        tag: 'Tugas dibatalkan',
-        c: 'info',
-        sg: t.subgrup,
-        d: t.batalPada.slice(0, 10),
-        teks: `${tcode(t)} ${t.judul} (PIC ${uName(t.pic)}) dibatalkan ${uName(t.batalOleh)}. Alasan: ${t.batalAlasan}.`,
-        act: [['hist', '', 'Lihat Riwayat']],
-      });
-  });
-  (S.req || []).forEach((r) => {
-    if (r.jenis === 'batal') return;
-    const t = tById(r.task);
-    if (!t) return;
-    if (r.jenis === 'pic') {
-      if (r.status === 'menunggu' && mg)
-        P({
-          id: 'req:' + r.id,
-          p: 0,
-          tag: 'Permintaan pengalihan PIC',
-          by: 'Diajukan oleh ' + uName(r.by),
-          judul: tcode(t) + ' ' + t.judul,
-          rows: [
-            ['PIC', uName(r.dari) + ' → ' + uName(r.ke)],
-            ['Alasan', r.alasan || '-'],
-          ],
-          c: 'mid',
-          sg: t.subgrup,
-          d: r.at.slice(0, 10),
-          teks: `${uName(r.by)} mengusulkan ${tcode(t)} ${t.judul} dialihkan dari ${uName(r.dari)} ke ${uName(r.ke)}. Alasan: ${r.alasan}.`,
-          act: [
-            ['rok', r.id, 'Setujui'],
-            ['rno', r.id, 'Tolak'],
-            ['task', t.id, 'Buka tugas'],
-          ],
-        });
-      if (r.by === me.id && r.status !== 'menunggu')
-        P({
-          id: 'reqd:' + r.id,
-          p: 2,
-          tag: 'Pengalihan PIC ' + r.status,
-          c: r.status === 'disetujui' ? 'info' : 'lo',
-          sg: t.subgrup,
-          d: (r.diputus || '').slice(0, 10),
-          teks: `Pengalihan ${tcode(t)} ${t.judul} ke ${uName(r.ke)} ${r.status} oleh ${uName(r.oleh)}.`,
-          act: [['task', t.id, 'Buka tugas']],
-        });
-      if (r.status === 'disetujui' && r.dari === me.id && r.by !== me.id)
-        P({
-          id: 'reqd:' + r.id + ':lama',
-          p: 2,
-          tag: 'Tugas dialihkan',
-          c: 'info',
-          sg: t.subgrup,
-          d: (r.diputus || '').slice(0, 10),
-          teks: `${tcode(t)} ${t.judul} dialihkan dari Anda ke ${uName(r.ke)} oleh ${uName(r.oleh)}.`,
-          act: [['task', t.id, 'Buka tugas']],
-        });
-      return;
-    }
     if (r.status === 'menunggu' && mg)
       P({
         id: 'req:' + r.id,
         p: 0,
-        tag: 'Permintaan perpanjangan',
+        tag: 'Permintaan pengalihan PIC',
         by: 'Diajukan oleh ' + uName(r.by),
         judul: tcode(t) + ' ' + t.judul,
         rows: [
-          ['Tenggat', dmy(r.dari) + ' → ' + dmy(r.ke) + ' (+' + dd(r.dari, r.ke) + ' hari)'],
-          ['Perpanjangan terpakai', (t.ext || 0) + '/' + MAXEXT],
+          ['PIC', uName(r.dari) + ' → ' + uName(r.ke)],
           ['Alasan', r.alasan || '-'],
         ],
         c: 'mid',
         sg: t.subgrup,
         d: r.at.slice(0, 10),
-        teks: `${uName(r.by)} meminta tenggat ${tcode(t)} ${t.judul} digeser dari ${dmy(r.dari)} ke ${dmy(r.ke)} (+${dd(r.dari, r.ke)} hari; perpanjangan terpakai ${t.ext || 0}/${MAXEXT}). Alasan: ${r.alasan}.`,
+        teks: `${uName(r.by)} mengusulkan ${tcode(t)} ${t.judul} dialihkan dari ${uName(r.dari)} ke ${uName(r.ke)}. Alasan: ${r.alasan}.`,
         act: [
           ['rok', r.id, 'Setujui'],
           ['rno', r.id, 'Tolak'],
           ['task', t.id, 'Buka tugas'],
         ],
       });
-    if (r.by === me.id && r.status !== 'menunggu')
+    if (r.by === me.id && r.status !== 'menunggu' && baru(r.diputus, 7))
       P({
         id: 'reqd:' + r.id,
         p: 2,
-        tag: 'Perpanjangan ' + r.status,
+        tag: 'Pengalihan PIC ' + r.status,
         c: r.status === 'disetujui' ? 'info' : 'lo',
         sg: t.subgrup,
         d: (r.diputus || '').slice(0, 10),
-        teks: `Permintaan ${tcode(t)} ${t.judul} ke ${dmy(r.ke)} ${r.status} oleh ${uName(r.oleh)}.`,
+        teks: `Pengalihan ${tcode(t)} ${t.judul} ke ${uName(r.ke)} ${r.status} oleh ${uName(r.oleh)}.`,
+        act: [['task', t.id, 'Buka tugas']],
+      });
+    if (r.status === 'disetujui' && r.dari === me.id && r.by !== me.id && baru(r.diputus, 7))
+      P({
+        id: 'reqd:' + r.id + ':lama',
+        p: 2,
+        tag: 'Tugas dialihkan',
+        c: 'info',
+        sg: t.subgrup,
+        d: (r.diputus || '').slice(0, 10),
+        teks: `${tcode(t)} ${t.judul} dialihkan dari Anda ke ${uName(r.ke)} oleh ${uName(r.oleh)}.`,
         act: [['task', t.id, 'Buka tugas']],
       });
   });
-  if (me.role === 'pimpinan') {
-    S.tasks.forEach((t) => {
-      if (
-        t.judulUbah &&
-        t.judulUbah.oleh !== me.id &&
-        t.ditugaskanOleh === me.id &&
-        Date.now() - new Date(t.judulUbah.at).getTime() < 7 * 864e5
-      )
-        P({
-          id: 'jdl:' + t.id + ':' + t.judulUbah.at,
-          p: 2,
-          tag: 'Judul tugas diubah',
-          c: 'info',
-          sg: t.subgrup,
-          d: t.judulUbah.at.slice(0, 10),
-          teks: `${uName(t.judulUbah.oleh)} mengubah judul ${tcode(t)} dari "${t.judulUbah.dari}" menjadi "${t.judul}".`,
-          act: [['task', t.id, 'Lihat tugas']],
-        });
-      if (
-        (t.dibuatOleh === me.id || t.ditugaskanOleh === me.id) &&
-        t.status === 'done' &&
-        !(t.ack || {})[me.id] &&
-        t.selesaiPada &&
-        Date.now() - new Date(t.selesaiPada).getTime() < 14 * 864e5
-      )
-        P({
-          id: 'vpd:' + t.id,
-          p: 3,
-          tag: 'Tugas dari Anda selesai',
-          c: 'info',
-          sg: t.subgrup,
-          d: t.selesaiPada.slice(0, 10),
-          teks: `${tcode(t)} ${t.judul} diselesaikan ${uName(t.pic)}. Hasil: ${t.hasil || '-'}.`,
-          act: [
-            ['tack', t.id, 'Tandai sudah dilihat'],
-            ['task', t.id, 'Buka tugas'],
-          ],
-        });
-    });
-    S.tasks.forEach((t) => {
-      if (t.status === 'review' && me.id === reviewerOf(t))
-        P({
-          id: 'rvw:' + t.id + ':' + (t.diajukanPada || ''),
-          p: 0,
-          tag: 'Review hasil',
-          by: 'Diserahkan oleh ' + uName(t.pic),
-          judul: tcode(t) + ' ' + t.judul,
-          rows: rvwRows(t),
-          c: 'mid',
-          sg: t.subgrup,
-          d: (t.diajukanPada || '').slice(0, 10),
-          teks: `${uName(t.pic)} menyerahkan ${tcode(t)} ${t.judul}${t.tenggat ? ' (tenggat ' + dmy(t.tenggat) + ((t.diajukanPada || '').slice(0, 10) > t.tenggat ? ', diserahkan terlambat' : ', tepat waktu') + ')' : ''}. Hasil: ${t.hasil || '-'}.`,
-          act: [
-            ['rvok', t.id, 'Terima hasil'],
-            ['rvback', t.id, 'Kembalikan dengan komentar'],
-            ['task', t.id, 'Buka tugas'],
-          ],
-        });
-    });
-    agMsgs(P);
-    return L.sort((a, b) => a.p - b.p || (a.d || '9').localeCompare(b.d || '9'));
-  }
   agMsgs(P);
   {
     const wd = new Date(td + 'T00:00:00Z').getUTCDay();
@@ -329,297 +128,154 @@ function allMsgs0() {
         c: 'info',
         sg: '',
         d: td,
-        teks: 'Laporan progres minggu ini beserta nilainya siap diunduh sebagai PDF.',
+        teks: 'Laporan progres minggu ini siap diunduh sebagai PDF.',
         act: [['lap', '', 'Unduh laporan']],
       });
   }
   S.tasks.forEach((t) => {
     if (!inScope(t)) return;
+    const c = tcode(t),
+      pic = uName(t.pic),
+      sg = t.subgrup,
+      buka = [['task', t.id, 'Buka tugas']];
+    // judul diubah orang lain → pemberi tugas
     if (
       t.judulUbah &&
       t.judulUbah.oleh !== me.id &&
-      (t.ditugaskanOleh === me.id || (mg && !isAsg(t) && false)) &&
-      Date.now() - new Date(t.judulUbah.at).getTime() < 7 * 864e5
+      pemberiOf(t) === me.id &&
+      t.pic !== me.id &&
+      baru(t.judulUbah.at, 7)
     )
       P({
         id: 'jdl:' + t.id + ':' + t.judulUbah.at,
         p: 2,
         tag: 'Judul tugas diubah',
         c: 'info',
-        sg: t.subgrup,
+        sg,
         d: t.judulUbah.at.slice(0, 10),
-        teks: `${uName(t.judulUbah.oleh)} mengubah judul ${tcode(t)} dari "${t.judulUbah.dari}" menjadi "${t.judul}".`,
+        teks: `${uName(t.judulUbah.oleh)} mengubah judul ${c} dari "${t.judulUbah.dari}" menjadi "${t.judul}".`,
         act: [['task', t.id, 'Lihat tugas']],
       });
-    if (mg && t.status === 'done' && t.autoTerima && wdays(t.autoTerima.slice(0, 10), td) <= 2 && t.pic !== me.id)
+    if (!isOpen(t)) {
+      // perlu review (✓ / ↩) → Manager; tertunda bila lebih dari 1 hari kerja
+      if (t.review === 'menunggu' && mg) {
+        const hk = hkSejak(t.ditutupPada);
+        P({
+          id: 'rvw:' + t.id + ':' + t.ditutupPada,
+          p: 0,
+          tag: hk > 1 ? 'Review tertunda · ' + hk + ' hari kerja' : 'Perlu review',
+          by: 'Ditutup oleh ' + uName(t.ditutupOleh || t.pic),
+          judul: c + ' ' + t.judul,
+          rows: [
+            ['Hasil', hasilName(t.hasilTutup)],
+            [
+              'Ditutup',
+              dmy(tglTutup(t)) + (t.tenggat ? (tglTutup(t) > base(t) ? ' · terlambat' : ' · tepat waktu') : ''),
+            ],
+            ['Catatan', t.catatanTutup || '–'],
+            ['PIC', pic],
+          ],
+          c: hk > 1 ? 'lo' : 'mid',
+          sg,
+          d: tglTutup(t),
+          teks: `${pic} menutup ${c} ${t.judul} (${hasilName(t.hasilTutup)}).`,
+          act: [
+            ['rvok', t.id, '✓ Sudah oke'],
+            ['rvback', t.id, '↩ Belum oke'],
+            ['task', t.id, 'Buka tugas'],
+          ],
+        });
+      }
+      // sudah oke → PIC dan pemberi tugas (bukan penilainya sendiri)
+      if (
+        t.review === 'ok' &&
+        t.reviewOleh !== me.id &&
+        baru(t.reviewPada, 7) &&
+        (t.pic === me.id || (pemberiOf(t) === me.id && t.pic !== me.id))
+      )
+        P({
+          id: 'ok:' + t.id + ':' + t.reviewPada,
+          p: 2,
+          tag: 'Sudah oke',
+          c: 'info',
+          sg,
+          d: (t.reviewPada || '').slice(0, 10),
+          teks: `${c} ${t.judul} (${pic}, ${hasilName(t.hasilTutup).toLowerCase()}) dinilai sudah oke oleh ${uName(t.reviewOleh)}.`,
+          act: buka,
+        });
+      return;
+    }
+    // tugas baru diberikan → PIC (info, tanpa Terima)
+    if (t.pic === me.id && t.ditugaskanOleh && t.ditugaskanOleh !== me.id && baru(t.ditugaskanPada, 7))
       P({
-        id: 'auto:' + t.id + ':' + t.autoTerima,
-        p: 2,
-        tag: 'Diterima otomatis',
-        c: 'info',
-        sg: t.subgrup,
-        d: t.autoTerima.slice(0, 10),
-        teks: `${tcode(t)} ${t.judul} (${uName(t.pic)}) selesai tepat waktu dan diterima otomatis. ${t.kesimpulan || t.hasil || ''}`,
-        act: [
-          ['autoback', t.id, 'Kembalikan'],
-          ['task', t.id, 'Lihat'],
-        ],
-      });
-    if (
-      !(mg && t.autoTerima) &&
-      t.status === 'done' &&
-      t.selesaiPada &&
-      Date.now() - new Date(t.selesaiPada).getTime() < 7 * 864e5 &&
-      t.pic !== me.id &&
-      t.reviewOleh !== me.id &&
-      (mg || t.dibuatOleh === me.id || t.ditugaskanOleh === me.id) &&
-      !(t.ack || {})[me.id]
-    )
-      P({
-        id: 'done:' + t.id,
-        p: 2,
-        tag: 'Tugas selesai',
-        c: 'info',
-        sg: t.subgrup,
-        d: t.selesaiPada.slice(0, 10),
-        teks: `${tcode(t)} ${t.judul} diselesaikan ${uName(t.pic)} pada ${dmy(t.selesaiPada.slice(0, 10))}. Hasil: ${t.hasil || '-'}.`,
-        act: [
-          ['tack', t.id, 'Tandai sudah dilihat'],
-          ['task', t.id, 'Buka tugas'],
-        ],
-      });
-    if (t.status === 'review' && me.id === reviewerOf(t))
-      P({
-        id: 'rvw:' + t.id + ':' + (t.diajukanPada || ''),
-        p: 0,
-        tag: 'Review hasil',
-        by: 'Diserahkan oleh ' + uName(t.pic),
-        judul: tcode(t) + ' ' + t.judul,
-        rows: rvwRows(t),
-        c: 'mid',
-        sg: t.subgrup,
-        d: (t.diajukanPada || '').slice(0, 10),
-        teks: `${uName(t.pic)} menyerahkan ${tcode(t)} ${t.judul}${t.tenggat ? ' (tenggat ' + dmy(t.tenggat) + ((t.diajukanPada || '').slice(0, 10) > t.tenggat ? ', diserahkan terlambat' : ', tepat waktu') + ')' : ''}. Hasil: ${t.hasil || '-'}.`,
-        act: [
-          ['rvok', t.id, 'Terima hasil'],
-          ['rvback', t.id, 'Kembalikan dengan komentar'],
-          ['task', t.id, 'Buka tugas'],
-        ],
-      });
-    if (t.status !== 'done' && t.status !== 'review' && t.pic === me.id && t.revisi)
-      P({
-        id: 'rev:' + t.id + ':' + t.revisi.at,
-        p: 0,
-        tag: 'Perlu revisi dari ' + uName(t.revisi.oleh),
-        c: 'lo',
-        sg: t.subgrup,
-        d: t.tenggat || '9',
-        teks: `${tcode(t)} ${t.judul}: ${t.revisi.teks}${t.tenggat ? ' · tenggat ' + dmy(t.tenggat) : ''}`,
-        act: [['task', t.id, 'Buka tugas']],
-      });
-    if (
-      t.status === 'done' &&
-      t.pic === me.id &&
-      t.reviewOleh &&
-      t.reviewOleh !== me.id &&
-      t.reviewPada &&
-      Date.now() - new Date(t.reviewPada).getTime() < 7 * 864e5
-    )
-      P({
-        id: 'rva:' + t.id,
-        p: 2,
-        tag: 'Hasil diterima',
-        c: 'info',
-        sg: t.subgrup,
-        d: t.reviewPada.slice(0, 10),
-        teks: `${tcode(t)} ${t.judul} diterima oleh ${uName(t.reviewOleh)}.`,
-        act: [['task', t.id, 'Buka tugas']],
-      });
-    if (t.status !== 'done' && t.pic === me.id && t.ditugaskanOleh && t.ditugaskanOleh !== me.id && !t.diterima)
-      P({
-        id: 'asg:' + t.id + ':' + (t.ditugaskanPada || ''),
+        id: 'asg:' + t.id + ':' + t.ditugaskanPada,
         p: 1,
         tag: 'Tugas baru dari ' + uName(t.ditugaskanOleh),
         c: 'info',
-        sg: t.subgrup,
-        d: t.tenggat || '9',
-        teks: `${tcode(t)} ${t.judul}${t.tenggat ? ' · tenggat ' + dmy(t.tenggat) : ''}.${t.catatan ? ' ' + t.catatan.slice(0, 140) : ''}`,
-        act: [
-          ['tterima', t.id, 'Terima tugas'],
-          ['task', t.id, 'Buka tugas'],
-        ],
+        sg,
+        d: (t.ditugaskanPada || '').slice(0, 10),
+        teks: `${c} ${t.judul}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}.${t.catatan ? ' ' + t.catatan.slice(0, 140) : ''}`,
+        act: buka,
       });
-    if (t.acc === 'menunggu' && mg)
+    // dikembalikan (↩ + catatan) → PIC
+    if (t.pic === me.id && t.reviewCatatan && t.reviewOleh && t.reviewOleh !== me.id)
       P({
-        id: 'acc:' + t.id + ':' + t.tenggat,
+        id: 'rev:' + t.id + ':' + t.reviewPada,
         p: 0,
-        tag: 'Persetujuan durasi lebih dari ' + MAXDUR + ' hari',
-        by: 'Diajukan oleh ' + uName(t.dibuatOleh),
-        judul: tcode(t) + ' ' + t.judul,
+        tag: '↩ Dikembalikan ' + uName(t.reviewOleh),
+        c: 'lo',
+        sg,
+        d: t.tenggat || '9',
+        teks: `${c} ${t.judul}: ${t.reviewCatatan}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}`,
+        act: buka,
+      });
+    const ld = lateDays(t),
+      kdh = adaKendala(t) ? hkSejak(t.terhambatSejak) : 0;
+    // eskalasi → Manager: lewat deadline > 3 hari atau kendala > 5 hari kerja
+    if (mg && (ld > 3 || kdh > 5))
+      P({
+        id: 'esk:' + t.id + ':' + (ld > 3 ? 'd' + t.tenggat : 'k' + t.terhambatSejak.slice(0, 10)),
+        p: 0,
+        tag: ld > 3 ? 'Eskalasi · lewat deadline ' + ld + ' hari' : 'Eskalasi · kendala ' + kdh + ' hari kerja',
+        judul: c + ' ' + t.judul,
         rows: [
-          ['Durasi', dd(t.mulai, t.tenggat) + ' hari (' + dmy(t.mulai) + '–' + dmy(t.tenggat) + ')'],
-          ['PIC', uName(t.pic)],
+          ['Deadline', dmy(t.tenggat) + (ld ? ' · lewat ' + ld + ' hari' : '')],
+          ['Kendala', adaKendala(t) ? t.alasan + ' · sejak ' + dmy(tglWIB(t.terhambatSejak)) : ''],
+          ['PIC', pic],
         ],
-        c: 'mid',
-        sg: t.subgrup,
-        d: t.mulai || '9',
-        teks: `${uName(t.dibuatOleh)} membuat ${tcode(t)} ${t.judul} dengan durasi ${dd(t.mulai, t.tenggat)} hari (${dmy(t.mulai)}–${dmy(t.tenggat)}). PIC ${uName(t.pic)}.`,
-        act: [
-          ['aok', t.id, 'Setujui'],
-          ['ano', t.id, 'Tolak, batasi ' + MAXDUR + ' hari'],
-          ['task', t.id, 'Buka tugas'],
-        ],
-      });
-    if (
-      (t.acc === 'disetujui' || t.acc === 'ditolak') &&
-      t.accOleh &&
-      t.accOleh !== me.id &&
-      (t.dibuatOleh === me.id || t.pic === me.id) &&
-      t.accPada &&
-      Date.now() - new Date(t.accPada).getTime() < 7 * 864e5
-    )
-      P({
-        id: 'accd:' + t.id + ':' + t.accPada,
-        p: 2,
-        tag: 'Durasi ' + t.acc,
-        c: t.acc === 'disetujui' ? 'info' : 'lo',
-        sg: t.subgrup,
-        d: t.accPada.slice(0, 10),
-        teks: `${tcode(t)} ${t.judul}: ${t.acc === 'disetujui' ? 'tenggat disetujui sampai ' + dmy(t.tenggat) : 'durasi ditolak, tenggat dibatasi sampai ' + dmy(t.tenggat) + '. Pecah sisa pekerjaan menjadi tugas mingguan'} oleh ${uName(t.accOleh)}.`,
-        act: [['task', t.id, 'Buka tugas']],
-      });
-    if (t.status === 'done' || t.status === 'review' || !rel(t)) return;
-    const c = tcode(t),
-      pic = uName(t.pic),
-      sg = t.subgrup,
-      base = [
-        ['task', t.id, 'Buka tugas'],
-        ['tl', sg, 'Buka timeline'],
-      ];
-    const hs0 = (t.terhambatSejak || '').slice(0, 10),
-      hb0 = t.status === 'block' && hs0 ? wdays(hs0, td) : 0;
-    if (hb0 > 5 && (mg || adm))
-      P({
-        id: 'esk:' + t.id + ':' + hs0,
-        p: 0,
-        tag: 'Eskalasi · terkendala ' + hb0 + ' hari kerja',
-        judul: c + ' ' + t.judul,
-        rows: blkRows(t, hs0),
-        c: 'lo',
-        sg,
-        d: hs0,
-        teks: `${c} ${t.judul} terkendala sejak ${dmy(hs0)}${isLate(t) ? ' dan sudah lewat tenggat ' + dmy(t.tenggat) : ''}. Alasan: ${t.alasan || 'belum diisi'}. Dibutuhkan: ${t.butuh || 'belum diisi'}. PIC ${pic}.`,
-        act: base,
-      });
-    else if (t.milestone && isLate(t))
-      P({
-        id: 'msl:' + t.id + ':' + t.tenggat,
-        p: 0,
-        tag: 'Milestone terlewat',
-        c: 'lo',
-        sg,
-        d: t.tenggat,
-        teks: `${c} ${t.judul} seharusnya tercapai ${dmy(t.tenggat)}, sudah lewat ${dd(t.tenggat, td)} hari. PIC ${pic}.`,
-        act: base,
-      });
-    else if (isLate(t)) {
-      const ld = lateDays(t);
-      if (ld > TOL) {
-        if (mg)
-          P({
-            id: 'eskl:' + t.id + ':' + t.tenggat,
-            p: 0,
-            tag: 'Eskalasi · telat ' + ld + ' hari',
-            c: 'lo',
-            sg,
-            d: t.tenggat,
-            teks: `${c} ${t.judul} telat ${ld} hari dari tenggat ${dmy(t.tenggat)}, melewati toleransi ${TOL} hari. PIC ${pic}. Perpanjangan terpakai ${t.ext || 0}/${MAXEXT}.`,
-            act: base,
-          });
-        else
-          P({
-            id: 'latex:' + t.id + ':' + t.tenggat,
-            p: 0,
-            tag: 'Lewat toleransi · dieskalasi ke Manager',
-            c: 'lo',
-            sg,
-            d: t.tenggat,
-            teks: `${c} ${t.judul} telat ${ld} hari dari tenggat ${dmy(t.tenggat)} dan sudah dieskalasi ke Manager. PIC ${pic}.`,
-            act: base,
-          });
-      } else
-        P({
-          id: 'tol:' + t.id + ':' + t.tenggat + ':' + ld,
-          p: 0,
-          tag: 'Masa toleransi · hari ke-' + ld + ' dari ' + TOL,
-          c: 'mid',
-          sg,
-          d: t.tenggat,
-          teks: `${c} ${t.judul} lewat tenggat ${dmy(t.tenggat)}. Sisa toleransi ${TOL - ld} hari, setelah itu otomatis dieskalasi ke Manager. Perpanjangan terpakai ${t.ext || 0}/${MAXEXT}. PIC ${pic}.`,
-          act: base,
-        });
-    } else if (t.status === 'block') {
-      const hs = (t.terhambatSejak || '').slice(0, 10),
-        hb = hs ? wdays(hs, td) : 0,
-        esc5 = hb > 5;
-      P({
-        id: 'blk:' + t.id + (esc5 ? ':esk' : ''),
-        p: esc5 ? 0 : 1,
-        tag: esc5 ? 'Eskalasi · terkendala ' + hb + ' hari kerja' : 'Terkendala',
-        judul: c + ' ' + t.judul,
-        rows: blkRows(t, hs),
         c: 'lo',
         sg,
         d: t.tenggat || '9',
-        teks: `${c} ${t.judul} terkendala${hs ? ' sejak ' + dmy(hs) + ' (' + hb + ' hari kerja)' : ''}. Alasan: ${t.alasan || 'belum diisi'}. Dibutuhkan: ${t.butuh || 'belum diisi'}. PIC ${pic}.`,
-        act: base,
+        teks: `${c} ${t.judul} (PIC ${pic})`,
+        act: [...buka, ['tl', sg, 'Buka timeline']],
       });
-    } else if (t.milestone && t.tenggat <= addDays(td, 14)) {
-      const w = waiting(t);
+    if (t.pic !== me.id) return;
+    // lewat deadline → PIC
+    if (ld > 0)
       P({
-        id: 'msn:' + t.id + ':' + t.tenggat + (w ? ':w' : ''),
-        p: 1,
-        tag: 'Milestone mendekat',
-        c: 'mid',
+        id: 'late:' + t.id + ':' + t.tenggat,
+        p: 0,
+        tag: 'Lewat deadline ' + ld + ' hari' + (ld > 3 ? ' · dieskalasi ke Manager' : ''),
+        c: ld > 3 ? 'lo' : 'mid',
         sg,
         d: t.tenggat,
-        teks: `${c} ${t.judul} jatuh pada ${dmy(t.tenggat)} (${dd(td, t.tenggat)} hari lagi).${w ? ' Prasyarat ' + tcode(w) + ' ' + w.judul + ' belum selesai.' : ''}`,
-        act: base,
+        teks: `${c} ${t.judul} lewat deadline ${dmy(t.tenggat)}. Geser deadline, tandai 🚩 kendala, atau tutup tugasnya.`,
+        act: buka,
       });
-    } else if (t.status === 'todo' && t.mulai && t.mulai < td && t.pic === me.id && !waiting(t))
-      P({
-        id: 'start:' + t.id + ':' + t.mulai,
-        p: 2,
-        tag: 'Seharusnya sudah mulai',
-        c: 'mid',
-        sg,
-        d: t.mulai,
-        teks: `${c} ${t.judul} dijadwalkan mulai ${dmy(t.mulai)} tapi statusnya masih belum mulai.`,
-        act: base,
-      });
-    else if (t.pic === me.id && (t.ext || 0) >= MAXEXT && t.tenggat && t.tenggat <= addDays(td, 3))
-      P({
-        id: 'extmax:' + t.id + ':' + t.tenggat,
-        p: 1,
-        tag: 'Kesempatan perpanjangan habis',
-        c: 'mid',
-        sg,
-        d: t.tenggat,
-        teks: `${c} ${t.judul} bertenggat ${dmy(t.tenggat)} dan sudah ${MAXEXT} kali diperpanjang. Perpanjangan berikutnya perlu persetujuan Manager.`,
-        act: base,
-      });
-    else if (t.pic === me.id && t.tenggat && t.tenggat <= addDays(td, 3))
+    // deadline 3 hari ke depan → PIC
+    else if (t.tenggat && t.tenggat <= addDays(td, 3))
       P({
         id: 'soon:' + t.id + ':' + t.tenggat,
         p: 2,
-        tag: 'Tenggat dekat',
+        tag: 'Deadline dekat',
         c: 'mid',
         sg,
         d: t.tenggat,
-        teks: `${c} ${t.judul} bertenggat ${dmy(t.tenggat)}${dd(td, t.tenggat) === 0 ? ', hari ini' : ', ' + dd(td, t.tenggat) + ' hari lagi'}.`,
-        act: base,
+        teks: `${c} ${t.judul} deadline ${dmy(t.tenggat)}${dd(td, t.tenggat) === 0 ? ', hari ini' : ', ' + dd(td, t.tenggat) + ' hari lagi'}.`,
+        act: buka,
       });
   });
+  // arahan belum jadi tugas
   S.notes.forEach((n) => {
     if (
       n.done ||
@@ -628,6 +284,12 @@ function allMsgs0() {
       S.tasks.some((t) => t.dariCatatan === n.id)
     )
       return;
+    if (sa) {
+      // Manager: arahan yang lama atau portofolio tanpa Admin Grup; Super Admin lain: program yang ia pegang
+      const lama = wdays((n.dibuat || '').slice(0, 10) || n.tanggal, td) > 2,
+        hasAdm = S.users.some((u) => u.aktif && u.role === 'admin' && (u.grup || []).includes(n.grup));
+      if (mg ? !(lama || !hasAdm) : !subs(n.grup).some((x) => x.pj === me.id)) return;
+    }
     const a = [];
     if (can.create(n.grup)) a.push(['nmk', n.id, 'Jadikan tugas']);
     if (can.tick(n)) a.push(['ndone', n.id, 'Tandai sudah ditindaklanjuti']);
@@ -651,102 +313,35 @@ function allMsgs0() {
   return L.sort((a, b) => a.p - b.p || (a.d || '9').localeCompare(b.d || '9'));
 }
 const msgs = () => allMsgs().filter((m) => !snzd(m.id));
+// arahan → tugas: prioritas = ya, tanpa tag; program ditebak dari teks arahan di portofolionya
 function noteToTask(n) {
-  const sg = subs(n.grup).find((s) => can.create(s.id));
+  const ok = (s) => s.parent === n.grup && can.create(s.id),
+    sg = guessProg(n.teks, ok) || (subs(n.grup).find((s) => can.create(s.id)) || {}).id;
   if (!sg) {
     toast('Buat program dulu di grup ini.');
     return;
   }
   openTask(null, {
-    tags: ['#arahan', tagSlug(n.sumber)],
     judul: n.teks.slice(0, 160),
-    subgrup: sg.id,
+    subgrup: sg,
     prioritas: 'tinggi',
-    catatan: 'Dari catatan ' + srcName(n.sumber) + (n.tanggal ? ' ' + dmy(n.tanggal) : '') + ': ' + n.teks,
+    catatan: 'Dari arahan ' + srcName(n.sumber) + (n.tanggal ? ' ' + dmy(n.tanggal) : '') + ': ' + n.teks,
     dariCatatan: n.id,
   });
 }
-function autoBack(id) {
-  const t = tById(id);
-  if (!t || t.status !== 'done' || !t.autoTerima || !mgrRecv()) return;
-  if (wdays(t.autoTerima.slice(0, 10), today()) > 2) {
-    toast('Batas 2 hari kerja untuk mengembalikan sudah lewat.');
-    return;
-  }
-  t.status = 'review';
-  t.diajukanPada = t.diajukanPada || t.selesaiPada;
-  t.selesaiPada = '';
-  t.autoTerima = '';
-  reviewTask(id, false);
-}
 function doAct(a, r) {
-  if (a === 'autoback') {
-    autoBack(r);
-    return;
-  }
-  if (a === 'lap') {
-    openLap();
-    return;
-  }
-  if (a === 'hist') {
-    RW.showB = true;
-    go('riwayat');
-    return;
-  }
-  if (a === 'rvok') {
-    reviewTask(r, true);
-    return;
-  }
-  if (a === 'rvback') {
-    reviewTask(r, false);
-    return;
-  }
-  if (a === 'tack') {
-    const t = tById(r);
-    if (t) {
-      t.ack = { ...(t.ack || {}), [me.id]: new Date().toISOString() };
-      commit('melihat tugas selesai', t.judul);
-    }
-    return;
-  }
-  if (a === 'tterima') {
-    const t = tById(r);
-    if (t) {
-      t.diterima = new Date().toISOString();
-      commit('menerima tugas dari ' + uName(t.ditugaskanOleh), t.judul);
-      toast('Tugas diterima. ' + uName(t.ditugaskanOleh) + ' bisa melihatnya di log.');
-    }
-    return;
-  }
-  if (a === 'aok') {
-    decideAcc(r, true);
-    return;
-  }
-  if (a === 'ano') {
-    decideAcc(r, false);
-    return;
-  }
-  if (a === 'agenda') {
-    viewAgenda(r);
-    return;
-  }
+  if (a === 'lap') return openLap();
+  if (a === 'rvok') return openReview(r, 'ok');
+  if (a === 'rvback') return openReview(r, 'back');
+  if (a === 'agenda') return viewAgenda(r);
   if (a === 'olink') {
     const g = aById(r);
     if (g && /^https:\/\//i.test(g.tautan || '')) window.open(g.tautan, '_blank', 'noopener');
     return;
   }
-  if (a === 'lproc') {
-    setLay(r, 'diproses');
-    return;
-  }
-  if (a === 'lsiap') {
-    setLay(r, 'siap');
-    return;
-  }
-  if (a === 'ltolak') {
-    setLay(r, 'ditolak');
-    return;
-  }
+  if (a === 'lproc') return setLay(r, 'diproses');
+  if (a === 'lsiap') return setLay(r, 'siap');
+  if (a === 'ltolak') return setLay(r, 'ditolak');
   if (a === 'pread') readMsg(r);
   else if (a === 'preply') replyMsg(r);
   else if (a === 'pview') viewMsg(r);
@@ -770,85 +365,7 @@ function doAct(a, r) {
     }
   }
 }
-// ---- review hasil tugas ----
-function reviewTask(id, ok) {
-  const t = tById(id);
-  if (!t || t.status !== 'review' || !(me.id === reviewerOf(t) || mgrRecv())) return;
-  const now = new Date().toISOString();
-  if (ok) {
-    Object.assign(t, {
-      status: 'done',
-      selesaiPada: t.diajukanPada || now,
-      reviewOleh: me.id,
-      reviewPada: now,
-      revisi: null,
-      komentar: [...(t.komentar || []), { by: me.id, at: now, teks: 'Hasil diterima.' }],
-      diubahOleh: me.id,
-      diubahPada: now,
-    });
-    commit('menerima hasil ' + tcode(t), t.judul);
-    toast('Hasil diterima. ' + uName(t.pic) + ' mendapat pemberitahuan.');
-    return;
-  }
-  const def = t.tenggat && t.tenggat > addDays(today(), 2) ? t.tenggat : addDays(today(), 2);
-  modal(
-    `<form id="rvF">${head('Kembalikan untuk revisi')}<p class="note">${esc(tcode(t) + ' ' + t.judul)} · PIC ${esc(uName(t.pic))}<br>Hasil diserahkan: ${esc(t.hasil || '-')}</p><label for="rvT">Apa yang perlu diperbaiki<textarea id="rvT" maxlength="600" required placeholder="mis. lengkapi dengan jadwal COD dan kebutuhan feedstock per bulan"></textarea></label><label for="rvD">Tenggat revisi<input type="date" id="rvD" value="${def}"></label><p class="note">Tenggat revisi tidak memakai jatah perpanjangan PIC. Skor ketepatan jadwal tetap dihitung dari tenggat awal.</p><div class="row act"><button class="btn" type="submit">Kembalikan</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
-    (b) => {
-      b.querySelector('#rvF').onsubmit = (e) => {
-        e.preventDefault();
-        const tx = b.querySelector('#rvT').value.trim(),
-          nd = b.querySelector('#rvD').value;
-        if (!tx) return;
-        t.status = 'run';
-        t.revisi = { oleh: me.id, at: now, teks: tx };
-        t.komentar = [...(t.komentar || []), { by: me.id, at: now, teks: 'Dikembalikan untuk revisi: ' + tx }];
-        if (nd && nd !== t.tenggat) {
-          t.extLog = [...(t.extLog || []), { dari: t.tenggat, ke: nd, by: me.id, at: now, revisi: true }];
-          t.tenggat = nd;
-        }
-        t.diajukanPada = '';
-        t.diubahOleh = me.id;
-        t.diubahPada = now;
-        closeM();
-        commit('mengembalikan ' + tcode(t) + ' untuk revisi', tx);
-        toast('Dikembalikan ke ' + uName(t.pic) + ' dengan komentar.');
-      };
-    },
-  );
-}
-const rvwRows = (t) => {
-  const sd = (t.diajukanPada || '').slice(0, 10);
-  return [
-    ['Tenggat', t.tenggat ? dmy(t.tenggat) : ''],
-    ['Diserahkan', sd ? dmy(sd) + (t.tenggat ? (sd > t.tenggat ? ' · terlambat' : ' · tepat waktu') : '') : ''],
-    ['Hasil', t.hasil || '-'],
-  ];
-};
-const blkRows = (t, hs) => [
-  ['Sejak', hs ? dmy(hs) : ''],
-  ['Tenggat', t.tenggat ? dmy(t.tenggat) + (isLate(t) ? ' · telat ' + lateDays(t) + ' hari' : '') : ''],
-  ['Alasan', t.alasan || 'belum diisi'],
-  ['Dibutuhkan', t.butuh || 'belum diisi'],
-  ['PIC', uName(t.pic)],
-];
-function decideAcc(id, ok) {
-  const t = tById(id);
-  if (!t || t.acc !== 'menunggu' || !can.decide()) return;
-  const now = new Date().toISOString();
-  t.acc = ok ? 'disetujui' : 'ditolak';
-  t.accOleh = me.id;
-  t.accPada = now;
-  if (!ok) {
-    t.tenggat = addDays(t.mulai || today(), MAXDUR);
-  }
-  t.accKe = t.tenggat;
-  t.baseline = t.tenggat;
-  t.diubahOleh = me.id;
-  t.diubahPada = now;
-  commit((ok ? 'menyetujui' : 'menolak') + ' durasi tugas ' + tcode(t), t.judul);
-  toast(ok ? 'Durasi disetujui.' : 'Durasi ditolak, tenggat dibatasi ' + MAXDUR + ' hari (' + dmy(t.tenggat) + ').');
-}
-// ---- pesan, penugasan, persetujuan perpanjangan ----
+// ---- pesan ----
 const pById = (id) => (S.pesan || []).find((p) => p.id === id);
 function readMsg(id) {
   const p = pById(id);
@@ -895,47 +412,8 @@ function replyMsg(id) {
     },
   );
 }
-function cancelTask(t, alasan, by) {
-  const now = new Date().toISOString();
-  S.tasks = S.tasks.filter((x) => x.id !== t.id);
-  S.batal = S.batal || [];
-  S.batal.unshift({ ...t, batalOleh: by || me.id, batalPada: now, batalAlasan: alasan, batalStatus: t.status });
-  commit('membatalkan tugas ' + tcode(t) + ' · alasan: ' + alasan, t.judul);
-}
-function askBatal(id, direct) {
-  const t = tById(id);
-  if (!t) return;
-  modal(
-    `<form id="bF">${head(direct ? 'Batalkan tugas' : 'Ajukan pembatalan tugas')}<p class="note">${esc(tcode(t) + ' ' + t.judul)} · PIC ${esc(uName(t.pic))}${t.ditugaskanOleh ? ' · diberikan ' + esc(uName(t.ditugaskanOleh)) : ''}</p><label for="bW">Alasan pembatalan (wajib)<input id="bW" maxlength="200" required placeholder="mis. digabung ke tugas 1.3-2, atau arahan VP dibatalkan"></label><p class="note">${direct ? 'Tugas tidak dihapus. Ia keluar dari papan, timeline, dan skor, tetapi tetap tersimpan di Riwayat bagian Dibatalkan beserta alasannya.' + (t.pic !== me.id ? ' PIC mendapat pemberitahuan.' : '') : 'Diputuskan Manager. Sampai disetujui, tugas tetap berjalan.'}</p><div class="row act"><button class="btn ${direct ? 'd' : ''}" type="submit">${direct ? 'Batalkan tugas' : 'Ajukan'}</button><button class="btn g" type="button" data-close>Kembali</button></div></form>`,
-    (b) => {
-      b.querySelector('#bF').onsubmit = (e) => {
-        e.preventDefault();
-        const w = b.querySelector('#bW').value.trim();
-        if (!w) return;
-        closeM();
-        if (direct) {
-          cancelTask(t, w);
-          toast('Tugas dibatalkan dan tersimpan di Riwayat.');
-          return;
-        }
-        S.req = S.req || [];
-        S.req.push({
-          id: uid('r'),
-          jenis: 'batal',
-          task: t.id,
-          by: me.id,
-          at: new Date().toISOString(),
-          status: 'menunggu',
-          alasan: w,
-        });
-        commit('mengajukan pembatalan ' + tcode(t) + ' ke Manager', t.judul);
-        toast('Pengajuan pembatalan dikirim ke Manager.');
-      };
-    },
-  );
-}
 function askPic(id) {
-  const t = tById(id);
+  const t = tAny(id);
   if (!t) return;
   modal(
     `<form id="aF">${head('Ajukan pengalihan PIC')}<p class="note">${esc(tcode(t) + ' ' + t.judul)} · PIC sekarang ${esc(uName(t.pic))}${t.ditugaskanOleh ? ' · diberikan ' + esc(uName(t.ditugaskanOleh)) : ''}</p><label for="aP">Usulan PIC baru<select id="aP" required>${workers()
@@ -970,81 +448,39 @@ function askPic(id) {
   );
 }
 function decideReq(id, ok) {
-  {
-    const r = (S.req || []).find((x) => x.id === id);
-    if (r && r.jenis === 'batal') {
-      const t = tById(r.task);
-      if (!t || r.status !== 'menunggu' || !can.decide()) return;
-      r.status = ok ? 'disetujui' : 'ditolak';
-      r.oleh = me.id;
-      r.diputus = new Date().toISOString();
-      if (ok) {
-        cancelTask(t, r.alasan + ' (diajukan ' + uName(r.by) + ')');
-        toast('Tugas dibatalkan dan tersimpan di Riwayat.');
-      } else {
-        commit('menolak pembatalan ' + tcode(t), t.judul);
-        toast('Pembatalan ditolak. Tugas tetap berjalan.');
-      }
-      return;
-    }
-    if (r && r.jenis === 'pic') {
-      const t = tById(r.task);
-      if (!t || r.status !== 'menunggu' || !can.decide()) return;
-      const now = new Date().toISOString();
-      r.status = ok ? 'disetujui' : 'ditolak';
+  const r = (S.req || []).find((x) => x.id === id),
+    t = r && tAny(r.task);
+  if (!r || !t || r.jenis !== 'pic' || r.status !== 'menunggu' || !can.decide()) return;
+  const now = new Date().toISOString(),
+    putus = (st) => {
+      r.status = st;
       r.oleh = me.id;
       r.diputus = now;
-      if (ok) {
-        if (t.status === 'done' || t.status === 'review') {
-          r.status = 'ditolak';
-          commit('menolak pengalihan PIC (hasil sudah diserahkan)', t.judul);
-          toast('Hasil sudah diserahkan, PIC tidak bisa dialihkan.');
-          return;
-        }
-        t.pic = r.ke;
-        t.ditugaskanOleh = t.ditugaskanOleh || me.id;
-        t.ditugaskanPada = now;
-        t.diterima = '';
-        t.komentar = [
-          ...(t.komentar || []),
-          {
-            by: me.id,
-            at: now,
-            teks: 'PIC dialihkan dari ' + uName(r.dari) + ' ke ' + uName(r.ke) + '. Alasan: ' + r.alasan,
-          },
-        ];
-        t.diubahOleh = me.id;
-        t.diubahPada = now;
+    };
+  if (!ok) {
+    putus('ditolak');
+    commit('menolak pengalihan PIC ' + tcode(t) + ' ke ' + uName(r.ke), t.judul);
+    toast('Pengalihan ditolak. PIC tetap ' + uName(t.pic) + '.');
+    return;
+  }
+  if (!isOpen(t)) {
+    putus('ditolak');
+    commit('menolak pengalihan PIC (tugas sudah ditutup)', t.judul);
+    toast('Tugas sudah ditutup, PIC tidak bisa dialihkan.');
+    return;
+  }
+  DB.tugas('ubah_tugas', { p_id: t.id, p_perubahan: { pic_id: r.ke } })
+    .then(() => {
+      const r2 = (S.req || []).find((x) => x.id === id);
+      if (r2) {
+        r2.status = 'disetujui';
+        r2.oleh = me.id;
+        r2.diputus = now;
       }
-      commit((ok ? 'menyetujui' : 'menolak') + ' pengalihan PIC ' + tcode(t) + ' ke ' + uName(r.ke), t.judul);
-      toast(
-        ok
-          ? 'PIC dialihkan ke ' + uName(r.ke) + '. Ia perlu menerima tugasnya.'
-          : 'Pengalihan ditolak. PIC tetap ' + uName(t.pic) + '.',
-      );
-      return;
-    }
-  }
-  const r = (S.req || []).find((x) => x.id === id),
-    t = r && tById(r.task);
-  if (!r || !t || r.status !== 'menunggu' || !can.decide()) return;
-  const now = new Date().toISOString();
-  r.status = ok ? 'disetujui' : 'ditolak';
-  r.oleh = me.id;
-  r.diputus = now;
-  if (ok) {
-    t.extLog = [...(t.extLog || []), { dari: r.dari, ke: r.ke, by: r.by, oleh: me.id, at: now, disetujui: true }];
-    t.tenggat = r.ke;
-    if (t.mulai && t.mulai > t.tenggat) t.mulai = t.tenggat;
-    t.diubahOleh = me.id;
-    t.diubahPada = now;
-  }
-  commit((ok ? 'menyetujui' : 'menolak') + ' perpanjangan ' + tcode(t) + ' ke ' + dmy(r.ke), t.judul);
-  toast(
-    ok
-      ? 'Perpanjangan disetujui. Tenggat baru ' + dmy(r.ke) + '.'
-      : 'Perpanjangan ditolak. Tenggat tetap ' + dmy(t.tenggat) + '.',
-  );
+      commit('menyetujui pengalihan PIC ' + tcode(t) + ' ke ' + uName(r.ke), t.judul);
+      toast('PIC dialihkan ke ' + uName(r.ke) + '.');
+    })
+    .catch((e) => toast(e.message));
 }
 function compose(pre) {
   const R = S.users.filter((u) => u.aktif && u.id !== me.id && u.role !== 'viewer'),
@@ -1052,8 +488,8 @@ function compose(pre) {
   modal(
     `<form id="cF">${head('Kirim pesan ke tim')}<fieldset class="steps"><legend>Kepada</legend><label class="ck"><input type="checkbox" id="cAll"> Semua tim</label>${R.map((u) => `<label class="ck"><input type="checkbox" class="cTo" value="${esc(u.id)}" ${sel.includes(u.id) ? 'checked' : ''}> ${esc(u.nama)} <span class="note">· ${esc(u.jabatan || roleName(u.role))}</span></label>`).join('')}</fieldset>
 <label for="cT">Pesan<textarea id="cT" maxlength="1000" required></textarea></label>
-${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan juga tugas untuk setiap penerima</label>' : '<input type="checkbox" id="cTask" hidden>'}
-<div id="cTk" class="steps" hidden style="display:flex;flex-direction:column;gap:10px"><label for="cJ">Judul tugas<input id="cJ" maxlength="160"></label><div class="g2"><label for="cS">Program<select id="cS">${subOpts('', (s) => can.create(s.id))}</select></label><label for="cD">Tenggat<input type="date" id="cD" value="${addDays(today(), 7)}"></label></div><label for="cG">Tag (opsional, diisi otomatis)<input id="cG" maxlength="300" placeholder="#rapat-direksi #bio-h2 #bahan-paparan"></label></div>
+${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan juga tugas untuk setiap penerima (prioritas)</label>' : '<input type="checkbox" id="cTask" hidden>'}
+<div id="cTk" class="steps" hidden style="display:flex;flex-direction:column;gap:10px"><label for="cJ">Judul tugas<input id="cJ" maxlength="300"></label><div class="g2"><label for="cS">Program<select id="cS">${subOpts('', (s) => can.create(s.id))}</select></label><label for="cD">Deadline<input type="date" id="cD" value="${addDays(today(), 7)}"></label></div></div>
 <p class="note bad" id="cM"></p><div class="row act"><button class="btn" type="submit">Kirim</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const all = b.querySelector('#cAll');
@@ -1064,10 +500,14 @@ ${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan j
       const tk = b.querySelector('#cTask');
       tk.onchange = () => {
         b.querySelector('#cTk').hidden = !tk.checked;
-        if (tk.checked && !b.querySelector('#cJ').value)
-          b.querySelector('#cJ').value = b.querySelector('#cT').value.trim().slice(0, 160);
+        if (tk.checked && !b.querySelector('#cJ').value) {
+          const tx = b.querySelector('#cT').value.trim();
+          b.querySelector('#cJ').value = tx.slice(0, 160);
+          const g = guessProg(tx, (s) => can.create(s.id));
+          if (g) b.querySelector('#cS').value = g;
+        }
       };
-      b.querySelector('#cF').onsubmit = (e) => {
+      b.querySelector('#cF').onsubmit = async (e) => {
         e.preventDefault();
         const m = b.querySelector('#cM'),
           ke = [...b.querySelectorAll('.cTo:checked')].map((x) => x.value),
@@ -1080,65 +520,45 @@ ${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan j
           m.textContent = 'Tulis pesannya.';
           return;
         }
+        const j = b.querySelector('#cJ').value.trim() || tx.slice(0, 160),
+          sg = b.querySelector('#cS').value,
+          dl = b.querySelector('#cD').value,
+          picT = tk.checked
+            ? ke.filter((i) => {
+                const u = uById(i);
+                return u && u.role !== 'pimpinan';
+              })
+            : [];
+        if (tk.checked && (!sg || !dl || dl < today())) {
+          m.textContent = 'Pilih program dan deadline (hari ini atau sesudahnya) untuk tugasnya.';
+          return;
+        }
         const now = new Date().toISOString();
         S.pesan = S.pesan || [];
-        S.pesan.push({ id: uid('p'), dari: me.id, ke, teks: tx, at: now, baca: {}, balasan: [] });
+        S.pesan.push({ id: uid(), dari: me.id, ke, teks: tx, at: now, baca: {}, balasan: [] });
+        closeM();
+        commit('mengirim pesan ke ' + ke.map(uName).join(', '), tx);
         let nT = 0;
-        if (tk.checked) {
-          const j = b.querySelector('#cJ').value.trim() || tx.slice(0, 160),
-            sg = b.querySelector('#cS').value,
-            dl = b.querySelector('#cD').value;
-          if (!sg || !dl) {
-            m.textContent = 'Pilih program dan tenggat untuk tugasnya.';
-            S.pesan.pop();
-            return;
-          }
-          const tg = fillTags(parseTags(b.querySelector('#cG').value), j, sg);
-          ke.filter((i) => {
-            const u = uById(i);
-            return u && u.role !== 'pimpinan';
-          }).forEach((i) => {
-            S.tasks.push({
-              id: uid('t'),
-              no: nextNo(sg),
-              subgrup: sg,
-              judul: j,
-              inisiatif: '',
-              status: 'todo',
-              prioritas: 'tinggi',
-              pic: i,
-              mulai: today(),
-              tenggat: dl,
-              baseline: dl,
-              milestone: false,
-              menunggu: '',
-              terkait: '',
-              tautan: '',
-              catatan: 'Dari pesan ' + uName(me.id) + ': ' + tx,
-              tags: tg,
-              ditugaskanOleh: me.id,
-              ditugaskanPada: now,
-              diterima: '',
-              ack: {},
-              acc: '',
-              langkah: [],
-              alasan: '',
-              butuh: '',
-              hasil: '',
-              terhambatSejak: '',
-              ext: 0,
-              extLog: [],
-              dibuatOleh: me.id,
-              dibuatPada: now,
-              diubahOleh: me.id,
-              diubahPada: now,
-              selesaiPada: '',
+        for (const i of picT) {
+          try {
+            await DB.tugas('tambah_tugas', {
+              p_judul: j,
+              p_program_id: sg,
+              p_pic_id: i,
+              p_mulai: today(),
+              p_tenggat: dl,
+              p_prioritas: true,
+              p_catatan: 'Dari pesan ' + uName(me.id) + ': ' + tx,
             });
             nT++;
-          });
+          } catch (err) {
+            toast('Tugas untuk ' + uName(i) + ' gagal dibuat: ' + err.message);
+          }
         }
-        closeM();
-        commit('mengirim pesan ke ' + ke.map(uName).join(', ') + (nT ? ' dan memberi ' + nT + ' tugas' : ''), tx);
+        if (nT) {
+          addLog('memberi ' + nT + ' tugas dari pesan', j);
+          save();
+        }
         toast('Pesan terkirim' + (nT ? ' dan ' + nT + ' tugas dibuat.' : '.'));
       };
     },
@@ -1170,10 +590,10 @@ function sentPanel() {
 }
 function asgPanel() {
   const L = S.tasks
-    .filter((t) => t.dibuatOleh === me.id)
-    .sort((a, b) => (a.status === 'done') - (b.status === 'done') || (a.tenggat || '9').localeCompare(b.tenggat || '9'))
+    .filter((t) => t.dibuatOleh === me.id || t.ditugaskanOleh === me.id)
+    .sort((a, b) => !isOpen(a) - !isOpen(b) || (a.tenggat || '9').localeCompare(b.tenggat || '9'))
     .slice(0, 8);
-  return `<div class="panel"><h2>Penugasan dari Anda</h2><ul class="att">${L.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${stName(t.status)}${t.tenggat ? ' · tenggat ' + dmy(t.tenggat) : ''}${isLate(t) ? ' · <span class="bad">telat ' + lateDays(t) + ' hari</span>' : ''}</span></button></li>`).join('') || '<li><p class="empty">Belum ada tugas yang Anda berikan.</p></li>'}</ul></div>`;
+  return `<div class="panel"><h2>Penugasan dari Anda</h2><ul class="att">${L.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${kolName(kolomOf(t))}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}${isLate(t) ? ' · <span class="bad">lewat ' + lateDays(t) + ' hari</span>' : ''}${adaKendala(t) ? ' · 🚩' : ''}</span></button></li>`).join('') || '<li><p class="empty">Belum ada tugas yang Anda berikan.</p></li>'}</ul></div>`;
 }
 const rowsH = (m) =>
   `${m.judul ? `<p class="mt">${esc(m.judul)}</p>` : ''}<dl class="mrows">${m.rows
@@ -1186,34 +606,24 @@ function msgH(m, sn) {
 }
 let KB = '';
 const GOLD = [
+  ['Satu tugas, satu PIC, satu deadline', 'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.'],
+  ['Ada kendala? Tandai 🚩 dan tulis butuh bantuan apa', 'Tulis juga dari siapa bantuannya, supaya bisa dibantu.'],
   [
-    'Satu tugas, satu PIC, satu tenggat',
-    'Tenggat paling lama seminggu. Pekerjaan yang lebih panjang dipecah per minggu.',
-  ],
-  [
-    'Ada kendala? Tandai Terkendala dan tulis sebabnya',
-    'Tulis juga apa yang dibutuhkan dan dari siapa, supaya bisa dibantu.',
-  ],
-  [
-    'Selesai? Lampirkan hasilnya',
-    'Nomor surat, nama dokumen, atau tautan. Reviewer menerima atau mengembalikan dengan komentar.',
+    'Selesai atau tidak bisa? Tutup dengan catatan, Manager menilai',
+    'Lampirkan link hasil bila ada. Manager memberi ✓ Sudah oke atau ↩ Belum oke dengan catatan.',
   ],
 ];
 const goldH = () => `<ol class="gold">${GOLD.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`;
 const DIG = [
-  ['done', 'Tugas selesai'],
-  ['vpd', 'Tugas dari Anda selesai'],
-  ['rva', 'Hasil Anda diterima'],
-  ['accd', 'Keputusan durasi'],
-  ['reqd', 'Keputusan atas permintaan Anda'],
+  ['asg', 'Tugas baru diberikan'],
+  ['ok', 'Sudah oke'],
+  ['soon', 'Deadline 3 hari ke depan'],
+  ['jdl', 'Judul tugas diubah'],
+  ['reqd', 'Keputusan pengalihan PIC'],
   ['layd', 'Ruangan & konsumsi'],
   ['rpl', 'Balasan pesan'],
-  ['jdl', 'Judul tugas diubah'],
-  ['auto', 'Diterima otomatis · bisa dikembalikan sampai 2 hari kerja'],
-  ['lap', 'Laporan mingguan'],
-  ['btl', 'Tugas dibatalkan'],
   ['rem', 'Pengingat agenda'],
-  ['soon', 'Tenggat 3 hari ke depan'],
+  ['lap', 'Laporan mingguan'],
 ];
 function digestH(L) {
   if (!L.length) return '<p class="empty">Belum ada notifikasi baru.</p>';
@@ -1237,43 +647,15 @@ function digestH(L) {
     '',
   )}</div><div class="row act"><button type="button" class="btn g sm" data-digok>Tandai semua sudah dilihat</button></div>`;
 }
-const ontime = (t) => !!t.diajukanPada && (!t.tenggat || t.diajukanPada.slice(0, 10) <= t.tenggat);
-function bulkReview(ids) {
-  const now = new Date().toISOString();
-  let n = 0;
-  ids.forEach((id) => {
-    const t = tById(id);
-    if (!t || t.status !== 'review' || !(me.id === reviewerOf(t) || mgrRecv())) return;
-    Object.assign(t, {
-      status: 'done',
-      selesaiPada: t.diajukanPada || now,
-      reviewOleh: me.id,
-      reviewPada: now,
-      revisi: null,
-      komentar: [...(t.komentar || []), { by: me.id, at: now, teks: 'Hasil diterima (terima sekaligus).' }],
-      diubahOleh: me.id,
-      diubahPada: now,
-    });
-    n++;
-  });
-  if (n) {
-    commit('menerima ' + n + ' hasil tugas sekaligus', '');
-    toast(n + ' hasil diterima. PIC masing-masing mendapat pemberitahuan.');
-  }
-}
 const kindOf = (m) =>
-  /^(req|acc|lay|rvw):/.test(m.id)
-    ? 'acc'
-    : /^(done|accd|reqd|layd|rpl|rem|vpd|rva|soon|btl|lap|auto|jdl):/.test(m.id)
-      ? 'info'
-      : 'act';
+  /^(req|lay|rvw):/.test(m.id) ? 'acc' : /^(asg|ok|soon|jdl|reqd|layd|rpl|rem|lap):/.test(m.id) ? 'info' : 'act';
 const KTABS = [
-  ['acc', 'Persetujuan', 'Keputusan yang menunggu Anda'],
+  ['acc', 'Persetujuan', 'Tugas yang menunggu penilaian Anda, pengalihan PIC, dan permintaan layanan'],
   ['act', 'Perlu tindakan', 'Tugas, arahan, dan pesan yang perlu ditindaklanjuti'],
   [
     'info',
     'Notifikasi',
-    'Ringkasan kabar hari ini: tugas selesai, keputusan, balasan, pengingat jadwal, dan tenggat dekat. Tidak perlu ditindaklanjuti satu per satu',
+    'Kabar terbaru: tugas baru, tugas sudah oke, deadline dekat, keputusan, balasan, dan pengingat jadwal. Tidak perlu ditindaklanjuti satu per satu',
   ],
 ];
 function mgrPanel() {
@@ -1281,24 +663,37 @@ function mgrPanel() {
   if (!M || M.id === me.id) return '';
   const td = today(),
     A = S.tasks
-      .filter((t) => t.pic === M.id && t.status !== 'done')
+      .filter((t) => t.pic === M.id && isOpen(t))
       .sort((a, b) => (a.tenggat || '9').localeCompare(b.tenggat || '9')),
-    dn = S.tasks.filter(
-      (t) => t.pic === M.id && t.status === 'done' && t.selesaiPada && t.selesaiPada.slice(0, 10) >= addDays(td, -7),
-    ).length;
+    dn = S.tasks.filter((t) => t.pic === M.id && selesaiOk(t) && tglTutup(t) >= addDays(td, -7)).length;
   return ddH(
     'mgr',
     'Yang sedang dikerjakan Manager',
     A.length,
-    `<p class="note" style="margin-bottom:6px">${esc(M.nama)} · ${A.length} tugas aktif · ${dn} selesai 7 hari terakhir. Aturan tenggat dan laporan yang sama berlaku untuk Manager.</p><ul class="att">${
+    `<p class="note" style="margin-bottom:6px">${esc(M.nama)} · ${A.length} tugas open · ${dn} selesai 7 hari terakhir.</p><ul class="att">${
       A.slice(0, 5)
         .map(
           (t) =>
-            `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${LSTN[t.status]} · ${dmy(t.tenggat)}${isLate(t) ? ' · <span class="bad">telat ' + lateDays(t) + ' hari</span>' : ''}${shift(t) > 0 ? ' · bergeser +' + shift(t) + ' hari' : ''}</span></button></li>`,
+            `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${kolName(kolomOf(t))} · ${dmy(t.tenggat)}${isLate(t) ? ' · <span class="bad">lewat ' + lateDays(t) + ' hari</span>' : ''}${adaKendala(t) ? ' · 🚩' : ''}</span></button></li>`,
         )
-        .join('') || '<li><p class="empty">Tidak ada tugas aktif.</p></li>'
+        .join('') || '<li><p class="empty">Tidak ada tugas open.</p></li>'
     }</ul>`,
   );
+}
+// ringkasan tugas saya (pengganti panel skor kinerja)
+function sayaPanel() {
+  const A = S.tasks.filter((t) => t.pic === me.id),
+    o = A.filter(isOpen),
+    td = today(),
+    n = (f) => A.filter(f).length;
+  const K = [
+    ['Tugas open', o.length, ''],
+    ['🚩 Kendala', o.filter(adaKendala).length, 'bad'],
+    ['Lewat deadline', o.filter(isLate).length, 'bad'],
+    ['Menunggu review', n((t) => kolomOf(t) === 'menunggu_review'), ''],
+    ['Selesai 7 hari', n((t) => selesaiOk(t) && tglTutup(t) >= addDays(td, -7)), ''],
+  ];
+  return `<div class="panel kin"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Tugas saya</h2><button type="button" class="lk" data-lap>Laporan mingguan</button></div><div class="kin5">${K.map(([l, v, c]) => `<button type="button" data-mine><span>${l}</span><b class="${v && c ? c : ''}">${v}</b></button>`).join('')}</div></div>`;
 }
 function vKotak(v) {
   v.dataset.v = 'kotak';
@@ -1314,27 +709,17 @@ function vKotak(v) {
   const k = KB && G[KB] ? KB : G.acc.length ? 'acc' : G.act.length ? 'act' : 'info';
   const rel = (t) => me.role === 'superadmin' || (me.role === 'admin' && mine(t.subgrup)) || t.pic === me.id;
   const wk = S.tasks
-    .filter(
-      (t) => inScope(t) && rel(t) && t.status !== 'done' && t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 6),
-    )
+    .filter((t) => inScope(t) && rel(t) && isOpen(t) && t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 6))
     .sort((a, b) => a.tenggat.localeCompare(b.tenggat));
   const ag = (S.agenda || [])
     .filter((a) => !a.batal && agMine(a) && a.tanggal >= td && a.tanggal <= addDays(td, 7))
     .sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam));
   const tab = KTABS.find((x) => x[0] === k);
-  const bulk =
-    k === 'acc'
-      ? G.acc
-          .filter((m) => m.id.startsWith('rvw:'))
-          .map((m) => tById(m.id.split(':')[1]))
-          .filter((t) => t && ontime(t))
-      : [];
   const seenG = (S.seen || {})[me.id];
   v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:10px">${anyCreate() ? '<button class="btn y" type="button" data-new>+ Tambah tugas</button>' : ''}${can.assign() ? '<button class="btn" type="button" data-asg>+ Beri tugas</button>' : ''}${can.msg() ? '<button class="btn" type="button" data-cmp>+ Kirim pesan</button>' : ''}${me.role !== 'anggota' ? '<button class="btn g" type="button" data-rakor>Bahan rakor</button>' : ''}${workers().some((u) => u.id === me.id) ? '' : '<button class="btn g" type="button" data-lap>Laporan mingguan</button>'}</div>
-${seenG ? '' : `<div class="panel goldp"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Cukup ingat 3 hal ini</h2><button class="btn sm" type="button" data-gok>Mengerti</button></div>${goldH()}<p class="note">Aturan lain (toleransi tenggat, persetujuan, eskalasi) dijalankan sistem dan muncul di Kotak masuk saat diperlukan.</p></div>`}
+${seenG ? '' : `<div class="panel goldp"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Cukup ingat 3 hal ini</h2><button class="btn sm" type="button" data-gok>Mengerti</button></div>${goldH()}<p class="note">Eskalasi dan pengingat dijalankan sistem dan muncul di Kotak masuk saat diperlukan.</p></div>`}
 <div class="two"><div class="panel"><div class="seg ibx" role="tablist" aria-label="Kotak masuk">${KTABS.map(([key, l]) => `<button type="button" role="tab" data-kb="${key}" aria-pressed="${k === key}">${l}<span class="nb2${key !== 'info' && G[key].length ? ' on' : ''}">${G[key].length}</span></button>`).join('')}</div>
 <p class="note" style="margin:10px 0">${tab[2]}.</p>
-${bulk.length ? `<div class="bulk"><span>${bulk.length} hasil diserahkan tepat waktu.</span><button type="button" class="btn sm" data-bulk="${esc(bulk.map((t) => t.id).join(','))}">Terima semua yang tepat waktu (${bulk.length})</button></div>` : ''}
 ${k === 'info' ? digestH(G.info) : `<ul class="inbox">${G[k].map((m) => msgH(m, false)).join('') || `<li class="empty">${k === 'acc' ? 'Tidak ada persetujuan yang menunggu.' : 'Tidak ada yang perlu ditindaklanjuti.'}</li>`}</ul>`}
 ${
   k !== 'info' && Z.filter((m) => kindOf(m) === k).length
@@ -1345,21 +730,8 @@ ${
         .join('')}</ul></details>`
     : ''
 }</div>
-${
-  workers().some((u) => u.id === me.id)
-    ? (() => {
-        const m0 = monday(td),
-          W = wkScore(me.id, m0, addDays(m0, 6)),
-          P = perf(me.id),
-          I = initStat(me.id);
-        return (
-          `<div class="stackv"><div class="panel kin"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Kinerja saya</h2><button type="button" class="lk" data-lap>Laporan mingguan</button></div><div class="kin3"><div><span>Nilai minggu ini</span><b class="${scl(W.skor)}">${W.skor ?? '–'}</b><small>/ 20</small></div><div><span>Skor kinerja 90 hari</span><b class="${scl(P.skor)}">${P.cukup ? P.skor : '–'}</b><small>${P.cukup ? '/ 20' : 'data belum cukup'}</small></div><div><span>Inisiatif diterima</span><b>${I.acc}</b><small>90 hari</small></div></div></div>` +
-          mgrPanel()
-        );
-      })()
-    : '<div class="stackv">'
-}${ddH('agenda', 'Agenda 7 hari ke depan', ag.length, `<ul class="att">${ag.map((a) => `<li><button type="button" data-ag="${esc(a.id)}"><b>${esc(a.judul)}</b><span>${dmy(a.tanggal)} ${esc(a.jam)} · ${esc(tempatOf(a))}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada agenda.</p></li>'}</ul>`)}
-${ddH('tenggat', 'Tenggat 7 hari ke depan', wk.length, `<ul class="att">${wk.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${dmy(t.tenggat)} · ${esc(uName(t.pic))}${t.milestone ? ' · milestone' : ''}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada tenggat minggu ini.</p></li>'}</ul>`)}
+<div class="stackv">${workers().some((u) => u.id === me.id) ? sayaPanel() + mgrPanel() : ''}${ddH('agenda', 'Agenda 7 hari ke depan', ag.length, `<ul class="att">${ag.map((a) => `<li><button type="button" data-ag="${esc(a.id)}"><b>${esc(a.judul)}</b><span>${dmy(a.tanggal)} ${esc(a.jam)} · ${esc(tempatOf(a))}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada agenda.</p></li>'}</ul>`)}
+${ddH('tenggat', 'Deadline 7 hari ke depan', wk.length, `<ul class="att">${wk.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${dmy(t.tenggat)} · ${esc(uName(t.pic))}${t.milestone ? ' · ◆ milestone' : ''}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada deadline minggu ini.</p></li>'}</ul>`)}
 ${can.msg() ? sentPanel() : ''}</div></div>`;
   v.onclick = (e) => {
     const sm = e.target.closest('details[data-dd]>summary');
@@ -1377,24 +749,16 @@ ${can.msg() ? sentPanel() : ''}</div></div>`;
       render();
       return;
     }
-    if (e.target.closest('[data-cmp]')) {
-      compose();
-      return;
-    }
-    if (e.target.closest('[data-asg]')) {
-      openTask(null, { pic: '' });
-      return;
-    }
-    if (e.target.closest('[data-new]')) {
-      openTask(null);
-      return;
-    }
-    if (e.target.closest('[data-rakor]')) {
-      rakor();
-      return;
-    }
-    if (e.target.closest('[data-lap]')) {
-      openLap();
+    if (e.target.closest('[data-cmp]')) return compose();
+    if (e.target.closest('[data-asg]')) return openTask(null, { pic: '' });
+    if (e.target.closest('[data-new]')) return openTask(null);
+    if (e.target.closest('[data-rakor]')) return rakor();
+    if (e.target.closest('[data-lap]')) return openLap();
+    if (e.target.closest('[data-mine]')) {
+      TF.mine = true;
+      TF.pic = '';
+      TF.layout = 'papan';
+      go('tugas');
       return;
     }
     if (e.target.closest('[data-gok]')) {
@@ -1414,34 +778,15 @@ ${can.msg() ? sentPanel() : ''}</div></div>`;
       toast('Semua notifikasi ditandai sudah dilihat.');
       return;
     }
-    const bk = e.target.closest('[data-bulk]');
-    if (bk) {
-      if (!bk.dataset.arm) {
-        bk.dataset.arm = '1';
-        bk.textContent = 'Klik lagi untuk menerima ' + bk.dataset.bulk.split(',').length + ' hasil';
-        return;
-      }
-      bulkReview(bk.dataset.bulk.split(','));
-      return;
-    }
     const pv = e.target.closest('[data-pv]');
-    if (pv) {
-      viewMsg(pv.dataset.pv);
-      return;
-    }
+    if (pv) return viewMsg(pv.dataset.pv);
     const ag2 = e.target.closest('[data-ag]');
-    if (ag2) {
-      viewAgenda(ag2.dataset.ag);
-      return;
-    }
+    if (ag2) return viewAgenda(ag2.dataset.ag);
     const a = e.target.closest('[data-a]'),
       s = e.target.closest('[data-snz]'),
       u = e.target.closest('[data-uns]'),
       t = e.target.closest('[data-t]');
-    if (a) {
-      doAct(a.dataset.a, a.dataset.r);
-      return;
-    }
+    if (a) return doAct(a.dataset.a, a.dataset.r);
     if (s) {
       snooze(s.dataset.snz, s.dataset.perm ? 3650 : 1);
       render();

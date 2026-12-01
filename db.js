@@ -2,6 +2,7 @@
  * - Memuat seluruh data dari database ke model S yang dipakai tampilan.
  * - save(): membandingkan S dengan potret terakhir dari server, lalu mengirim HANYA kolom yang berubah
  *   (insert / update / delete per tabel). Aturan akses diperiksa server (RLS + trigger).
+ * - Tugas TIDAK disimpan per kolom: semua aksi tugas lewat fungsi RPC (DB.tugas), dipakai juga bot WA.
  * - Perubahan dari orang lain masuk lewat Realtime, lalu tampilan dimuat ulang otomatis.
  */
 (function () {
@@ -79,100 +80,48 @@
         urut: r.urut,
       })),
     ];
-    const ck = by(d.tugas_checklist, 'tugas_id'),
-      km = by(d.tugas_komentar, 'tugas_id'),
-      rt = by(d.tugas_riwayat_tenggat, 'tugas_id'),
-      dl = by(d.tugas_dilihat, 'tugas_id');
-    const tasks = [],
-      batal = [];
-    d.tugas.forEach((r) => {
-      const t = {
-        id: r.id,
-        no: r.no,
-        subgrup: r.program_id,
-        judul: r.judul,
-        inisiatif: '',
-        status: r.status === 'batal' ? r.status_sebelum_batal || 'todo' : r.status,
-        prioritas: r.prioritas,
-        pic: E(r.pic_id),
-        mulai: DT(r.mulai),
-        tenggat: DT(r.tenggat),
-        baseline: DT(r.tenggat_awal),
-        milestone: r.milestone,
-        menunggu: E(r.dependensi_id),
-        terkait: r.terkait,
-        tautan: r.tautan,
-        catatan: r.catatan,
-        tags: r.tags || [],
-        alasan: r.kendala,
-        butuh: r.dukungan,
-        terhambatSejak: TS(r.terkendala_sejak),
-        hasil: r.hasil,
-        kesimpulan: r.kesimpulan,
-        ditugaskanOleh: E(r.ditugaskan_oleh),
-        ditugaskanPada: TS(r.ditugaskan_pada),
-        diterima: TS(r.diterima_pada),
-        acc: E(r.durasi_status),
-        accOleh: E(r.durasi_oleh),
-        accPada: TS(r.durasi_pada),
-        accKe: DT(r.durasi_tenggat),
-        ext: r.jumlah_perpanjangan,
-        revisi: r.revisi_teks != null ? { teks: r.revisi_teks, oleh: E(r.revisi_oleh), at: TS(r.revisi_pada) } : null,
-        judulUbah:
-          r.judul_lama != null
-            ? { dari: r.judul_lama, oleh: E(r.judul_diubah_oleh), at: TS(r.judul_diubah_pada) }
-            : undefined,
-        diajukanPada: TS(r.diajukan_pada),
-        reviewOleh: E(r.direview_oleh),
-        reviewPada: TS(r.direview_pada),
-        autoTerima: TS(r.diterima_otomatis_pada),
-        selesaiPada: TS(r.selesai_pada),
-        // penyederhanaan tugas (01/12/2026): hanya dibaca; diubah lewat RPC (DB.tugas)
-        keadaan: r.keadaan || '',
-        hasilTutup: E(r.hasil_tutup),
-        catatanTutup: E(r.catatan_tutup),
-        tautanTutup: E(r.tautan_tutup),
-        ditutupPada: TS(r.ditutup_pada),
-        ditutupOleh: E(r.ditutup_oleh),
-        review: E(r.review),
-        reviewCatatan: E(r.review_catatan),
-        sumber: E(r.sumber),
-        dariCatatan: E(r.dari_arahan_id),
-        dibuatOleh: r.dibuat_oleh,
-        dibuatPada: TS(r.dibuat_pada),
-        diubahOleh: E(r.diubah_oleh),
-        diubahPada: TS(r.diubah_pada),
-        langkah: (ck.get(r.id) || [])
-          .sort((a, b) => a.urut - b.urut)
-          .map((x) => ({ _id: x.id, t: x.teks, done: x.selesai })),
-        komentar: (km.get(r.id) || [])
-          .sort((a, b) => a.dibuat_pada.localeCompare(b.dibuat_pada))
-          .map((x) => ({ _id: x.id, by: x.penulis_id, at: TS(x.dibuat_pada), teks: x.teks })),
-        extLog: (rt.get(r.id) || [])
-          .sort((a, b) => a.dibuat_pada.localeCompare(b.dibuat_pada))
-          .map((x) => {
-            const o = { _id: x.id, dari: DT(x.dari), ke: DT(x.ke), by: E(x.oleh), at: TS(x.dibuat_pada) };
-            if (x.disetujui_oleh) {
-              o.oleh = x.disetujui_oleh;
-              o.disetujui = true;
-            }
-            if (x.revisi) o.revisi = true;
-            return o;
-          }),
-        ack: Object.fromEntries((dl.get(r.id) || []).map((x) => [x.pengguna_id, TS(x.pada)])),
-      };
-      if (r.status === 'batal')
-        batal.push(
-          Object.assign(t, {
-            batalOleh: E(r.dibatalkan_oleh),
-            batalPada: TS(r.dibatalkan_pada),
-            batalAlasan: E(r.alasan_batal),
-            batalStatus: r.status_sebelum_batal || 'todo',
-          }),
-        );
-      else tasks.push(t);
-    });
-    batal.sort((a, b) => b.batalPada.localeCompare(a.batalPada));
+    const dl = by(d.tugas_dilihat, 'tugas_id');
+    // semua tugas (open dan closed) dalam satu daftar; kolom lama (tag, checklist, dependensi, durasi,
+    // perpanjangan, status lama) tidak dimuat lagi
+    const tasks = d.tugas.map((r) => ({
+      id: r.id,
+      no: r.no,
+      subgrup: r.program_id,
+      judul: r.judul,
+      prioritas: r.prioritas,
+      pic: E(r.pic_id),
+      mulai: DT(r.mulai),
+      tenggat: DT(r.tenggat),
+      baseline: DT(r.tenggat_awal),
+      milestone: r.milestone,
+      tautan: r.tautan,
+      catatan: r.catatan,
+      alasan: r.kendala,
+      terhambatSejak: TS(r.terkendala_sejak),
+      keadaan: r.keadaan || 'open',
+      hasilTutup: E(r.hasil_tutup),
+      catatanTutup: E(r.catatan_tutup),
+      tautanTutup: E(r.tautan_tutup),
+      ditutupPada: TS(r.ditutup_pada),
+      ditutupOleh: E(r.ditutup_oleh),
+      review: E(r.review),
+      reviewCatatan: E(r.review_catatan),
+      reviewOleh: E(r.direview_oleh),
+      reviewPada: TS(r.direview_pada),
+      ditugaskanOleh: E(r.ditugaskan_oleh),
+      ditugaskanPada: TS(r.ditugaskan_pada),
+      judulUbah:
+        r.judul_lama != null
+          ? { dari: r.judul_lama, oleh: E(r.judul_diubah_oleh), at: TS(r.judul_diubah_pada) }
+          : undefined,
+      sumber: E(r.sumber),
+      dariCatatan: E(r.dari_arahan_id),
+      dibuatOleh: r.dibuat_oleh,
+      dibuatPada: TS(r.dibuat_pada),
+      diubahOleh: E(r.diubah_oleh),
+      diubahPada: TS(r.diubah_pada),
+      ack: Object.fromEntries((dl.get(r.id) || []).map((x) => [x.pengguna_id, TS(x.pada)])),
+    }));
     const req = d.permintaan.map((r) => {
       const o = {
         id: r.id,
@@ -261,7 +210,6 @@
       users,
       groups,
       tasks,
-      batal,
       req,
       notes,
       agenda,
@@ -285,57 +233,6 @@
   // =================================================================
   // 2) S -> baris database (urutan = urutan simpan; induk lebih dulu)
   // =================================================================
-  const tugasRow = (t, isBatal) => ({
-    id: t.id,
-    no: t.no || 1,
-    program_id: t.subgrup,
-    judul: t.judul,
-    status: isBatal ? 'batal' : t.status,
-    status_sebelum_batal: isBatal ? t.batalStatus || t.status : null,
-    prioritas: t.prioritas || 'sedang',
-    pic_id: N(t.pic),
-    mulai: N(t.mulai),
-    tenggat: N(t.tenggat),
-    tenggat_awal: N(t.baseline),
-    milestone: B(t.milestone),
-    dependensi_id: N(t.menunggu),
-    terkait: E(t.terkait),
-    tautan: E(t.tautan),
-    catatan: E(t.catatan),
-    tags: t.tags || [],
-    kendala: E(t.alasan),
-    dukungan: E(t.butuh),
-    terkendala_sejak: N(t.terhambatSejak),
-    hasil: E(t.hasil),
-    kesimpulan: E(t.kesimpulan),
-    ditugaskan_oleh: N(t.ditugaskanOleh),
-    ditugaskan_pada: N(t.ditugaskanPada),
-    diterima_pada: N(t.diterima),
-    durasi_status: N(t.acc),
-    durasi_oleh: N(t.accOleh),
-    durasi_pada: N(t.accPada),
-    durasi_tenggat: N(t.accKe),
-    jumlah_perpanjangan: t.ext || 0,
-    revisi_teks: t.revisi ? t.revisi.teks : null,
-    revisi_oleh: t.revisi ? N(t.revisi.oleh) : null,
-    revisi_pada: t.revisi ? N(t.revisi.at) : null,
-    judul_lama: t.judulUbah ? t.judulUbah.dari : null,
-    judul_diubah_oleh: t.judulUbah ? N(t.judulUbah.oleh) : null,
-    judul_diubah_pada: t.judulUbah ? N(t.judulUbah.at) : null,
-    diajukan_pada: N(t.diajukanPada),
-    direview_oleh: N(t.reviewOleh),
-    direview_pada: N(t.reviewPada),
-    diterima_otomatis_pada: N(t.autoTerima),
-    selesai_pada: N(t.selesaiPada),
-    dibatalkan_oleh: isBatal ? N(t.batalOleh) : null,
-    dibatalkan_pada: isBatal ? N(t.batalPada) : null,
-    alasan_batal: isBatal ? N(t.batalAlasan) : null,
-    dari_arahan_id: N(t.dariCatatan),
-    dibuat_oleh: t.dibuatOleh,
-    dibuat_pada: N(t.dibuatPada),
-  });
-  const allTasks = () => [...S.tasks.map((t) => [t, false]), ...(S.batal || []).map((t) => [t, true])];
-
   const SPEC = [
     {
       t: 'pengguna',
@@ -412,55 +309,12 @@
           dibuat_pada: N(n.dibuat) || undefined,
         })),
     },
-    { t: 'tugas', pk: ['id'], rows: () => allTasks().map(([t, b]) => tugasRow(t, b)) },
-    {
-      t: 'tugas_checklist',
-      pk: ['id'],
-      del: true,
-      rows: () =>
-        allTasks().flatMap(([t]) =>
-          (t.langkah || []).map((x, i) => ({ id: idOf(x), tugas_id: t.id, urut: i, teks: x.t, selesai: B(x.done) })),
-        ),
-    },
-    {
-      t: 'tugas_komentar',
-      pk: ['id'],
-      upd: false,
-      rows: () =>
-        allTasks().flatMap(([t]) =>
-          (t.komentar || []).map((x) => ({
-            id: idOf(x),
-            tugas_id: t.id,
-            penulis_id: x.by,
-            teks: x.teks,
-            dibuat_pada: N(x.at) || undefined,
-          })),
-        ),
-    },
-    {
-      t: 'tugas_riwayat_tenggat',
-      pk: ['id'],
-      upd: false,
-      rows: () =>
-        allTasks().flatMap(([t]) =>
-          (t.extLog || []).map((x) => ({
-            id: idOf(x),
-            tugas_id: t.id,
-            dari: N(x.dari),
-            ke: N(x.ke),
-            oleh: N(x.by),
-            disetujui_oleh: x.disetujui ? N(x.oleh) : null,
-            revisi: B(x.revisi),
-            dibuat_pada: N(x.at) || undefined,
-          })),
-        ),
-    },
     {
       t: 'tugas_dilihat',
       pk: ['tugas_id', 'pengguna_id'],
       upd: false,
       rows: () =>
-        allTasks().flatMap(([t]) =>
+        S.tasks.flatMap((t) =>
           Object.entries(t.ack || {}).map(([u, at]) => ({ tugas_id: t.id, pengguna_id: u, pada: N(at) || undefined })),
         ),
     },
@@ -642,9 +496,6 @@
     'program',
     'arahan',
     'tugas',
-    'tugas_checklist',
-    'tugas_komentar',
-    'tugas_riwayat_tenggat',
     'tugas_dilihat',
     'permintaan',
     'agenda',

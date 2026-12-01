@@ -114,7 +114,8 @@ const SUBT = {
   kotak: 'Hal yang perlu Anda tangani, urut dari yang paling mendesak.',
   strategis:
     'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.',
-  program: 'Kartu setiap program. Skor 1–20 dihitung otomatis dari tenggat dan milestone, bukan dari jumlah centang.',
+  program:
+    'Kartu setiap program: status (Delay, At risk, On track), tugas open, kendala, lewat deadline, dan milestone berikutnya.',
   tugas:
     'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.',
   timeline: 'Jadwal tugas dan milestone per program. Geser batang untuk mengubah mulai atau deadline.',
@@ -142,108 +143,19 @@ const hsum = (ss) => {
   o.push(`${n('ok') + n('done')} on track`);
   return o.join(' · ');
 };
-const scl = (s) => (s == null ? 'na' : s >= 15 ? 'hi' : s >= 10 ? 'mid' : 'lo');
-function attrs(sid) {
-  const a = S.tasks.filter((t) => t.subgrup === sid),
-    td = today(),
-    sc = (r) => (r == null ? null : Math.max(1, Math.min(20, Math.round(1 + 19 * r))));
-  const due = a.filter((t) => base(t) && base(t) < td),
-    ont = due.filter((t) => t.status === 'done' && (t.selesaiPada || '').slice(0, 10) <= base(t)).length;
-  const msd = a.filter((t) => t.milestone && base(t) && base(t) <= td),
-    mso = msd.filter((t) => t.status === 'done' && (t.selesaiPada || '').slice(0, 10) <= base(t)).length;
-  const act = a.filter((t) => t.status !== 'done');
-  const stuck = act.filter((t) => t.status === 'block' || (waiting(t) && t.mulai && t.mulai <= td)).length;
-  const full = act.filter((t) => t.pic && t.mulai && t.tenggat).length;
-  const soon = act.filter((t) => t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 14)),
-    bad = soon.filter(
-      (t) => t.status === 'block' || waiting(t) || (t.status === 'todo' && t.mulai && t.mulai < td),
-    ).length;
-  return [
-    [
-      'Ketepatan jadwal',
-      sc(due.length ? ont / due.length : null),
-      due.length
-        ? `${ont} dari ${due.length} tugas yang tenggat awalnya sudah lewat selesai tepat waktu`
-        : 'Belum ada tugas jatuh tempo',
-    ],
-    [
-      'Pencapaian milestone',
-      sc(msd.length ? mso / msd.length : null),
-      msd.length
-        ? `${mso} dari ${msd.length} milestone jatuh tempo tercapai tepat waktu`
-        : 'Belum ada milestone jatuh tempo',
-    ],
-    [
-      'Kelancaran',
-      sc(act.length ? 1 - stuck / act.length : null),
-      act.length ? `${stuck} dari ${act.length} tugas aktif terkendala atau menunggu` : 'Tidak ada tugas aktif',
-    ],
-    [
-      'Kelengkapan rencana',
-      sc(act.length ? full / act.length : null),
-      act.length
-        ? `${full} dari ${act.length} tugas aktif punya PIC, tanggal mulai, dan tenggat`
-        : 'Tidak ada tugas aktif',
-    ],
-    [
-      'Kesiapan 14 hari ke depan',
-      sc(soon.length ? 1 - bad / soon.length : null),
-      soon.length
-        ? `${soon.length - bad} dari ${soon.length} tugas bertenggat 14 hari ke depan berjalan normal`
-        : 'Tidak ada tenggat 14 hari ke depan',
-    ],
-  ];
-}
-const rating = (sid) => {
-  const v = attrs(sid)
-    .map((x) => x[1])
-    .filter((x) => x != null);
-  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
-};
-const pIndex = (P) => {
-  const v = P.map((s) => rating(s.id)).filter((x) => x != null);
-  return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
-};
 const fmt1 = (x) => (x == null ? '–' : String(x).replace('.', ','));
-function form5(sid) {
-  const a = S.tasks.filter((t) => t.subgrup === sid),
-    td = today(),
-    out = [];
-  for (let i = 4; i >= 0; i--) {
-    const e = addDays(td, -7 * i),
-      s = addDays(e, -6);
-    const w = a.filter((t) => base(t) && base(t) >= s && base(t) <= e && base(t) <= td);
-    if (!w.length) {
-      out.push(['na', '–', `${dmy(s)}–${dmy(e)}: tidak ada tenggat`]);
-      continue;
-    }
-    const ok = w.filter((t) => t.status === 'done' && (t.selesaiPada || '').slice(0, 10) <= base(t)).length;
-    out.push(
-      ok === w.length
-        ? ['hi', 'T', `${dmy(s)}–${dmy(e)}: semua ${w.length} tepat waktu`]
-        : ok === 0
-          ? ['lo', 'M', `${dmy(s)}–${dmy(e)}: ${w.length} tenggat meleset`]
-          : ['mid', 'S', `${dmy(s)}–${dmy(e)}: ${ok} dari ${w.length} tepat waktu`],
-    );
-  }
-  return out;
-}
-const formH = (sid) =>
-  `<span class="frm">${form5(sid)
-    .map(([c, l, t]) => `<i class="${c}" title="${esc(t)}">${l}</i>`)
-    .join('')}</span>`;
+// alasan status program (RAG) dalam satu kalimat
 function reason(s) {
-  const a = S.tasks.filter((t) => t.subgrup === s.id),
+  const o = S.tasks.filter((t) => t.subgrup === s.id && isOpen(t)),
     td = today(),
-    lm = a.filter((t) => t.milestone && isLate(t)),
-    lt = a.filter((t) => isLate(t) && !t.milestone),
-    bl = a.filter((t) => t.status === 'block');
+    lm = o.filter((t) => t.milestone && isLate(t)),
+    lt = o.filter((t) => isLate(t) && !t.milestone),
+    kd = o.filter(adaKendala);
   const r = [];
   if (lm.length) r.push(`milestone "${lm[0].judul}" lewat ${dd(lm[0].tenggat, td)} hari`);
-  if (s.target && s.target < td && a.some((t) => t.status !== 'done'))
-    r.push('target program ' + dmy(s.target) + ' terlewati');
-  if (lt.length) r.push(lt.length + ' tugas lewat tenggat');
-  if (bl.length) r.push(bl.length + ' tugas terkendala');
+  if (s.target && s.target < td && o.length) r.push('target program ' + dmy(s.target) + ' terlewati');
+  if (lt.length) r.push(lt.length + ' tugas lewat deadline');
+  if (kd.length) r.push(kd.length + ' tugas ada kendala 🚩');
   return r.join(' · ');
 }
 let _ids = null,
@@ -353,7 +265,7 @@ function renderChrome() {
       T = S.tasks.filter(inScope),
       td0 = today(),
       msd = T.filter((t) => t.milestone && base(t) && base(t) <= td0),
-      mso = msd.filter((t) => t.status === 'done' && (t.selesaiPada || '').slice(0, 10) <= base(t)).length;
+      mso = msd.filter((t) => selesaiOk(t) && tglTutup(t) <= base(t)).length;
     $('idx').innerHTML =
       `<span>Status program</span><div class="hcnt"><b class="lo">${cn('off')}</b><small>Delay</small><b class="mid">${cn('risk')}</b><small>At risk</small><b class="hi">${cn('ok') + cn('done')}</b><small>On track</small></div><small class="note">Milestone tercapai ${mso} dari ${msd.length} · ${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
     $('idx').onclick = () => go(staff(me) ? 'program' : 'strategis');

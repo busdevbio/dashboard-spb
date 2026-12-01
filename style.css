@@ -3989,3 +3989,91 @@ td.kes {
   max-width: 320px;
   overflow-wrap: anywhere;
 }
+
+/* ---- langkah 4: Program, Kotak masuk, laporan mingguan ---- */
+.pcn {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+.pcn > div {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.pcn b {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.pcn span {
+  font-size: 12px;
+  color: var(--ink2);
+  font-weight: 600;
+}
+.pcn .bad b {
+  color: var(--block);
+}
+.kin5 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.kin5 button {
+  font: inherit;
+  text-align: left;
+  background: var(--soft);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  color: var(--ink);
+}
+.kin5 button:hover {
+  border-color: var(--line);
+}
+.kin5 span {
+  font-size: 12px;
+  color: var(--ink2);
+  font-weight: 700;
+}
+.kin5 b {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.kin5 b.bad {
+  color: var(--block);
+}
+.skpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.skpi {
+  background: #f1f5fa;
+  border-radius: 14px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+}
+.skpi span {
+  font-size: 17px;
+  font-weight: 700;
+  color: #4f6078;
+}
+.skpi b {
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.skpi.bad b {
+  color: #c8372d;
+}
