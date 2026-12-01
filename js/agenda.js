@@ -115,11 +115,14 @@ function agMsgs(P) {
               ['ltolak', a.id, 'Tidak tersedia'],
             ];
       P({
-        id: 'lay:' + a.id + ':' + a.layanan,
+        id:
+          'lay:' + a.id + ':' + a.layanan + (a.layanan === 'diajukan' && a.layananOleh ? ':u' + a.tanggal + a.jam : ''),
         p: a.layanan === 'diajukan' ? 0 : 1,
         tag:
           a.layanan === 'diajukan'
-            ? 'Permintaan ruangan & konsumsi'
+            ? a.layananOleh
+              ? 'Permintaan ruangan & konsumsi diubah'
+              : 'Permintaan ruangan & konsumsi'
             : 'Permintaan ruangan & konsumsi · ' + LSTAT[a.layanan],
         by: 'Diajukan oleh ' + uName(a.oleh),
         judul: a.judul,
@@ -284,7 +287,7 @@ function viewAgenda(id) {
   modal(
     `${head(a.judul)}<div class="agt"><span class="tag bt ${esc(a.bentuk || 'offline')}">${BENTUK[a.bentuk] || 'Offline'}</span>${a.mitra ? `<span class="tag info">Dengan mitra</span>` : '<span class="tag na">Internal</span>'}${a.batal ? '<span class="tag lo">Dibatalkan</span>' : ''}</div>
 <div class="agbox"><dl class="mrows">${row('Jadwal', esc(jadwal(a)))}${row('Mitra', a.mitra ? esc(a.mitra) : '')}${luring(a) ? row(a.lokasi === 'luar' ? 'Lokasi' : 'Ruangan', tmp) : ''}${daring(a) ? row('Rapat daring', a.tautan ? `<a href="${esc(a.tautan)}" target="_blank" rel="noopener">${esc(a.tautan)}</a>` : 'Tautan belum diisi') : ''}${row('Yang hadir dari tim', `${ps.length} orang${ps.length ? ': ' + esc(ps.map(uName).join(', ')) : ''}`)}${k ? row('Konsumsi', `${k.jumlah} porsi (${esc(k.jenis || '-')})${k.catatan ? ' · ' + esc(k.catatan) : ''} · ${k.siap ? '<span class="okc">sudah dikonfirmasi</span>' : '<span class="warnc">menunggu konfirmasi</span>'}`) : ''}${a.layanan ? row('Status layanan', `<span class="tag ${cl}">${LSTAT[a.layanan]}</span>${a.layananOleh ? ' oleh ' + esc(uName(a.layananOleh)) : ''}`) : ''}${row('Keterangan admin', a.layananCatatan ? esc(a.layananCatatan) : '')}${row('Dibuat oleh', esc(uName(a.oleh)))}</dl></div>
-<div class="row act">${lk ? `<a class="btn" href="${esc(a.tautan)}" target="_blank" rel="noopener">Buka tautan rapat ↗</a><button class="btn g" type="button" id="aCp">Salin tautan</button>` : ''}${isLay() && !a.batal && (a.layanan === 'diajukan' || a.layanan === 'diproses') ? '<button class="btn g" type="button" id="aSp">Tandai siap…</button>' : ''}<span style="flex:1"></span>${(a.oleh === me.id || me.role === 'superadmin') && !a.batal ? '<button class="btn d" type="button" id="aX">Batalkan agenda</button>' : ''}<button class="btn g" type="button" data-close>Tutup</button></div>`,
+<div class="row act">${lk ? `<a class="btn" href="${esc(a.tautan)}" target="_blank" rel="noopener">Buka tautan rapat ↗</a><button class="btn g" type="button" id="aCp">Salin tautan</button>` : ''}${isLay() && !a.batal && (a.layanan === 'diajukan' || a.layanan === 'diproses') ? '<button class="btn g" type="button" id="aSp">Tandai siap…</button>' : ''}<span style="flex:1"></span>${(a.oleh === me.id || me.role === 'superadmin') && !a.batal ? '<button class="btn g" type="button" id="aE">Ubah jadwal</button><button class="btn d" type="button" id="aX">Batalkan agenda</button>' : ''}<button class="btn g" type="button" data-close>Tutup</button></div>`,
     (b) => {
       let arm = false;
       b.querySelector('#aX')?.addEventListener('click', (e) => {
@@ -310,13 +313,18 @@ function viewAgenda(id) {
         closeM();
         setLay(a.id, 'siap');
       });
+      b.querySelector('#aE')?.addEventListener('click', () => {
+        closeM();
+        newAgenda('', a);
+      });
     },
   );
 }
-function newAgenda(tg0) {
-  const R = S.users.filter((u) => u.aktif && u.role !== 'viewer');
+function newAgenda(tg0, a0) {
+  const R = S.users.filter((u) => (u.aktif && u.role !== 'viewer') || (a0 && (a0.peserta || []).includes(u.id)));
+  const sdh = a0 && (a0.layanan === 'siap' || a0.layanan === 'diproses');
   modal(
-    `<form id="agF">${head('Jadwal baru')}<label for="gJ">Judul<input id="gJ" maxlength="120" required></label>
+    `<form id="agF">${head(a0 ? 'Ubah jadwal' : 'Jadwal baru')}${sdh ? `<p class="hintf">Ruangan & konsumsi untuk jadwal ini sudah ${a0.layanan === 'siap' ? 'disiapkan' : 'diproses'} admin. Mengubah tanggal, jam, lokasi, ruangan, atau konsumsi akan mengirim ulang permintaan ke admin untuk dikonfirmasi lagi. Mengubah judul, mitra, tautan, atau tim yang hadir tidak.</p>` : ''}<label for="gJ">Judul<input id="gJ" maxlength="120" required></label>
 <div class="g3"><label for="gT">Tanggal<input type="date" id="gT" value="${tg0 || addDays(today(), 1)}" required></label><label for="gM">Mulai<input type="time" id="gM" value="09:00" required></label><label for="gS">Selesai<input type="time" id="gS" value="10:00"></label></div>
 <label for="gMt">Dengan mitra (opsional)<input id="gMt" maxlength="120" placeholder="mis. PT Biomassa Nusantara; kosongkan bila rapat internal"></label>
 <fieldset class="steps"><legend>Bentuk rapat</legend><div class="rseg">${Object.entries(BENTUK)
@@ -331,7 +339,7 @@ function newAgenda(tg0) {
 <div id="gTpb" hidden><label for="gP" id="gPl">Nama tempat dan alamat<input id="gP" maxlength="160"></label></div></div></fieldset>
 <fieldset class="steps"><legend>Yang hadir dari tim</legend><label class="ck"><input type="checkbox" id="gAll"> Semua tim</label>${R.map((u) => `<label class="ck"><input type="checkbox" class="gTo" value="${esc(u.id)}" ${u.id === me.id ? 'checked' : ''}> ${esc(u.nama)}</label>`).join('')}</fieldset>
 <div id="gKw"><label class="ck"><input type="checkbox" id="gK"> Pesan konsumsi ke admin</label><div id="gKb" class="steps" hidden><div class="g2"><label for="gKn">Jumlah porsi<input type="number" id="gKn" min="1" max="500" step="1"></label><label for="gKj">Jenis<select id="gKj"><option>Snack</option><option>Makan siang</option><option>Makan siang dan snack</option><option>Kopi dan air mineral</option></select></label></div><label for="gKc">Catatan konsumsi<input id="gKc" maxlength="120" placeholder="mis. 2 peserta vegetarian"></label></div></div>
-<p class="note bad" id="gE"></p><div class="row act"><button class="btn" type="submit">Simpan jadwal</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
+<p class="note bad" id="gE"></p><div class="row act"><button class="btn" type="submit">${a0 ? 'Simpan perubahan' : 'Simpan jadwal'}</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const q = (x) => b.querySelector(x),
         all = q('#gAll');
@@ -359,6 +367,33 @@ function newAgenda(tg0) {
           q('#gKb').hidden = true;
         }
       };
+      if (a0) {
+        const set = (id, val) => {
+          q(id).value = val || '';
+        };
+        set('#gJ', a0.judul);
+        set('#gT', a0.tanggal);
+        set('#gM', a0.jam);
+        set('#gS', a0.selesai);
+        set('#gMt', a0.mitra);
+        set('#gL', a0.tautan);
+        set('#gP', a0.tempat);
+        q(`[name=gB][value=${a0.bentuk || 'offline'}]`).checked = true;
+        q(`[name=gLk][value=${a0.lokasi === 'luar' ? 'luar' : 'kantor'}]`).checked = true;
+        q('#gR').checked = !!(a0.ruang && a0.ruang.minta);
+        set('#gRn', a0.ruang && a0.ruang.nama);
+        b.querySelectorAll('.gTo').forEach((x) => {
+          x.checked = (a0.peserta || []).includes(x.value);
+        });
+        const k0 = a0.konsumsi || {};
+        q('#gK').checked = !!k0.minta;
+        q('#gKb').hidden = !k0.minta;
+        if (k0.minta) {
+          set('#gKn', k0.jumlah);
+          if (k0.jenis) q('#gKj').value = k0.jenis;
+          set('#gKc', k0.catatan);
+        }
+      }
       b.querySelectorAll('[name=gB],[name=gLk],#gR').forEach((x) => x.addEventListener('change', sync));
       sync();
       q('#gK').onchange = (e) => {
@@ -384,7 +419,7 @@ function newAgenda(tg0) {
           E.textContent = 'Isi judul, tanggal, dan jam mulai.';
           return;
         }
-        if (tg < today()) {
+        if (tg < today() && !(a0 && tg === a0.tanggal)) {
           E.textContent = 'Tanggal tidak boleh sebelum hari ini.';
           return;
         }
@@ -409,6 +444,28 @@ function newAgenda(tg0) {
         }
         if (kq && !(+v('#gKn') > 0)) {
           E.textContent = 'Isi jumlah porsi konsumsi.';
+          return;
+        }
+        if (a0) {
+          simpanUbahAgenda(a0, {
+            judul,
+            tanggal: tg,
+            jam: jm,
+            selesai: v('#gS'),
+            tempat: tp,
+            mitra: v('#gMt'),
+            bentuk: B,
+            tautan: tl,
+            lokasi: L,
+            peserta: ps,
+            ruang: { minta: rq, nama: rq ? v('#gRn') : '' },
+            konsumsi: {
+              minta: kq,
+              jumlah: kq ? Math.round(+v('#gKn')) : 0,
+              jenis: kq ? v('#gKj') : '',
+              catatan: kq ? v('#gKc') : '',
+            },
+          });
           return;
         }
         const now = new Date().toISOString();
@@ -450,6 +507,52 @@ function newAgenda(tg0) {
         );
       };
     },
+  );
+}
+// Simpan perubahan agenda. Perubahan jadwal/lokasi/ruangan/konsumsi pada agenda yang sudah
+// diproses atau siap mengirim ulang permintaan ke admin layanan (status kembali Diajukan).
+function simpanUbahAgenda(a, n) {
+  const r0 = a.ruang || {},
+    k0 = a.konsumsi || {},
+    nk = n.konsumsi;
+  const jadwalUbah = a.tanggal !== n.tanggal || a.jam !== n.jam || (a.selesai || '') !== n.selesai;
+  const lokasiUbah = (a.bentuk || 'offline') !== n.bentuk || (a.lokasi || 'kantor') !== n.lokasi;
+  const ruangUbah = !!r0.minta !== n.ruang.minta || (n.ruang.minta && (r0.nama || '') !== n.ruang.nama);
+  const konsUbah =
+    !!k0.minta !== nk.minta ||
+    (nk.minta && (k0.jumlah !== nk.jumlah || (k0.jenis || '') !== nk.jenis || (k0.catatan || '') !== nk.catatan));
+  const ubah = Object.keys(n).some((k) => JSON.stringify(a[k] ?? '') !== JSON.stringify(n[k] ?? ''));
+  if (!ubah) {
+    closeM();
+    toast('Tidak ada perubahan.');
+    return;
+  }
+  const minta = n.ruang.minta || nk.minta,
+    lay0 = a.layanan;
+  let ulang = false;
+  Object.assign(a, n, { konsumsi: { ...nk, siap: nk.minta && !(konsUbah || jadwalUbah || lokasiUbah) && !!k0.siap } });
+  if (!minta) {
+    a.layanan = '';
+    a.ruangan = [];
+    a.layananCatatan = '';
+  } else if (!lay0) {
+    a.layanan = 'diajukan';
+  } else if (jadwalUbah || lokasiUbah || ruangUbah || konsUbah) {
+    if (lay0 !== 'diajukan') ulang = true;
+    a.layanan = 'diajukan';
+    a.layananCatatan = '';
+    if (jadwalUbah || lokasiUbah || !n.ruang.minta) a.ruangan = [];
+    a.konsumsi.siap = false;
+  }
+  if (!n.ruang.minta) a.ruangan = [];
+  closeM();
+  commit('mengubah agenda' + (ulang ? ' dan mengirim ulang permintaan ruangan/konsumsi' : ''), a.judul);
+  toast(
+    ulang
+      ? 'Jadwal diperbarui. Permintaan ruangan/konsumsi dikirim ulang ke admin untuk dikonfirmasi.'
+      : a.layanan === 'diajukan' && !lay0
+        ? 'Jadwal diperbarui. Permintaan ruangan/konsumsi dikirim ke admin.'
+        : 'Jadwal diperbarui.',
   );
 }
 const AG = { mode: 'minggu', ref: '', mine: false };
