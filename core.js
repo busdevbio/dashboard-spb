@@ -314,21 +314,24 @@ function kodeTarget(g) {
 const STG = [
   ['rencana', 'Rencana'],
   ['berjalan', 'Berjalan'],
-  ['menunggu_evaluasi', 'Menunggu evaluasi'],
+  ['perlu_keputusan', 'Perlu keputusan'],
   ['tercapai', 'Tercapai'],
-  ['sebagian', 'Sebagian'],
+  ['dibawa', 'Dibawa'],
   ['tidak_tercapai', 'Tidak tercapai'],
 ];
+// status target (sama dengan v_target.status): hasil bila sudah tercapai/diputuskan; selain itu rencana / berjalan /
+// perlu_keputusan (minggu sudah lewat, belum tercapai)
 const statusTarget = (g) => {
   if (g.hasil) return g.hasil;
   const mi = mingguIni();
-  return g.minggu > mi ? 'rencana' : g.minggu === mi ? 'berjalan' : 'menunggu_evaluasi';
+  return g.minggu > mi ? 'rencana' : g.minggu === mi ? 'berjalan' : 'perlu_keputusan';
 };
 const stgName = (k) => (STG.find((x) => x[0] === k) || STG[0])[1];
-// target yang masih bisa ditautkan ke tugas: berjalan atau rencana
-const targetBuka = (g) => !!g && !g.hasil && g.minggu >= mingguIni();
-// evaluasi mulai Jumat minggu target
-const bisaEval = (g) => !!g && !g.hasil && today() >= jumatOf(g.minggu);
+// target yang masih bisa ditautkan ke tugas (sama dengan cek_target_tugas): berjalan/rencana yang belum
+// tercapai/diputuskan, atau tercapai otomatis (tugas baru membuka lagi target itu)
+const targetBuka = (g) => !!g && g.minggu >= mingguIni() && (!g.hasil || (g.hasil === 'tercapai' && g.otomatis));
+// keputusan akhir minggu (bawa / tidak tercapai) mulai Jumat minggu target, hanya untuk target yang belum tercapai
+const bisaPutus = (g) => !!g && !g.hasil && today() >= jumatOf(g.minggu);
 const tugasTarget = (id) => S.tasks.filter((t) => t.target === id);
 const urutTarget = (a, b) =>
   (gById(a.prog)?.kode || '').localeCompare(gById(b.prog)?.kode || '', undefined, { numeric: true }) ||

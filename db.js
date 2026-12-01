@@ -124,7 +124,7 @@
       target: E(r.target_id),
       ack: Object.fromEntries((dl.get(r.id) || []).map((x) => [x.pengguna_id, TS(x.pada)])),
     }));
-    // target mingguan (hanya dibaca; tulis lewat RPC tambah/ubah/hapus/evaluasi_target)
+    // target mingguan (hanya dibaca; tulis lewat RPC tambah/ubah/hapus_target, tandai/batal_tercapai, putuskan_target)
     const targets = (d.target_mingguan || []).map((r) => ({
       id: r.id,
       prog: r.program_id,
@@ -135,6 +135,7 @@
       pic: E(r.pic_id),
       milestone: B(r.milestone),
       hasil: E(r.hasil),
+      otomatis: B(r.tercapai_otomatis),
       catatanEval: E(r.catatan_evaluasi),
       evalOleh: E(r.dievaluasi_oleh),
       evalPada: TS(r.dievaluasi_pada),
@@ -768,7 +769,7 @@
     return data;
   };
   // ---- aksi tugas & target lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala,
-  //      tutup_tugas, review_tugas, tambah_target, ubah_target, hapus_target, evaluasi_target). Validasi & hak akses di server; setelah berhasil data dimuat ulang. ----
+  //      tutup_tugas, review_tugas, tambah_target, ubah_target, hapus_target, tandai_tercapai, batal_tercapai, putuskan_target). Validasi & hak akses di server; setelah berhasil data dimuat ulang. ----
   DB.tugas = async function (fn, args) {
     if (!SB) throw new Error('Belum terhubung ke database');
     await queue;
