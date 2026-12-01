@@ -257,6 +257,17 @@
     'belum diisi': 'not filled in',
     'Permintaan ruangan & konsumsi': 'Room & catering request',
     'Bentuk': 'Format',
+    'Perubahan jadwal (jam, tanggal, judul) disampaikan ke admin lewat WA; admin yang mengubahnya lewat tombol':
+      'Schedule changes (time, date, title) go to the admin via WhatsApp; the admin edits the event with the',
+    'di rincian agenda.': 'button in the event details.',
+    'Jadwal diperbarui. Cek lagi ruangannya untuk jadwal baru.':
+      'Event updated. Check the room again for the new schedule.',
+    'Ruangan sudah ditetapkan. Bila tanggal, jam, atau lokasi diubah, pilihan ruangan dibuka lagi setelah disimpan supaya bisa dicek bentrok.':
+      'A room is already assigned. If the date, time or location changes, room selection opens again after saving so you can check for clashes.',
+    'Ubah jadwal': 'Edit event',
+    'Simpan perubahan': 'Save changes',
+    'Tidak ada perubahan.': 'No changes.',
+    'Jadwal diperbarui.': 'Event updated.',
     'Yang hadir dari tim': 'Attending from the team',
     'Pilih minimal satu orang tim yang hadir.': 'Choose at least one team member who will attend.',
     'Jadwal tersimpan. Tim yang hadir akan mendapat pengingat H-1 dan hari H.':

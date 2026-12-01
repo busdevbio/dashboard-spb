@@ -51,6 +51,7 @@ cd test && npm i pg@8
 - 30/11/2026: tab Daftar di Agenda diganti tampilan Hari: satu tanggal (pemilih tanggal + ‹ Hari ini ›), kartu agenda lengkap dengan tombol Buka tautan rapat; judul hari di tampilan Minggu membuka tampilan Hari.
 - 30/11/2026: di agenda, label "Peserta" diganti "Yang hadir dari tim" (peserta rapat termasuk mitra; yang dipilih di form hanya anggota tim). Kolom database `agenda_peserta` tetap. Tidak ada tulisan "+ mitra" dan tidak ada peringatan kapasitas ruangan.
 - 01/12/2026: kode dashboard diformat dengan Prettier lalu script inline `dashboard.html` dipecah per area ke `js/` (classic script, global bersama, app.js terakhir) tanpa perubahan perilaku.
+- 01/12/2026: agenda bisa diubah hanya oleh admin layanan (tombol Ubah jadwal di rincian); pemohon meminta perubahan lewat WA. Status layanan tidak direset; bila jadwal/lokasi agenda yang sudah punya ruangan berubah, dialog Tandai siap dibuka lagi untuk cek bentrok. Dijaga tampilan saja (RLS agenda masih mengizinkan pembuat agenda mengubah, karena dipakai untuk membatalkan).
 - Masih dijaga tampilan (rencana pindah ke RPC saat bot WA): alur review, batas durasi 7 hari, toleransi perpanjangan.
 
 ## Rencana berikutnya

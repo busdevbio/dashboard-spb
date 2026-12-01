@@ -162,6 +162,10 @@ function browser(uid, label) {
   await I.refresh();
   ok('agenda: jam tampil HH:MM, tidak ada perubahan palsu', I.ev('S.agenda[0].jam') === '13:30' && I.diffCount() === 0, I.diffCount());
   ok('agenda: ruangan Lt 9 terbaca pemohon', I.ev("S.agenda[0].ruangan.map(id=>S.ruangan.find(r=>r.id===id).lantai).join()") === '9,9');
+  await F.refresh();
+  F.ev(`(()=>{const a=S.agenda[0];Object.assign(a,{jam:'14:00',judul:'Rapat koordinasi pemasok cofiring'});save()})()`);
+  await F.save();
+  ok('admin layanan mengubah jam & judul agenda yang sudah siap: status dan ruangan tetap', (await sql("select * from agenda where layanan_status='siap' and jam_mulai='14:00' and judul='Rapat koordinasi pemasok cofiring'")).length === 1 && (await sql('select * from agenda_ruangan')).length === 2, F.ctx.errors);
   // pembatalan oleh Manager (sama dengan cancelTask di dashboard)
   await M.refresh();
   M.ev(`(()=>{const now=new Date().toISOString();S.tasks.push({id:uid(),no:2,subgrup:'s13',judul:'Tugas yang akan dibatalkan',status:'todo',prioritas:'sedang',pic:me.id,mulai:today(),tenggat:addDays(today(),3),baseline:'',milestone:false,menunggu:'',terkait:'',tautan:'',catatan:'',tags:[],ditugaskanOleh:'',ditugaskanPada:'',diterima:'',ack:{},acc:'',langkah:[],alasan:'',butuh:'',hasil:'',terhambatSejak:'',ext:0,extLog:[],dibuatOleh:me.id,dibuatPada:now,selesaiPada:''});save()})()`);
