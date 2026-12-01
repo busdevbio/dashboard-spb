@@ -29,7 +29,7 @@ async function rpc(uid, q, p) {
   // data contoh lewat RPC (sama dengan yang dipakai web)
   const T = async (uid, o) => (await rpc(uid, 'select * from tambah_tugas(p_judul=>$1,p_program_id=>$2,p_pic_id=>$3,p_mulai=>$4,p_tenggat=>$5,p_prioritas=>$6,p_milestone=>$7,p_tautan=>$8)',
     [o.j, o.p, o.pic || uid, o.m || td, o.t || add(7), !!o.pr, !!o.ms, o.l || ''])).id;
-  const a1 = await T(mgr, { j: 'Rekap realisasi vs komitmen kontrak pemasok November', p: 's13', pic: isna, pr: true, t: add(5), l: 'https://contoh.sharepoint.com/rekap' });
+  const a1 = await T(mgr, { j: 'Rekap realisasi vs komitmen kontrak pemasok November', p: 's11', pic: isna, pr: true, t: add(5), l: 'https://contoh.sharepoint.com/rekap' });
   const a2 = await T(mgr, { j: 'Kajian harga keekonomian BioCNG untuk PLTD', p: 's22', pic: tut, ms: true, m: add(-10), t: add(-2) });
   const a3 = await T(isna, { j: 'Susun TOR pengadaan cangkang sawit PLTU Jeranjang', p: 's12', m: add(3), t: add(12) });
   const a4 = await T(tut, { j: 'Draft MoU offtaker biochar dengan mitra industri', p: 's24', t: add(9) });
@@ -78,7 +78,7 @@ async function rpc(uid, q, p) {
   ok('form Tambah satu layar tanpa "Rincian lainnya", tanpa Milestone untuk anggota', !(await p.$('#tF details')) && !(await p.$('#fMs')) && !!(await p.$('#fP')));
   ok('default: PIC saya (terkunci), mulai hari ini, deadline +7', (await p.inputValue('#fPic')) === isna && (await p.$eval('#fPic', e => e.disabled)) && (await p.inputValue('#fM0')) === td && (await p.inputValue('#fT')) === add(7));
   await p.fill('#fJ', 'Evaluasi performa pemasok kontrak cangkang');
-  ok('program ditebak dari judul (1.3 Kontrak & performa pemasok)', (await p.inputValue('#fS')) === 's13', await p.inputValue('#fS'));
+  ok('program ditebak dari judul (1.1 Operasional & kontrak pasokan)', (await p.inputValue('#fS')) === 's11', await p.inputValue('#fS'));
   await p.screenshot({ path: SHOT + '/2_form_tambah.png' });
   await p.fill('#fL', 'http://tidak-aman.id/file'); await p.click('#tF button[type=submit]'); await p.waitForTimeout(200);
   ok('link non-https ditolak di web', /https/.test(await p.textContent('#fM')));
@@ -88,7 +88,7 @@ async function rpc(uid, q, p) {
   await p.fill('#fT', add(7)); await p.click('#tF button[type=submit]'); await p.waitForSelector('#tF', { state: 'detached' });
   const dt = (Date.now() - t0) / 1000;
   let n1 = (await sql("select * from tugas where judul like 'Evaluasi performa%'"))[0];
-  ok(`buat tugas dengan judul saja < 30 detik (${dt.toFixed(1)} s), tersimpan open`, n1 && n1.keadaan === 'open' && n1.program_id === 's13' && dt < 30, n1);
+  ok(`buat tugas dengan judul saja < 30 detik (${dt.toFixed(1)} s), tersimpan open`, n1 && n1.keadaan === 'open' && n1.program_id === 's11' && dt < 30, n1);
 
   // tugas 30 hari
   await p.click('#tadd'); await p.waitForSelector('#tF');

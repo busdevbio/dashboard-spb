@@ -50,10 +50,10 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   await rpc(isna, "select tutup_tugas($1,'selesai','Notulen terkirim ke peserta')", [tOk]);
   await rpc(mgr, "select review_tugas($1,'ok')", [tOk]);
   await rpc(mgr, "select ubah_tugas($1,$2)", [tSoon, { judul: 'Susun TOR dan HPS pengadaan cangkang sawit PLTU Jeranjang' }]);
-  const tVp = await T(vp, { j: 'Siapkan bahan paparan Bio-H2 untuk Direksi', p: 's23', pic: tut, t: add(6) });
+  const tVp = await T(vp, { j: 'Siapkan bahan paparan Bio-H2 untuk Direksi', p: 's61', pic: tut, t: add(6) });
   await rpc(isna, "select ubah_tugas($1,$2)", [tSoon, { catatan: 'HPS dari fungsi pengadaan' }]);
   await rpc(tut, "select ubah_tugas($1,$2)", [tVp, { judul: 'Siapkan bahan paparan Bio-H2 untuk rapat Direksi' }]);
-  await sql("insert into arahan(portofolio_id,sumber,teks,tanggal,dicatat_oleh) values('g2','vp','Bandingkan harga Bio-H2 terhadap hidrogen grey untuk pupuk',current_date,$1)", [vp]);
+  await sql("insert into arahan(portofolio_id,sumber,teks,tanggal,dicatat_oleh) values('g6','vp','Bandingkan harga Bio-H2 terhadap hidrogen grey untuk pupuk',current_date,$1)", [vp]);
   await sql("insert into agenda(judul,tanggal,jam_mulai,dibuat_oleh) values('Rakor mingguan Bidang SPB Bio',$1,'09:00',$2)", [add(1), mgr]);
 
   const browser = await chromium.launch(fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
@@ -94,7 +94,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   // Arahan → Jadikan tugas: prioritas ya, tanpa tag
   await p.click('[data-kb=act]'); await p.waitForTimeout(200);
   await p.click('[data-a=nmk]'); await p.waitForSelector('#tF');
-  ok('Arahan → Jadikan tugas: prioritas tercentang, program ditebak (2.3), tanpa input tag', (await p.isChecked('#fP')) && (await p.inputValue('#fS')) === 's23' && !/#|Tag/.test(await p.textContent('#tF')), await p.inputValue('#fS'));
+  ok('Arahan → Jadikan tugas: prioritas tercentang, program ditebak (6.1), tanpa input tag', (await p.isChecked('#fP')) && (await p.inputValue('#fS')) === 's61' && !/#|Tag/.test(await p.textContent('#tF')), await p.inputValue('#fS'));
   await p.click('#tF button[type=submit]'); await p.waitForSelector('#tF', { state: 'detached' });
   const tAr = (await sql("select * from tugas where judul like 'Bandingkan harga Bio-H2%'"))[0];
   ok('tugas dari arahan tersimpan (prioritas, dari_arahan_id)', tAr && tAr.prioritas === 'tinggi' && !!tAr.dari_arahan_id, tAr);
