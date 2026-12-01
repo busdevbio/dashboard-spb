@@ -65,4 +65,5 @@ Urutan penyederhanaan tugas (§14 docs/spec-penyederhanaan-tugas.md; satu sesi C
 2. Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.
 3. Tab Tugas: form, kartu, kendala, tutup & review, Kanban, Daftar, Timeline, Riwayat, Beban kerja.
 4. Menu lain: Kotak masuk, RAG, Program, Ringkasan eksekutif, Bahan rakor, Laporan mingguan, Arahan/Kirim pesan, Aturan & hak akses, i18n, `docs/STRUKTUR-DATA.md`.
-5. (Setelah uji coba 2 minggu stabil) Drop kolom/tabel lama.
+5. Rapikan `style.css` (variabel tema → komponen → per menu).
+6. (Setelah uji coba 2 minggu stabil) Drop kolom/tabel lama.
