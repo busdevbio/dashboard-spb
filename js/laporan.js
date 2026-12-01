@@ -1,52 +1,45 @@
-// Bahan rakor, skor kinerja, laporan mingguan, dan Beban kerja (vTim).
+// Bahan rakor, laporan mingguan (PDF), dan Beban kerja (vTim). Spec penyederhanaan §9.
 // Classic script: berbagi lingkup global dengan core.js, db.js, dan file js/ lain.
 // ---- bahan rakor otomatis ----
 function rakorData() {
   const td = today(),
     a7 = addDays(td, -7),
     n7 = addDays(td, 7),
-    G = scope ? [gById(topId(scope))].filter(Boolean) : tops();
+    G = scope ? [gById(topId(scope))].filter(Boolean) : tops(),
+    urutD = (x, y) => (x.tenggat || '9').localeCompare(y.tenggat || '9');
   const grp = G.map((g) => {
     const T = S.tasks.filter((t) => topId(t.subgrup) === g.id && (!scope || inScope(t))),
+      O = T.filter(isOpen),
       P = subs(g.id).filter((x) => !scope || x.id === scope || g.id === scope),
       H = P.map((x) => health(x.id)[0]);
     return {
       g,
-      idx: pIndex(P),
       n: P.length,
       off: H.filter((h) => h === 'off').length,
       risk: H.filter((h) => h === 'risk').length,
-      done: T.filter((t) => t.status === 'done' && t.selesaiPada && t.selesaiPada.slice(0, 10) >= a7).sort((x, y) =>
-        y.selesaiPada.localeCompare(x.selesaiPada),
+      done: T.filter((t) => selesaiOk(t) && tglTutup(t) >= a7).sort((x, y) => tglTutup(y).localeCompare(tglTutup(x))),
+      kd: O.filter(adaKendala).sort(urutD),
+      late: O.filter((t) => isLate(t) && !adaKendala(t)).sort(urutD),
+      next: O.filter((t) => !isLate(t) && t.tenggat && t.tenggat >= td && t.tenggat <= n7).sort(
+        (x, y) => y.milestone - x.milestone || urutD(x, y),
       ),
-      blk: T.filter((t) => t.status === 'block'),
-      late: T.filter((t) => isLate(t) && t.status !== 'block').sort((x, y) => x.tenggat.localeCompare(y.tenggat)),
-      next: T.filter(
-        (t) =>
-          t.status !== 'done' && t.status !== 'review' && !isLate(t) && t.tenggat && t.tenggat >= td && t.tenggat <= n7,
-      ).sort((x, y) => y.milestone - x.milestone || x.tenggat.localeCompare(y.tenggat)),
     };
   });
+  const inS = (t) => !scope || inScope(t);
   const dec = [
-    ...(S.req || [])
-      .filter((r) => r.status === 'menunggu' && tById(r.task))
-      .map((r) => {
-        const t = tById(r.task);
-        return r.jenis === 'batal'
-          ? `Pembatalan ${tcode(t)} ${t.judul} (diajukan ${uName(r.by)})`
-          : r.jenis === 'pic'
-            ? `Pengalihan PIC ${tcode(t)} ${t.judul}: ${uName(r.dari)} → ${uName(r.ke)}`
-            : `Perpanjangan ${tcode(t)} ${t.judul}: ${dmy(r.dari)} → ${dmy(r.ke)} (${uName(r.by)})`;
-      }),
     ...S.tasks
-      .filter((t) => t.acc === 'menunggu')
-      .map((t) => `Durasi ${dd(t.mulai, t.tenggat)} hari ${tcode(t)} ${t.judul} (${uName(t.pic)})`),
-    ...S.tasks
-      .filter((t) => t.status === 'review')
+      .filter((t) => inS(t) && t.review === 'menunggu')
+      .sort((x, y) => tglTutup(x).localeCompare(tglTutup(y)))
       .map(
         (t) =>
-          `Review hasil ${tcode(t)} ${t.judul} oleh ${uName(reviewerOf(t))}, diserahkan ${dmy((t.diajukanPada || '').slice(0, 10))}`,
+          `Review ${tcode(t)} ${t.judul} (${uName(t.pic)}, ${hasilName(t.hasilTutup).toLowerCase()}), ditutup ${dmy(tglTutup(t))}`,
       ),
+    ...(S.req || [])
+      .filter((r) => r.jenis === 'pic' && r.status === 'menunggu' && tAny(r.task) && inS(tAny(r.task)))
+      .map((r) => {
+        const t = tAny(r.task);
+        return `Pengalihan PIC ${tcode(t)} ${t.judul}: ${uName(r.dari)} → ${uName(r.ke)}`;
+      }),
   ];
   const ar = S.notes.filter(
     (n) => !n.done && !S.tasks.some((t) => t.dariCatatan === n.id) && (!scope || n.grup === topId(scope)),
@@ -61,7 +54,6 @@ function rakor() {
     pic = (t) => uName(t.pic),
     T = [],
     H = [];
-  const line = (arr, f) => arr.map(f);
   T.push(
     'BAHAN RAKOR BIDANG SPB BIO',
     'Per ' + dmy(R.td) + ' · capaian ' + dmy(R.a7) + '–' + dmy(R.td) + ' · rencana sampai ' + dmy(R.n7),
@@ -70,31 +62,30 @@ function rakor() {
   H.push(
     `<p class="note">Disusun otomatis dari dashboard per ${dmy(R.td)}. Capaian ${dmy(R.a7)}–${dmy(R.td)}, rencana sampai ${dmy(R.n7)}.</p>`,
   );
-  R.grp.forEach((x, i) => {
+  R.grp.forEach((x) => {
     const st = `${x.n} program${x.off ? ' · ' + x.off + ' delay' : ''}${x.risk ? ' · ' + x.risk + ' at risk' : ''}`;
     const sec = [
       [
-        'Capaian 7 hari terakhir',
-        line(x.done, (t) => `${tcode(t)} ${t.judul} — ${pic(t)}${t.hasil ? ' (hasil: ' + t.hasil + ')' : ''}`),
-      ],
-      [
-        'Terkendala, perlu dukungan',
-        line(
-          x.blk,
+        'Selesai & oke 7 hari terakhir',
+        x.done.map(
           (t) =>
-            `${tcode(t)} ${t.judul} — ${pic(t)}${isLate(t) ? '; telat ' + lateDays(t) + ' hari' : ''}; sebab: ${t.alasan || 'belum diisi'}; butuh: ${t.butuh || 'belum diisi'}`,
+            `${tcode(t)} ${t.judul} — ${pic(t)}${t.hasilTutup === 'tidak_bisa' ? ' (tidak bisa)' : ''}${t.catatanTutup ? '; ' + t.catatanTutup : ''}`,
         ),
       ],
       [
-        'Lewat tenggat',
-        line(x.late, (t) => `${tcode(t)} ${t.judul} — ${pic(t)}; tenggat ${dmy(t.tenggat)}, telat ${lateDays(t)} hari`),
+        '🚩 Kendala',
+        x.kd.map(
+          (t) =>
+            `${tcode(t)} ${t.judul} — ${pic(t)}; sejak ${dmy(tglWIB(t.terhambatSejak))}${isLate(t) ? '; lewat deadline ' + lateDays(t) + ' hari' : ''}; ${t.alasan}`,
+        ),
       ],
       [
-        'Tenggat 7 hari ke depan',
-        line(
-          x.next,
-          (t) => `${t.milestone ? '[Milestone] ' : ''}${tcode(t)} ${t.judul} — ${pic(t)}; ${dmy(t.tenggat)}`,
-        ),
+        'Lewat deadline',
+        x.late.map((t) => `${tcode(t)} ${t.judul} — ${pic(t)}; deadline ${dmy(t.tenggat)}, lewat ${lateDays(t)} hari`),
+      ],
+      [
+        'Deadline 7 hari ke depan',
+        x.next.map((t) => `${t.milestone ? '◆ ' : ''}${tcode(t)} ${t.judul} — ${pic(t)}; ${dmy(t.tenggat)}`),
       ],
     ];
     T.push(gLabel(x.g).toUpperCase(), st);
@@ -110,7 +101,7 @@ function rakor() {
     );
   });
   const tail = [
-    ['Keputusan yang dibutuhkan', R.dec],
+    ['Keputusan dibutuhkan', R.dec],
     ['Arahan belum ditindaklanjuti', R.ar.map((n) => `${srcName(n.sumber)} (${dmy(n.tanggal)}): ${n.teks}`)],
     ['Agenda 7 hari ke depan', R.ag.map((a) => `${dmy(a.tanggal)} ${a.jam} ${a.judul} — ${tempatOf(a)}`)],
   ];
@@ -157,207 +148,25 @@ function rakor() {
   addLog('membuat bahan rakor', '');
   save();
 }
-// ---- tim (beban kerja, tanpa skor) ----
-const canPerf = (uid) => me.role === 'superadmin' || me.role === 'pimpinan' || uid === me.id;
-const PW = { tepat: 0.5, mutu: 0.3, disiplin: 0.2 };
-// skor kinerja tugas per orang (1–20), 90 hari terakhir, bobot 2 untuk milestone/prioritas tinggi
-function perf(uid) {
-  const td = today(),
-    from = addDays(td, -90),
-    w = (t) => (t.milestone || t.prioritas === 'tinggi' ? 2 : 1),
-    A = S.tasks.filter((t) => t.pic === uid && t.acc !== 'menunggu');
-  const sub = (t) =>
-    t.status === 'done' || t.status === 'review' ? (t.diajukanPada || t.selesaiPada || '').slice(0, 10) : '';
-  const E = A.filter((t) => {
-    const b = base(t);
-    if (!b) return false;
-    const sd = sub(t);
-    return sd ? sd >= from : b < td && b >= from;
-  });
-  const val = (t) => {
-    const b = base(t),
-      sd = sub(t),
-      late = dd(b, sd || td);
-    return late <= 0 ? 1 : late <= TOL ? 0.5 : 0;
-  };
-  const R = E.filter((t) => t.status === 'done' && t.reviewOleh && t.reviewOleh !== uid),
-    nrev = (t) =>
-      (t.komentar || []).filter((k) => /^Dikembalikan untuk revisi/.test(k.teks)).length + (t.revisi ? 1 : 0);
-  const act = A.filter((t) => t.status !== 'done' && t.status !== 'review'),
-    bad = act.filter(
-      (t) =>
-        lateDays(t) > TOL ||
-        (t.status === 'todo' && t.mulai && t.mulai < td && !waiting(t)) ||
-        (t.ditugaskanOleh &&
-          t.ditugaskanOleh !== uid &&
-          !t.diterima &&
-          t.ditugaskanPada &&
-          wdays(t.ditugaskanPada.slice(0, 10), td) > 1),
-    );
-  const avg = (L, f) => {
-    const sw = L.reduce((a, t) => a + w(t), 0);
-    return sw ? L.reduce((a, t) => a + w(t) * f(t), 0) / sw : null;
-  };
-  const C = {
-    tepat: avg(E, val),
-    mutu: avg(R, (t) => {
-      const n = nrev(t);
-      return n === 0 ? 1 : n === 1 ? 0.5 : 0;
-    }),
-    disiplin: act.length ? 1 - bad.length / act.length : null,
-  };
-  const ks = Object.keys(C).filter((k) => C[k] != null),
-    sw = ks.reduce((a, k) => a + PW[k], 0),
-    r = sw ? ks.reduce((a, k) => a + PW[k] * C[k], 0) / sw : null;
-  const sc = (x) => (x == null ? null : Math.max(1, Math.min(20, Math.round(1 + 19 * x))));
-  return {
-    n: E.length,
-    nr: R.length,
-    na: act.length,
-    cukup: E.length >= 3,
-    skor: E.length >= 3 ? sc(r) : null,
-    k: { tepat: sc(C.tepat), mutu: sc(C.mutu), disiplin: sc(C.disiplin) },
-    why: {
-      tepat: `${E.length} tugas jatuh tempo atau diserahkan dalam 90 hari`,
-      mutu: `${R.length} hasil direview orang lain`,
-      disiplin: `${bad.length} dari ${act.length} tugas aktif bermasalah (lewat toleransi, telat mulai, atau belum diterima)`,
-    },
-  };
-}
-// nilai mingguan: komponen sama dengan skor kinerja, jendela satu minggu (disiplin hanya untuk minggu berjalan)
-function wkScore(uid, from, to) {
-  const td = today(),
-    w = (t) => (t.milestone || t.prioritas === 'tinggi' ? 2 : 1),
-    A = S.tasks.filter((t) => t.pic === uid && t.acc !== 'menunggu'),
-    cur = td >= from && td <= addDays(to, 2);
-  const sub = (t) =>
-    t.status === 'done' || t.status === 'review' ? (t.diajukanPada || t.selesaiPada || '').slice(0, 10) : '';
-  const E = A.filter((t) => {
-    const b = base(t),
-      sd = sub(t);
-    if (sd) return sd >= from && sd <= to;
-    return !!b && b >= from && b <= to && b < td;
-  });
-  const val = (t) => {
-    const b = base(t),
-      sd = sub(t);
-    if (!b) return 1;
-    const late = dd(b, sd || (td < to ? td : to));
-    return late <= 0 ? 1 : late <= TOL ? 0.5 : 0;
-  };
-  const R = E.filter((t) => t.status === 'done' && t.reviewOleh && t.reviewOleh !== uid),
-    nrev = (t) =>
-      (t.komentar || []).filter((k) => /^Dikembalikan untuk revisi/.test(k.teks)).length + (t.revisi ? 1 : 0);
-  const act = A.filter((t) => t.status !== 'done' && t.status !== 'review'),
-    bad = act.filter(
-      (t) =>
-        lateDays(t) > TOL ||
-        (t.status === 'todo' && t.mulai && t.mulai < td && !waiting(t)) ||
-        (t.ditugaskanOleh &&
-          t.ditugaskanOleh !== uid &&
-          !t.diterima &&
-          t.ditugaskanPada &&
-          wdays(t.ditugaskanPada.slice(0, 10), td) > 1),
-    );
-  const avg = (L, f) => {
-    const sw = L.reduce((a, t) => a + w(t), 0);
-    return sw ? L.reduce((a, t) => a + w(t) * f(t), 0) / sw : null;
-  };
-  const C = {
-    tepat: avg(E, val),
-    mutu: avg(R, (t) => {
-      const n = nrev(t);
-      return n === 0 ? 1 : n === 1 ? 0.5 : 0;
-    }),
-    disiplin: cur && act.length ? 1 - bad.length / act.length : null,
-  };
-  const ks = Object.keys(C).filter((k) => C[k] != null),
-    sw = ks.reduce((a, k) => a + PW[k], 0),
-    r = sw && E.length ? ks.reduce((a, k) => a + PW[k] * C[k], 0) / sw : null,
-    sc = (x) => (x == null ? null : Math.max(1, Math.min(20, Math.round(1 + 19 * x))));
-  return {
-    skor: sc(r),
-    k: { tepat: sc(C.tepat), mutu: sc(C.mutu), disiplin: sc(C.disiplin) },
-    n: E.length,
-    ontime: E.filter((t) => val(t) === 1).length,
-    norev: R.filter((t) => nrev(t) === 0).length,
-    nr: R.length,
-  };
-}
+// ---- laporan mingguan (maks. 4 slide, tanpa nilai/skor) ----
 function lapData(uid, from, to) {
-  const td = today(),
-    A = S.tasks.filter((t) => t.pic === uid),
-    inW = (x) => !!x && x.slice(0, 10) >= from && x.slice(0, 10) <= to,
-    wt = (t) => (t.milestone || t.prioritas === 'tinggi' ? 2 : 1);
-  const init = A.filter((t) => inW(t.ditugaskanPada) || inW(t.dibuatPada)).sort((a, b) =>
-    (a.tenggat || '9').localeCompare(b.tenggat || '9'),
+  const A = S.tasks.filter((t) => t.pic === uid),
+    O = A.filter(isOpen),
+    urutD = (a, b) => (a.tenggat || '9').localeCompare(b.tenggat || '9');
+  const tutup = A.filter((t) => !isOpen(t) && tglTutup(t) >= from && tglTutup(t) <= to).sort((a, b) =>
+    tglTutup(a).localeCompare(tglTutup(b)),
   );
-  const done = A.filter((t) => t.status === 'done' && inW(t.selesaiPada)).sort((a, b) =>
-    a.selesaiPada.localeCompare(b.selesaiPada),
-  );
-  const work = A.filter(
-    (t) =>
-      t.status === 'run' ||
-      t.status === 'review' ||
-      t.status === 'block' ||
-      (t.status === 'todo' && t.mulai && t.mulai <= to),
-  ).sort((a, b) => (a.tenggat || '9').localeCompare(b.tenggat || '9'));
-  const prob = A.filter((t) => t.status === 'block' || isLate(t)).sort((a, b) =>
-    (a.tenggat || '9').localeCompare(b.tenggat || '9'),
-  );
-  const W = wkScore(uid, from, to),
-    trend = [3, 2, 1, 0].map((i) => {
-      const f = addDays(from, -7 * i);
-      return { f, s: wkScore(uid, f, addDays(f, 6)).skor };
-    });
-  const asg = init.filter(isAsg),
-    own = init.filter((t) => !isAsg(t)),
-    doneAsg = done.filter(isAsg),
-    doneOwn = done.filter((t) => !isAsg(t));
   return {
     u: uById(uid),
-    from,
-    to,
-    init,
-    asg,
-    own,
-    done,
-    doneAsg,
-    doneOwn,
-    work,
-    prob,
-    W,
-    trend,
-    P: perf(uid),
-    I: initStat(uid),
-    poin: done.reduce((a, t) => a + wt(t), 0),
-    dnOn: done.filter(onTime).length,
+    open: O,
+    tutup,
+    sel: tutup.filter((t) => t.hasilTutup !== 'tidak_bisa'),
+    tb: tutup.filter((t) => t.hasilTutup === 'tidak_bisa'),
+    kd: O.filter(adaKendala).sort(urutD),
+    late: O.filter(isLate).sort(urutD),
+    prob: O.filter((t) => adaKendala(t) || isLate(t)).sort(urutD),
   };
 }
-// inisiatif 90 hari: tugas buatan sendiri, berapa yang selesai dan diterima reviewer
-function initStat(uid) {
-  const from = addDays(today(), -90),
-    A = S.tasks.filter((t) => t.pic === uid && (t.dibuatPada || '').slice(0, 10) >= from),
-    own = A.filter((t) => !isAsg(t)),
-    asg = A.filter(isAsg),
-    acc = own.filter((t) => t.status === 'done' && t.reviewOleh && t.reviewOleh !== uid);
-  return {
-    tot: A.length,
-    own: own.length,
-    asg: asg.length,
-    acc: acc.length,
-    done: own.filter((t) => t.status === 'done').length,
-    pct: A.length ? Math.round((own.length / A.length) * 100) : null,
-  };
-}
-const LSTN = {
-  todo: 'Belum dimulai',
-  run: 'On progress',
-  block: 'Terkendala',
-  review: 'Menunggu review',
-  done: 'Selesai',
-};
-// laporan mingguan: maksimal 5 halaman, berbasis matriks
 function lapSlides(uids, from, to) {
   const per = `${dmy(from)} – ${dmy(to)}`,
     team = uids.length > 1,
@@ -365,9 +174,6 @@ function lapSlides(uids, from, to) {
     slides = [],
     n1 = addDays(to, 1),
     n7 = addDays(to, 7);
-  const sc = (x) => (x == null ? '–' : x),
-    cls = (x) => (x == null ? 'na' : x >= 15 ? 'hi' : x >= 10 ? 'mid' : 'lo');
-  const srcS = (t) => (isAsg(t) ? 'Diberikan' : '<b class="sown">Inisiatif</b>');
   const more = (n, cap, what) =>
     n > cap ? `<p class="smore">+${n - cap} ${what} lainnya tidak ditampilkan; lihat Dashboard SPB.</p>` : '';
   const tbl = (head, rows, empty) =>
@@ -375,154 +181,70 @@ function lapSlides(uids, from, to) {
       ? `<table class="st">${head ? `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.join('')}</tbody></table>`
       : `<p class="sempty">${empty}</p>`;
   const S0 = (title, body) => slides.push({ title, body });
-  const dot = (on, k) => (on ? `<i class="mk ${k}" aria-label="ya"></i>` : '');
-  const plan = (uid) =>
-    S.tasks
-      .filter(
-        (t) =>
-          (!uid || t.pic === uid) &&
-          t.status !== 'done' &&
-          t.status !== 'review' &&
-          ((t.tenggat && t.tenggat >= n1 && t.tenggat <= n7) || (t.mulai && t.mulai >= n1 && t.mulai <= n7)),
-      )
-      .sort((a, b) => b.milestone - a.milestone || (a.tenggat || '9').localeCompare(b.tenggat || '9'));
-  // matriks jumlah: sumber × status
-  const cnt = (x) => {
-    const r = (f) => [
-      x.init.filter(f).length,
-      x.work.filter(f).length,
-      x.done.filter(f).length,
-      x.prob.filter(f).length,
-    ];
-    return { a: r(isAsg), o: r((t) => !isAsg(t)) };
-  };
-  const mtx = (c, big) =>
-    `<table class="smx${big ? ' big' : ''}"><thead><tr><th></th><th>Baru</th><th>On progress</th><th>Selesai</th><th>Isu</th></tr></thead><tbody><tr><th>Diberikan Manager/VP</th>${c.a.map((v, i) => `<td class="${i === 3 && v ? 'bad' : ''}">${v}</td>`).join('')}</tr><tr class="own"><th>Inisiatif sendiri</th>${c.o.map((v, i) => `<td class="${i === 3 && v ? 'bad' : ''}">${v}</td>`).join('')}</tr><tr class="tot"><th>Total</th>${c.a.map((v, i) => `<td class="${i === 3 && v + c.o[i] ? 'bad' : ''}">${v + c.o[i]}</td>`).join('')}</tr></tbody></table>`;
-  const trend = (x) =>
-    `<div class="strw">${x.trend.map((o) => `<div class="strc"><span class="strv">${sc(o.s)}</span><i class="${cls(o.s)}" style="height:${o.s ? (o.s / 20) * 60 : 3}px"></i><span class="strl">${o.f.slice(8)}/${o.f.slice(5, 7)}</span></div>`).join('')}</div>`;
+  const all = (k) => [...new Map(D.flatMap((x) => x[k]).map((t) => [t.id, t])).values()];
+  const sum = (k) => D.reduce((a, x) => a + x[k].length, 0);
+  const plan = S.tasks
+    .filter(
+      (t) =>
+        uids.includes(t.pic) &&
+        isOpen(t) &&
+        ((t.tenggat && t.tenggat >= n1 && t.tenggat <= n7) || (t.mulai && t.mulai >= n1 && t.mulai <= n7)),
+    )
+    .sort((a, b) => b.milestone - a.milestone || (a.tenggat || '9').localeCompare(b.tenggat || '9'));
   const doneRow = (t) => {
-    const sd = subDay(t),
-      lt = base(t) && sd > base(t) ? dd(base(t), sd) : 0;
-    return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span>${team ? esc(uName(t.pic)) + ' · ' : ''}${isAsg(t) ? 'Diberikan' : 'Inisiatif sendiri'} · ${lt ? 'telat ' + lt + ' hari' : 'tepat waktu'}</span></td><td class="kes">${esc(t.kesimpulan || t.hasil || 'Kesimpulan belum diisi')}<br><span class="${t.tautan ? '' : 'bad'}">${t.tautan ? 'Bukti: tautan tersedia di dashboard' : 'Tautan bukti belum diisi'}</span></td></tr>`;
+    const lt = base(t) && tglTutup(t) > base(t) ? dd(base(t), tglTutup(t)) : 0;
+    return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span>${team ? esc(uName(t.pic)) + ' · ' : ''}ditutup ${dmy(tglTutup(t))} · ${lt ? 'telat ' + lt + ' hari dari deadline awal' : 'tepat waktu'}</span></td><td class="nw">${hasilName(t.hasilTutup)}<br><span class="${t.review === 'ok' ? '' : 'bad'}">${t.review === 'ok' ? 'Sudah oke' : 'Menunggu review'}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td></tr>`;
   };
-  const probRow = (t) => {
-    const hs = (t.terhambatSejak || '').slice(0, 10);
-    return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span class="bad">${team ? esc(uName(t.pic)) + ' · ' : ''}${t.status === 'block' ? 'Terkendala' + (hs ? ' sejak ' + dmy(hs) : '') : ''}${t.status === 'block' && isLate(t) ? ' · ' : ''}${isLate(t) ? 'telat ' + lateDays(t) + ' hari' : ''}</span></td><td class="kes">${esc(t.alasan || 'Kendala belum diisi')}</td><td class="kes">${esc(t.butuh || '–')}</td></tr>`;
-  };
+  const probRow = (t) =>
+    `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${team ? '<br><span>' + esc(uName(t.pic)) + '</span>' : ''}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}${isLate(t) ? '<br>lewat ' + lateDays(t) + ' hari' : ''}</td><td class="kes">${adaKendala(t) ? '🚩 ' + esc(t.alasan) + '<br><span>sejak ' + dmy(tglWIB(t.terhambatSejak)) + '</span>' : '–'}</td></tr>`;
   const planRow = (t) =>
-    `<tr><td class="nw">${esc(tcode(t))}</td><td>${esc(t.judul)}${t.milestone ? ' <em>Milestone</em>' : ''}</td>${team ? `<td>${esc(uName(t.pic))}</td>` : ''}<td>${srcS(t)}</td><td class="nw">${dmy(t.tenggat)}</td><td>${LSTN[t.status]}</td></tr>`;
-  if (!team) {
-    const x = D[0],
-      nm = x.u.nama;
-    // 1. ringkasan & nilai
-    S0(
-      `Ringkasan & nilai · ${nm}`,
-      `<div class="sgrid"><div class="sscore"><span>Nilai minggu ini</span><b class="${cls(x.W.skor)}">${sc(x.W.skor)}<small> / 20</small></b><div class="scomp"><div><span>Ketepatan waktu (50%)</span><b>${sc(x.W.k.tepat)}</b></div><div><span>Mutu hasil (30%)</span><b>${sc(x.W.k.mutu)}</b></div><div><span>Disiplin (20%)</span><b>${sc(x.W.k.disiplin)}</b></div></div><p>${x.W.n ? `Dinilai dari ${x.W.n} tugas yang jatuh tempo atau diserahkan minggu ini; ${x.W.ontime} tepat waktu${x.W.nr ? ', ' + x.W.norev + ' dari ' + x.W.nr + ' diterima tanpa revisi' : ''}.` : 'Belum ada tugas yang jatuh tempo atau diserahkan minggu ini.'} Skor kinerja 90 hari: <b>${x.P.cukup ? x.P.skor : 'data belum cukup'}</b>.</p><div class="strend"><span>Nilai 4 minggu terakhir</span>${trend(x)}</div></div>
-<div class="sright"><h3>Matriks progres minggu ini</h3>${mtx(cnt(x), true)}<div class="sfacts"><div><span>Inisiatif 90 hari</span><b>${x.I.own}</b><small>dibuat · ${x.I.acc} selesai dan diterima reviewer</small></div><div><span>Poin selesai minggu ini</span><b>${x.poin}</b><small>milestone/prioritas tinggi = 2</small></div><div><span>Ketepatan selesai</span><b>${x.done.length ? Math.round((x.dnOn / x.done.length) * 100) + '%' : '–'}</b><small>${x.dnOn} dari ${x.done.length} tugas selesai</small></div></div></div></div>`,
-    );
-    // 2. matriks per tugas
-    const U = [...new Map([...x.prob, ...x.work, ...x.done, ...x.init].map((t) => [t.id, t])).values()],
-      CAP = 10;
-    const rows = U.slice(0, CAP).map((t) => {
-      const sts = [x.init.includes(t), x.work.includes(t), x.done.includes(t), x.prob.includes(t)];
-      return `<tr><td class="nw">${esc(tcode(t))}</td><td>${esc(t.judul)}${t.milestone ? ' <em>Milestone</em>' : ''}</td><td>${srcS(t)}</td><td class="c">${dot(sts[0], 'mkb')}</td><td class="c">${dot(sts[1], 'mkw')}</td><td class="c">${dot(sts[2], 'mkd')}</td><td class="c">${dot(sts[3], 'mkp')}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td></tr>`;
-    });
-    S0(
-      `Matriks progres per tugas · ${nm}`,
+    `<tr><td class="nw">${esc(tcode(t))}</td><td>${esc(t.judul)}${t.milestone ? ' <em>◆ Milestone</em>' : ''}${t.prioritas === 'tinggi' ? ' <em>★</em>' : ''}</td>${team ? `<td>${esc(uName(t.pic))}</td>` : ''}<td class="nw">${dmy(t.mulai)}</td><td class="nw">${dmy(t.tenggat)}</td></tr>`;
+  const kartu = (l, v, c) => `<div class="skpi${c && v ? ' ' + c : ''}"><span>${l}</span><b>${v}</b></div>`;
+  const nm = team ? 'Tim' : D[0].u.nama;
+  // 1. ringkasan
+  S0(
+    `Ringkasan · ${nm}`,
+    `<div class="skpis">${kartu('Tugas open', sum('open'))}${kartu('Ditutup minggu ini', sum('tutup'))}${kartu('🚩 Kendala', sum('kd'), 'bad')}${kartu('Lewat deadline', sum('late'), 'bad')}</div><p class="ssub">Ditutup minggu ini: ${sum('sel')} selesai · ${sum('tb')} tidak bisa diselesaikan.</p>${
+      team
+        ? tbl(
+            ['Anggota', 'Open', 'Ditutup (Selesai / Tidak bisa)', '🚩', 'Lewat deadline'],
+            D.map(
+              (x) =>
+                `<tr><td><b>${esc(x.u.nama)}</b></td><td class="c">${x.open.length}</td><td class="c">${x.tutup.length} (${x.sel.length} / ${x.tb.length})</td><td class="c ${x.kd.length ? 'bad' : ''}">${x.kd.length}</td><td class="c ${x.late.length ? 'bad' : ''}">${x.late.length}</td></tr>`,
+            ),
+            '',
+          )
+        : ''
+    }`,
+  );
+  // 2. selesai minggu ini + catatan
+  const dn = all('tutup');
+  S0(
+    `Selesai minggu ini · ${nm}`,
+    tbl(['Kode', 'Tugas', 'Hasil', 'Catatan'], dn.slice(0, 7).map(doneRow), 'Belum ada tugas ditutup minggu ini.') +
+      more(dn.length, 7, 'tugas'),
+  );
+  // 3. kendala & lewat deadline
+  const pb = all('prob');
+  S0(
+    `Kendala & lewat deadline · ${nm}`,
+    tbl(
+      ['Kode', 'Tugas', 'Deadline', 'Kendala'],
+      pb.slice(0, 7).map(probRow),
+      'Tidak ada kendala atau tugas lewat deadline.',
+    ) + more(pb.length, 7, 'tugas'),
+  );
+  // 4. rencana minggu depan
+  S0(
+    `Rencana minggu depan · ${nm}`,
+    `<p class="ssub">Mulai atau deadline ${dmy(n1)} – ${dmy(n7)}</p>` +
       tbl(
-        ['Kode', 'Tugas', 'Sumber', 'Baru', 'On progress', 'Selesai', 'Isu', 'Tenggat'],
-        rows,
-        'Tidak ada aktivitas tugas minggu ini.',
-      ) + more(U.length, CAP, 'tugas'),
-    );
-    // 3. selesai & kesimpulan
-    S0(
-      `Selesai minggu ini & kesimpulan · ${nm}`,
-      tbl(['Kode', 'Tugas', 'Kesimpulan'], x.done.slice(0, 5).map(doneRow), 'Belum ada tugas selesai minggu ini.') +
-        more(x.done.length, 5, 'tugas selesai'),
-    );
-    // 4. bermasalah & kendala
-    S0(
-      `Isu & kendala · ${nm}`,
-      tbl(
-        ['Kode', 'Tugas & kondisi', 'Kendala', 'Dukungan dibutuhkan'],
-        x.prob.slice(0, 5).map(probRow),
-        'Tidak ada isu minggu ini.',
-      ) + more(x.prob.length, 5, 'isu'),
-    );
-    // 5. rencana minggu depan
-    const P = plan(x.u.id);
-    S0(
-      `Rencana kerja minggu depan · ${nm}`,
-      `<p class="ssub">Tenggat atau mulai ${dmy(n1)} – ${dmy(n7)}</p>` +
-        tbl(
-          ['Kode', 'Tugas', 'Sumber', 'Tenggat', 'Status'],
-          P.slice(0, 8).map(planRow),
-          'Belum ada tugas terjadwal minggu depan.',
-        ) +
-        more(P.length, 8, 'tugas'),
-    );
-  } else {
-    const all = (k) => [...new Map(D.flatMap((x) => x[k]).map((t) => [t.id, t])).values()];
-    const tc = { a: [0, 0, 0, 0], o: [0, 0, 0, 0] };
-    D.forEach((x) => {
-      const c = cnt(x);
-      c.a.forEach((v, i) => (tc.a[i] += v));
-      c.o.forEach((v, i) => (tc.o[i] += v));
-    });
-    // 1. ringkasan tim
-    S0(
-      'Ringkasan tim',
-      `<div class="tsumx"><div><h3>Matriks progres tim</h3>${mtx(tc, false)}</div><div>${tbl(
-        ['Anggota', 'Nilai', 'Diberikan', 'Inisiatif', 'Selesai', 'Isu'],
-        D.map(
-          (x) =>
-            `<tr><td><b>${esc(x.u.nama)}</b></td><td class="c"><span class="sbadge ${cls(x.W.skor)}">${sc(x.W.skor)}</span></td><td class="c">${x.asg.length}</td><td class="c"><b class="sown">${x.own.length}</b></td><td class="c nw">${x.done.length}${x.done.length ? ' <span>· ' + x.dnOn + ' tepat</span>' : ''}</td><td class="c ${x.prob.length ? 'bad' : ''}">${x.prob.length}</td></tr>`,
-        ),
-        '',
-      )}</div></div><p class="ssub" style="margin-top:12px">Nilai 1–20: ketepatan waktu 50%, mutu hasil 30%, disiplin 20%. Diberikan/Inisiatif/Selesai/Isu dihitung untuk minggu ${per}.</p>`,
-    );
-    const dn = all('done'),
-      pb = all('prob'),
-      ini = D.flatMap((x) => [...x.own, ...x.doneOwn]).filter((t, i, a) => a.findIndex((z) => z.id === t.id) === i),
-      P = plan('').filter((t) => uids.includes(t.pic));
-    S0(
-      'Selesai minggu ini & kesimpulan',
-      tbl(['Kode', 'Tugas', 'Kesimpulan'], dn.slice(0, 6).map(doneRow), 'Belum ada tugas selesai minggu ini.') +
-        more(dn.length, 6, 'tugas selesai'),
-    );
-    S0(
-      'Isu & kendala',
-      tbl(
-        ['Kode', 'Tugas & kondisi', 'Kendala', 'Dukungan dibutuhkan'],
-        pb.slice(0, 6).map(probRow),
-        'Tidak ada isu minggu ini.',
-      ) + more(pb.length, 6, 'isu'),
-    );
-    S0(
-      'Inisiatif tim minggu ini',
-      tbl(
-        ['Kode', 'Tugas', 'PIC', 'Status', 'Tenggat'],
-        ini
-          .slice(0, 10)
-          .map(
-            (t) =>
-              `<tr><td class="nw">${esc(tcode(t))}</td><td>${esc(t.judul)}</td><td>${esc(uName(t.pic))}</td><td>${LSTN[t.status]}</td><td class="nw">${dmy(t.tenggat)}</td></tr>`,
-          ),
-        'Belum ada tugas inisiatif sendiri minggu ini.',
-      ) + more(ini.length, 10, 'inisiatif'),
-    );
-    S0(
-      'Rencana kerja minggu depan',
-      `<p class="ssub">Tenggat atau mulai ${dmy(n1)} – ${dmy(n7)}</p>` +
-        tbl(
-          ['Kode', 'Tugas', 'PIC', 'Sumber', 'Tenggat', 'Status'],
-          P.slice(0, 8).map(planRow),
-          'Belum ada tugas terjadwal minggu depan.',
-        ) +
-        more(P.length, 8, 'tugas'),
-    );
-  }
+        ['Kode', 'Tugas', ...(team ? ['PIC'] : []), 'Mulai', 'Deadline'],
+        plan.slice(0, 8).map(planRow),
+        'Belum ada tugas terjadwal minggu depan.',
+      ) +
+      more(plan.length, 8, 'tugas'),
+  );
   const N = slides.length,
     who = team ? 'Tim Bidang SPB Bio' : D[0].u.nama + (D[0].u.jabatan ? ' · ' + D[0].u.jabatan : '');
   return slides
@@ -538,7 +260,7 @@ function openLap() {
     staffOk = me.role === 'superadmin' || me.role === 'pimpinan',
     W = workers();
   modal(
-    `<form id="lpF">${head('Laporan progres mingguan')}<p class="note">Maksimal 5 slide 16:9: ringkasan dan nilai, matriks progres, tugas selesai beserta kesimpulannya, isu dan kendala, serta rencana kerja minggu depan. Tekan Unduh PDF, lalu pilih "Simpan sebagai PDF" di jendela cetak.</p>
+    `<form id="lpF">${head('Laporan progres mingguan')}<p class="note">Maksimal 4 slide 16:9: ringkasan, selesai minggu ini beserta catatannya, kendala dan lewat deadline, serta rencana minggu depan. Tekan Unduh PDF, lalu pilih "Simpan sebagai PDF" di jendela cetak.</p>
 <div class="g2"><label for="lpW">Minggu<select id="lpW">${[0, 1, 2, 3]
       .map((i) => {
         const f = addDays(m0, -7 * i);

@@ -32,13 +32,6 @@ const uid = () =>
         (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16),
       );
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const ST = [
-  ['todo', 'Belum dimulai'],
-  ['run', 'On progress'],
-  ['block', 'Terkendala'],
-  ['review', 'Menunggu review'],
-  ['done', 'Selesai'],
-];
 const SRC = [
   ['direksi', 'Direksi'],
   ['vp', 'VP'],
@@ -62,7 +55,6 @@ const COLORS = [
   ['#1d8a55', 'Hijau'],
   ['#6b7a8c', 'Abu-abu'],
 ];
-const stName = (k) => (ST.find((s) => s[0] === k) || ST[0])[1];
 const roleName = (k) => (ROLES.find((r) => r[0] === k) || ROLES[2])[1];
 const srcName = (k) => (SRC.find((s) => s[0] === k) || SRC[4])[1];
 let S = null,
@@ -72,9 +64,8 @@ let S = null,
   forced = false,
   fails = 0,
   lockUntil = 0,
-  nF = 'belum',
-  steps = [];
-let TF = { q: '', pic: '', prog: '', mine: false, pri: false, hide: false, quick: '', layout: 'papan' };
+  nF = 'belum';
+let TF = { q: '', pic: '', prog: '', mine: false, pri: false, layout: 'papan' };
 let TL = { zoom: 'bulan', done: false, col: new Set(), first: true },
   TLC = null,
   drag = null;
@@ -127,7 +118,7 @@ const tcode = (t) => {
 const gLabel = (g) => (g.kode ? g.kode + ' ' : '') + g.nama;
 const inScope = (t) => !scope || t.subgrup === scope || topId(t.subgrup) === scope;
 // tugas terbuka: memakai kolom keadaan (open/closed); data tanpa keadaan memakai status lama
-const isOpen = (t) => (t.keadaan ? t.keadaan === 'open' : t.status !== 'done' && t.status !== 'review');
+const isOpen = (t) => t.keadaan !== 'closed';
 const isLate = (t) => isOpen(t) && !!t.tenggat && t.tenggat < today();
 const isSoon = (t) => isOpen(t) && !!t.tenggat && t.tenggat >= today() && t.tenggat <= addDays(today(), 7);
 // ---- penyederhanaan tugas (spec 01/12/2026): 4 kolom Kanban diturunkan dari data ----
@@ -148,151 +139,16 @@ const kolomOf = (t) =>
 const kolName = (k) => (KOL.find((x) => x[0] === k) || KOL[1])[1];
 const adaKendala = (t) => isOpen(t) && !!t.terhambatSejak && !!String(t.alasan || '').trim();
 const hasilName = (h) => (h === 'tidak_bisa' ? 'Tidak bisa' : 'Selesai');
-// semua tugas, termasuk yang ditutup "Tidak bisa" dan sudah oke (disimpan terpisah di S.batal)
-const semuaT = () => S.tasks.concat(S.batal || []);
-const tAny = (id) => semuaT().find((t) => t.id === id);
+// semua tugas (open dan closed) ada di S.tasks
+const semuaT = () => S.tasks;
+const tAny = (id) => S.tasks.find((t) => t.id === id);
+// selesai = ditutup dan sudah dinilai oke Manager (spec §10)
+const selesaiOk = (t) => !isOpen(t) && t.review === 'ok';
 // tanggal (WIB) dari cap waktu ISO
 const tglWIB = (ts) => (ts ? new Date(Date.parse(ts) + 7 * 36e5).toISOString().slice(0, 10) : '');
 const tglTutup = (t) => tglWIB(t.ditutupPada);
-const doneRecent = (t) =>
-  t.status === 'done' && !!t.selesaiPada && new Date(t.selesaiPada).getTime() >= Date.now() - 7 * 864e5;
-const waiting = (t) => {
-  const w = t.menunggu && tById(t.menunggu);
-  return w && w.status !== 'done' ? w : null;
-};
 const workers = () => S.users.filter((u) => u.aktif && u.role !== 'viewer' && u.role !== 'pimpinan');
 const staff = (u) => u.role !== 'viewer' && u.role !== 'pimpinan';
-const TOL = 3,
-  MAXEXT = 2,
-  MAXDUR = 7;
-const tagSlug = (s) => {
-  const v = String(s || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/^#+/, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return v ? '#' + v : '';
-};
-const parseTags = (s) => [
-  ...new Set(
-    String(s || '')
-      .split(/[\s,;]+/)
-      .map(tagSlug)
-      .filter(Boolean),
-  ),
-];
-
-const TGDEF = {
-  s11: ['#perencanaan', '#target'],
-  s12: ['#tor', '#pengadaan'],
-  s13: ['#kontrak', '#performa-pemasok'],
-  s14: ['#logistik', '#hub'],
-  s15: ['#sumber-pasokan', '#keberlanjutan'],
-  s16: ['#kepatuhan', '#audit'],
-  s21: ['#penjualan', '#ekspor'],
-  s22: ['#biocng', '#biometana'],
-  s23: ['#bio-h2', '#hidrogen'],
-  s24: ['#biochar', '#karbon'],
-  s25: ['#syngas', '#gasifikasi'],
-  s26: ['#kemitraan', '#pasar'],
-  s31: ['#renstra', '#rkap'],
-  s32: ['#kajian', '#kelayakan'],
-  s33: ['#kajian-pasar', '#harga'],
-  s34: ['#inovasi', '#riset'],
-  s35: ['#data', '#analitik'],
-  s41: ['#persuratan', '#nota-dinas'],
-  s42: ['#persekot', '#keuangan'],
-  s43: ['#risiko', '#risk-register'],
-  s44: ['#rapat', '#notulen'],
-  s45: ['#pelaporan', '#administrasi'],
-};
-const KW = [
-  [/kontrak/, '#kontrak'],
-  [/harga|tarif/, '#harga'],
-  [/\btor\b/, '#tor'],
-  [/\bhps\b/, '#hps'],
-  [/pengadaan|lelang|tender/, '#pengadaan'],
-  [/stockpile/, '#stockpile'],
-  [/\bhub\b/, '#hub'],
-  [/trucking|angkut/, '#logistik'],
-  [/tuks|pelabuhan|jetty/, '#pelabuhan'],
-  [/\bbpk\b/, '#bpk'],
-  [/audit|temuan/, '#audit'],
-  [/\bkpi\b/, '#kpi'],
-  [/waiver/, '#waiver'],
-  [/rkap/, '#rkap'],
-  [/rjpp/, '#rjpp'],
-  [/kajian|studi/, '#kajian'],
-  [/\bfs\b|kelayakan/, '#kelayakan'],
-  [/\bkkp\b/, '#kkp'],
-  [/\btvv\b/, '#tvv'],
-  [/bio-?h2|hidrogen|hydrogen/, '#bio-h2'],
-  [/biocng|biometana|\bcbg\b/, '#biocng'],
-  [/pome/, '#pome'],
-  [/biochar/, '#biochar'],
-  [/karbon|carbon/, '#karbon'],
-  [/syngas|gasifikasi/, '#syngas'],
-  [/cangkang/, '#cangkang-sawit'],
-  [/sekam/, '#sekam-padi'],
-  [/pellet|pelet/, '#pellet'],
-  [/serbuk kayu|woodchip|wood chip/, '#serbuk-kayu'],
-  [/bum ?desa/, '#bumdesa'],
-  [/sampah|\btps\b/, '#sampah'],
-  [/\bggl\b|green gold/, '#ggl'],
-  [/ekspor|export/, '#ekspor'],
-  [/\bmou\b/, '#mou'],
-  [/\bhoa\b/, '#hoa'],
-  [/\bnda\b/, '#nda'],
-  [/persekot|uang muka/, '#persekot'],
-  [/risiko|risk/, '#risiko'],
-  [/nota dinas/, '#nota-dinas'],
-  [/surat/, '#persuratan'],
-  [/rapat|rakor/, '#rapat'],
-  [/notulen/, '#notulen'],
-  [/laporan|pelaporan/, '#pelaporan'],
-  [/inovasi/, '#inovasi'],
-  [/dashboard|basis data|\bdata\b/, '#data'],
-  [/regulasi|permen|perpres|kepmen/, '#regulasi'],
-  [/direksi/, '#direksi'],
-  [/pupuk kujang|\bpkc\b/, '#pupuk-kujang'],
-  [/samator/, '#samator'],
-  [/kahatex/, '#kahatex'],
-  [/pnre/, '#pnre'],
-  [/cofiring/, '#cofiring'],
-];
-function guessTags(txt, sg, lab) {
-  const s = String(txt || '').toLowerCase(),
-    out = [],
-    add = (x) => {
-      if (x && !out.includes(x)) out.push(x);
-    };
-  (s.match(/\b(pltu|pltgu|pltmg|pltd)\s+[a-z]+/g) || []).forEach((m) => add(tagSlug(m)));
-  KW.forEach(([r, tg]) => {
-    if (r.test(s)) add(tg);
-  });
-  if (lab) add(tagSlug(lab));
-  if (TGDEF[sg]) TGDEF[sg].forEach(add);
-  else if (S) {
-    const g = gById(sg);
-    if (g) add(tagSlug(g.nama.split(/[&,(]/)[0]));
-  }
-  const words = new Set(s.split(/[^a-z0-9]+/).filter((w) => w.length > 3));
-  if (S)
-    S.tasks.forEach((t) =>
-      (t.tags || []).forEach((tg) => {
-        if (
-          tg
-            .slice(1)
-            .split('-')
-            .some((w) => w.length > 3 && words.has(w))
-        )
-          add(tg);
-      }),
-    );
-  return out;
-}
 // tebak program dari judul (tanpa tag): kata judul dicocokkan dengan nama/deskripsi program
 // dan judul tugas lama di tiap program
 const KATA0 = new Set(
@@ -335,69 +191,11 @@ function guessProg(txt, ok) {
   });
   return best;
 }
-// LAMA (dipakai menu lain sampai sesi 4): tebak program dari tagar
-function guessSub(txt, ok) {
-  const g = guessTags(txt, '', ''),
-    L = S.groups.filter((x) => x.parent && !x.arsip && (!ok || ok(x)));
-  let best = '',
-    bs = 0;
-  L.forEach((x) => {
-    let sc = 0;
-    g.forEach((tg) => {
-      if ((TGDEF[x.id] || []).includes(tg)) sc += 3;
-      sc += Math.min(2, S.tasks.filter((t) => t.subgrup === x.id && (t.tags || []).includes(tg)).length * 0.5);
-    });
-    if (sc > 0 && me && (me.grup || []).includes(x.parent)) sc += 0.5;
-    if (sc > bs) {
-      bs = sc;
-      best = x.id;
-    }
-  });
-  return best;
-}
-// lengkapi tagar sampai minimal 3 dari tebakan judul + tagar baku program
-function fillTags(have, txt, sg) {
-  const out = [...have];
-  [...guessTags(txt, sg, ''), '#umum', '#tindak-lanjut'].forEach((x) => {
-    if (out.length < 3 && !out.includes(x)) out.push(x);
-  });
-  return out;
-}
-const needsReview = (t) => {
-  const p = uById(t.pic);
-  return !!p && p.role !== 'superadmin' && p.role !== 'pimpinan';
-};
-const reviewerOf = (t) => {
-  const a = uById(t.ditugaskanOleh);
-  if (a && (a.role === 'pimpinan' || a.role === 'superadmin')) return a.id;
-  const m =
-    S.users.find((u) => u.aktif && u.role === 'superadmin' && u.eskalasi) ||
-    S.users.find((u) => u.aktif && u.role === 'superadmin');
-  return m ? m.id : '';
-};
-const lev = (a, b) => {
-  const m = a.length,
-    n = b.length,
-    d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
-  for (let j = 1; j <= n; j++) d[0][j] = j;
-  for (let i = 1; i <= m; i++)
-    for (let j = 1; j <= n; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[m][n];
-};
 const layananUsers = () => {
   const a = S.users.filter((u) => u.aktif && u.layanan);
   return a.length ? a : S.users.filter((u) => u.aktif && u.role === 'superadmin');
 };
-const extFree = (t) =>
-  me.role === 'superadmin' || (me.role === 'pimpinan' && !!t && (t.ditugaskanOleh === me.id || t.dibuatOleh === me.id));
 const isAsg = (t) => !!t.ditugaskanOleh && t.ditugaskanOleh !== t.pic;
-// review berbasis risiko: inisiatif rutin yang diserahkan tepat waktu diterima otomatis
-const autoOk = (t) =>
-  !isAsg(t) &&
-  !t.milestone &&
-  t.prioritas !== 'tinggi' &&
-  (!(t.baseline || t.tenggat) || today() <= (t.baseline || t.tenggat));
 const lateDays = (t) => (isLate(t) ? dd(t.tenggat, today()) : 0);
 const mgrRecv = () =>
   !!me &&
@@ -432,12 +230,6 @@ const can = {
     (me.role === 'admin' && mine(t.subgrup)) ||
     ((me.role === 'anggota' || me.role === 'admin') && (t.pic === me.id || t.dibuatOleh === me.id)) ||
     (me.role === 'pimpinan' && t.dibuatOleh === me.id),
-  del: (t) =>
-    me.role === 'superadmin' ||
-    (me.role === 'admin' && mine(t.subgrup)) ||
-    ((me.role === 'anggota' || me.role === 'pimpinan' || me.role === 'admin') &&
-      t.dibuatOleh === me.id &&
-      t.status !== 'done'),
   tick: (n) =>
     me.role === 'superadmin' ||
     ((me.role === 'admin' || me.role === 'anggota') && mine(n.grup)) ||
@@ -457,26 +249,22 @@ const can = {
     (t.ditugaskanOleh
       ? t.ditugaskanOleh === me.id
       : t.dibuatOleh === me.id || t.pic === me.id || (me.role === 'admin' && mine(t.subgrup))),
-  // tugas tidak bisa dihapus; hanya dibatalkan dengan alasan oleh pemberi tugas, pembuatnya sendiri, atau Super Admin
-  batal: (t) =>
-    !!t &&
-    t.status !== 'done' &&
-    t.status !== 'review' &&
-    (mgrRecv() ||
-      (t.ditugaskanOleh && t.ditugaskanOleh !== t.pic ? t.ditugaskanOleh === me.id : t.dibuatOleh === me.id)),
   rebase: () => mgrRecv(),
   decide: () => mgrRecv(),
   delNote: (n) => me.role === 'superadmin' || (me.role === 'admin' && mine(n.grup)) || n.oleh === me.id,
   log: () => me.role === 'superadmin' || me.role === 'admin',
 };
 const anyCreate = () => S.groups.some((g) => g.parent && !g.arsip && can.create(g.id));
+// status program (RAG, spec §9): Delay bila ada milestone open lewat deadline atau target program terlewati
+// (selama masih ada tugas open); At risk bila ada tugas open lewat deadline atau ada kendala; selebihnya On track
 function health(sid) {
-  const a = S.tasks.filter((t) => t.subgrup === sid);
+  const a = S.tasks.filter((t) => t.subgrup === sid),
+    o = a.filter(isOpen);
   if (!a.length) return ['none', 'Belum ada tugas'];
-  if (a.every((t) => t.status === 'done')) return ['done', 'Selesai'];
   const s = gById(sid);
-  if (a.some((t) => t.milestone && isLate(t)) || (s && s.target && s.target < today())) return ['off', 'Delay'];
-  if (a.some((t) => isLate(t) || t.status === 'block')) return ['risk', 'At risk'];
+  if (o.some((t) => t.milestone && isLate(t)) || (o.length && s && s.target && s.target < today()))
+    return ['off', 'Delay'];
+  if (o.some((t) => isLate(t) || adaKendala(t))) return ['risk', 'At risk'];
   return ['ok', 'On track'];
 }
 const hpill = (sid) => {
@@ -485,7 +273,7 @@ const hpill = (sid) => {
 };
 function nextTask(sid) {
   return S.tasks
-    .filter((t) => t.subgrup === sid && t.status !== 'done' && t.tenggat)
+    .filter((t) => t.subgrup === sid && isOpen(t) && t.tenggat)
     .sort((a, b) => a.tenggat.localeCompare(b.tenggat))[0];
 }
 function addLog(aksi, judul) {
@@ -506,15 +294,16 @@ function toast(m) {
     t.hidden = true;
   }, 3500);
 }
+// batang komposisi per kolom Kanban
 function seg(a) {
   const n = a.length;
   if (!n) return '';
-  return ST.map(([s]) => {
-    const x = a.filter((t) => t.status === s).length;
-    return x ? `<i class="st-${s}" style="width:${((x / n) * 100).toFixed(2)}%" title="${stName(s)}: ${x}"></i>` : '';
+  return KOL.map(([k, l]) => {
+    const x = a.filter((t) => kolomOf(t) === k).length;
+    return x ? `<i class="k-${k}" style="width:${((x / n) * 100).toFixed(2)}%" title="${l}: ${x}"></i>` : '';
   }).join('');
 }
-const pct = (a) => (a.length ? Math.round((a.filter((t) => t.status === 'done').length / a.length) * 100) : 0);
+const pct = (a) => (a.length ? Math.round((a.filter(selesaiOk).length / a.length) * 100) : 0);
 function userOpts(sel, blank) {
   return (
     (blank ? `<option value="">${esc(blank)}</option>` : '') +
@@ -535,7 +324,4 @@ function subOpts(sel, filter) {
         : '';
     })
     .join('');
-}
-function nextNo(sid) {
-  return Math.max(0, ...S.tasks.filter((t) => t.subgrup === sid).map((t) => t.no || 0)) + 1;
 }

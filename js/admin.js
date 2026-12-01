@@ -2,17 +2,15 @@
 // Classic script: berbagi lingkup global dengan core.js, db.js, dan file js/ lain.
 // ---- program (kartu program) ----
 function pcard(s) {
-  const A = attrs(s.id),
-    r = rating(s.id),
-    a = S.tasks.filter((t) => t.subgrup === s.id),
-    nx = a
-      .filter((t) => t.milestone && t.status !== 'done' && t.tenggat)
-      .sort((x, y) => x.tenggat.localeCompare(y.tenggat))[0];
-  return `<div class="pc" role="button" tabindex="0" data-sg="${esc(s.id)}" style="--c:${esc(colorOf(s.id))}"><div class="pch"><span class="code">${esc(s.kode)}</span><b>${esc(s.nama)}</b><span class="rt ${scl(r)}" title="Skor kesehatan program (1–20)">${r ?? '–'}</span></div>
-<div class="pcs">${hpill(s.id)}<span class="note">${a.filter((t) => t.status !== 'done').length} tugas aktif</span></div>
-<div class="atr">${A.map(([l, sc, why]) => `<span title="${esc(why)}">${l}</span><span class="ab"><i class="${scl(sc)}" style="width:${sc ? (sc / 20) * 100 : 0}%"></i></span><b class="${scl(sc)}" title="${esc(why)}">${sc ?? '–'}</b>`).join('')}</div>
-<div class="pcf"><span class="note">5 minggu terakhir</span>${formH(s.id)}</div>
-<p class="note">${nx ? 'Milestone berikutnya: ' + esc(nx.judul) + ' · ' + dmy(nx.tenggat) : 'Belum ada milestone terjadwal'}</p></div>`;
+  const a = S.tasks.filter((t) => t.subgrup === s.id),
+    o = a.filter(isOpen),
+    kd = o.filter(adaKendala).length,
+    lt = o.filter(isLate).length,
+    r = reason(s),
+    nx = o.filter((t) => t.milestone && t.tenggat).sort((x, y) => x.tenggat.localeCompare(y.tenggat))[0];
+  return `<div class="pc" role="button" tabindex="0" data-sg="${esc(s.id)}" style="--c:${esc(colorOf(s.id))}"><div class="pch"><span class="code">${esc(s.kode)}</span><b>${esc(s.nama)}</b>${hpill(s.id)}</div>
+<div class="pcn"><div><b>${o.length}</b><span>tugas open</span></div><div class="${kd ? 'bad' : ''}"><b>${kd}</b><span>🚩 kendala</span></div><div class="${lt ? 'bad' : ''}"><b>${lt}</b><span>lewat deadline</span></div></div>
+${r ? `<p class="note warnc">${esc(r)}</p>` : ''}<p class="note">${nx ? '◆ Milestone berikutnya: ' + esc(nx.judul) + ' · ' + dmy(nx.tenggat) : 'Belum ada milestone terjadwal'}</p></div>`;
 }
 function vProgram(v) {
   v.dataset.v = 'program';
@@ -23,7 +21,7 @@ function vProgram(v) {
       const ss = subs(g.id).filter((s) => P.includes(s));
       return `<section class="pg"><div class="pgh" style="--c:${esc(g.warna)}"><h2>${esc(gLabel(g))}</h2><span class="note">${hsum(ss)} · ${ss.length} program</span></div><div class="cards">${ss.map(pcard).join('') || '<p class="empty">Belum ada program.</p>'}</div></section>`;
     }).join('') +
-    `<details class="panel"><summary>Cara menghitung skor</summary><ul class="howto"><li><b>Ketepatan jadwal</b>: porsi tugas yang sudah jatuh tempo dan selesai pada atau sebelum tenggat.</li><li><b>Pencapaian milestone</b>: porsi milestone jatuh tempo yang tercapai.</li><li><b>Kelancaran</b>: porsi tugas aktif yang tidak terkendala dan tidak menunggu tugas lain.</li><li><b>Kelengkapan rencana</b>: porsi tugas aktif yang punya PIC, tanggal mulai, dan tenggat.</li><li><b>Kesiapan 14 hari ke depan</b>: porsi tugas bertenggat 14 hari ke depan yang berjalan normal.</li><li>Setiap porsi diubah ke skala 1–20 (1 = 0%, 20 = 100%). Skor program adalah rata-rata atribut yang punya data. Jumlah tugas yang dicentang tidak dihitung, sehingga memecah pekerjaan menjadi tugas kecil tidak menaikkan skor.</li><li><b>5 minggu terakhir</b>: T semua tenggat minggu itu tepat waktu, S sebagian, M semua meleset, – tidak ada tenggat.</li><li>Warna: hijau 15–20 (on track), kuning 10–14 (at risk), merah 1–9 (delay).</li></ul></details>`;
+    `<details class="panel"><summary>Cara membaca status program</summary><ul class="howto"><li><b>Delay</b>: ada milestone yang masih open dan sudah lewat deadline, atau target program sudah terlewati sementara masih ada tugas open.</li><li><b>At risk</b>: ada tugas open yang lewat deadline, atau ada tugas dengan kendala 🚩.</li><li><b>On track</b>: selebihnya.</li><li>Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.</li></ul></details>`;
   v.onclick = (e) => {
     const c = e.target.closest('[data-sg]');
     if (c) {
@@ -51,12 +49,11 @@ function vStrategis(v) {
     nOk = H.filter((h) => h === 'ok' || h === 'done').length;
   const T = S.tasks.filter(inScope),
     msd = T.filter((t) => t.milestone && base(t) && base(t) <= td),
-    mso = msd.filter((t) => t.status === 'done' && (t.selesaiPada || '').slice(0, 10) <= base(t));
+    mso = msd.filter((t) => selesaiOk(t) && tglTutup(t) <= base(t));
   const N = S.notes.filter((n) => !n.done && (!scope || n.grup === topId(scope))),
     old = N.map((n) => n.tanggal)
       .filter(Boolean)
       .sort()[0];
-  const idx = pIndex(P);
   const head =
     nOff + nRisk === 0
       ? `Seluruh ${P.length} program on track.`
@@ -64,17 +61,13 @@ function vStrategis(v) {
   const att = P.filter((s) => ['off', 'risk'].includes(health(s.id)[0])).sort(
     (a, b) =>
       (health(a.id)[0] === 'off' ? 0 : 1) - (health(b.id)[0] === 'off' ? 0 : 1) ||
-      (rating(a.id) ?? 99) - (rating(b.id) ?? 99),
+      a.kode.localeCompare(b.kode, undefined, { numeric: true }),
   );
   const up = T.filter(
-    (t) => t.milestone && t.status !== 'done' && t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 90),
+    (t) => t.milestone && isOpen(t) && t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 90),
   ).sort((a, b) => a.tenggat.localeCompare(b.tenggat));
-  const got = T.filter(
-    (t) =>
-      t.milestone &&
-      t.status === 'done' &&
-      t.selesaiPada &&
-      new Date(t.selesaiPada).getTime() >= Date.now() - 30 * 864e5,
+  const got = T.filter((t) => t.milestone && selesaiOk(t) && tglTutup(t) >= addDays(td, -30)).sort((a, b) =>
+    tglTutup(b).localeCompare(tglTutup(a)),
   );
   const G = scope ? [gById(topId(scope))].filter(Boolean) : tops();
   v.innerHTML = `${tops().some((g) => can.arahan(g.id)) && !staff(me) ? '<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn y" type="button" data-arahan>+ Beri arahan</button><button class="btn" type="button" data-asg>+ Beri tugas</button><button class="btn g" type="button" data-cmp>+ Kirim pesan</button><button class="btn g" type="button" data-rakor>Bahan rakor</button></div>' : ''}<p class="headline">${esc(head)}</p>
@@ -83,15 +76,14 @@ function vStrategis(v) {
     const ss = subs(g.id).filter((s) => P.includes(s));
     return `<div class="panel"><div class="pgh" style="--c:${esc(g.warna)};margin:0 0 10px"><h2 style="margin:0">${esc(gLabel(g))}</h2><span class="note">${hsum(ss)}</span></div><div class="tiles">${ss
       .map((s) => {
-        const h = health(s.id),
-          r = rating(s.id);
+        const h = health(s.id);
         return `<button type="button" class="tile ${h[0]}" data-sg="${esc(s.id)}"><span class="code">${esc(s.kode)}</span><b>${esc(s.nama)}</b><span class="tr2"><span class="hp ${h[0]}">${h[1]}</span></span></button>`;
       })
       .join('')}</div></div>`;
   }).join('')}
 <div class="panel"><h2>Perlu perhatian atau keputusan</h2><ul class="att">${att.map((s) => `<li><button type="button" data-sg="${esc(s.id)}"><b><span class="code">${esc(s.kode)}</span> ${esc(s.nama)} ${hpill(s.id)}</b><span>${esc(reason(s) || 'Ada tugas yang perlu dipantau')}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada program delay atau at risk.</p></li>'}</ul></div></div>
-<div class="stackv">${me.role === 'pimpinan' ? asgPanel() : ''}<div class="panel"><h2>Milestone 90 hari ke depan</h2><ul class="mls">${up.map((t) => `<li><time>${dmy(t.tenggat)}</time><span><b>${esc(t.judul)}</b><span class="note"><span class="code">${esc(tcode(t))}</span> · ${esc(gById(t.subgrup)?.nama || '')}${waiting(t) ? ' · <span class="warnc">menunggu prasyarat</span>' : ''}</span></span></li>`).join('') || '<li class="empty">Tidak ada milestone 90 hari ke depan.</li>'}</ul></div>
-<div class="panel"><h2>Capaian 30 hari terakhir</h2><ul class="mls">${got.map((t) => `<li><time>${dmy((t.selesaiPada || '').slice(0, 10))}</time><span><b>${esc(t.judul)}</b><span class="note"><span class="code">${esc(tcode(t))}</span> · ${esc(gById(t.subgrup)?.nama || '')}</span></span></li>`).join('') || '<li class="empty">Belum ada milestone tercapai dalam 30 hari terakhir.</li>'}</ul></div></div></div>`;
+<div class="stackv">${me.role === 'pimpinan' ? asgPanel() : ''}<div class="panel"><h2>Milestone 90 hari ke depan</h2><ul class="mls">${up.map((t) => `<li><time>${dmy(t.tenggat)}</time><span><b>${esc(t.judul)}</b><span class="note"><span class="code">${esc(tcode(t))}</span> · ${esc(gById(t.subgrup)?.nama || '')}</span></span></li>`).join('') || '<li class="empty">Tidak ada milestone 90 hari ke depan.</li>'}</ul></div>
+<div class="panel"><h2>Capaian 30 hari terakhir</h2><ul class="mls">${got.map((t) => `<li><time>${dmy(tglTutup(t))}</time><span><b>${esc(t.judul)}</b><span class="note"><span class="code">${esc(tcode(t))}</span> · ${esc(gById(t.subgrup)?.nama || '')}</span></span></li>`).join('') || '<li class="empty">Belum ada milestone tercapai dalam 30 hari terakhir.</li>'}</ul></div></div></div>`;
   v.onclick = (e) => {
     if (e.target.closest('[data-rakor]')) {
       rakor();
@@ -150,7 +142,7 @@ ${
       (n) => {
         const lt = S.tasks.find((t) => t.dariCatatan === n.id);
         const meta = [srcName(n.sumber), dmy(n.tanggal), 'dicatat ' + uName(n.oleh)];
-        if (lt) meta.push('tugas ' + tcode(lt) + ': ' + stName(lt.status));
+        if (lt) meta.push('tugas ' + tcode(lt) + ': ' + kolName(kolomOf(lt)));
         if (n.done) meta.push('selesai · ' + uName(n.by) + ' · ' + wib(n.at));
         return `<li class="ni${n.done ? ' on' : ''}"><label><input type="checkbox" data-nid="${esc(n.id)}" ${n.done ? 'checked' : ''} ${can.tick(n) ? '' : 'disabled'}><span><span class="tx">${esc(n.teks)}</span><small>${esc(meta.filter(Boolean).join(' · '))}</small></span></label>${lt ? `<button type="button" class="lk" data-open="${esc(lt.id)}">Lihat ${esc(tcode(lt))}</button>` : !n.done && can.create(n.grup) ? `<button type="button" class="lk" data-mk="${esc(n.id)}">Jadikan tugas</button>` : ''}${can.delNote(n) ? `<button type="button" class="lk d" data-nd="${esc(n.id)}">Hapus</button>` : ''}</li>`;
       },
@@ -177,19 +169,7 @@ ${
     }
     if (mk) {
       const n = S.notes.find((x) => x.id === mk.dataset.mk);
-      const sg = subs(n.grup).find((s) => can.create(s.id));
-      if (!sg) {
-        toast('Buat program dulu di grup ini.');
-        return;
-      }
-      openTask(null, {
-        tags: ['#arahan', tagSlug(n.sumber)],
-        judul: n.teks.slice(0, 160),
-        subgrup: sg.id,
-        prioritas: 'tinggi',
-        catatan: 'Dari catatan ' + srcName(n.sumber) + (n.tanggal ? ' ' + dmy(n.tanggal) : '') + ': ' + n.teks,
-        dariCatatan: n.id,
-      });
+      if (n) noteToTask(n);
       return;
     }
     if (nd) {
@@ -248,7 +228,7 @@ function addNote() {
 // ---- grup & program ----
 function vGrup(v) {
   v.dataset.v = 'grup';
-  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="max-width:80ch">Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Status program (RAG) dihitung otomatis: <b>Delay</b> bila ada milestone lewat tenggat atau target terlewati, <b>At risk</b> bila ada tugas lewat tenggat atau terkendala, selebihnya <b>On track</b>.</p>${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
+  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="max-width:80ch">Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Status program (RAG) dihitung otomatis: <b>Delay</b> bila ada milestone open lewat deadline atau target program terlewati, <b>At risk</b> bila ada tugas open lewat deadline atau ada kendala 🚩, selebihnya <b>On track</b>.</p>${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
 <div class="gt">${tops()
     .map((g) => {
       const ss = subs(g.id);
@@ -262,7 +242,7 @@ ${
   ss
     .map((s) => {
       const a = S.tasks.filter((t) => t.subgrup === s.id);
-      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b> ${hpill(s.id)}<div class="p">${s.deskripsi ? esc(s.deskripsi) + ' · ' : ''}Program owner ${esc(uName(s.pj))}${s.target ? ' · target ' + dmy(s.target) : ''} · ${a.filter((t) => t.status !== 'done').length} tugas aktif · ${pct(a)}% selesai</div></div><div class="acts">${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
+      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b> ${hpill(s.id)}<div class="p">${s.deskripsi ? esc(s.deskripsi) + ' · ' : ''}Program owner ${esc(uName(s.pj))}${s.target ? ' · target ' + dmy(s.target) : ''} · ${a.filter(isOpen).length} tugas open · ${pct(a)}% selesai</div></div><div class="acts">${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
     })
     .join('') || '<p class="empty">Belum ada program.</p>'
 }</div>`;
@@ -300,7 +280,7 @@ function editGroup(id, parent) {
   const sib = isTop ? S.groups.filter((x) => !x.parent) : S.groups.filter((x) => x.parent === p);
   const defKode = g ? g.kode : isTop ? String(sib.length + 1) : (gById(p)?.kode || '') + '.' + (sib.length + 1);
   const active = g
-    ? S.tasks.filter((t) => (isTop ? topId(t.subgrup) === g.id : t.subgrup === g.id) && t.status !== 'done').length
+    ? S.tasks.filter((t) => (isTop ? topId(t.subgrup) === g.id : t.subgrup === g.id) && isOpen(t)).length
     : 0;
   modal(
     `<form id="gF">${head((g ? 'Ubah ' : 'Tambah ') + (isTop ? 'portofolio' : 'program'))}${!isTop ? `<p class="note">Di dalam grup ${esc(gLabel(gById(p) || { nama: '' }))}</p>` : ''}
@@ -450,7 +430,7 @@ function editUser(id) {
           `<label class="ck"><input type="checkbox" value="${esc(g.id)}" ${(u?.grup || []).includes(g.id) ? 'checked' : ''}> ${esc(gLabel(g))}</label>`,
       )
       .join('')}</fieldset>
-<label class="ck" id="uEsk"><input type="checkbox" id="uE" ${u?.eskalasi ? 'checked' : ''}> Penerima eskalasi dan persetujuan perpanjangan (Manager)</label>
+<label class="ck" id="uEsk"><input type="checkbox" id="uE" ${u?.eskalasi ? 'checked' : ''}> Manager: penerima eskalasi, menilai tugas yang ditutup</label>
 <p class="note bad" id="uM"></p><div class="row act"><button class="btn" type="submit">${u ? 'Simpan' : 'Buat akun'}</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const sync = () => {
@@ -544,11 +524,11 @@ function vAkses(v) {
       nm(vp),
       'Menetapkan arah dan prioritas',
       [
-        'Memberi arahan dan tugas langsung ke tim (memilih PIC dan tenggat).',
-        'Mereview hasil tugas yang ia berikan paling lambat 1 hari kerja: terima atau kembalikan dengan komentar.',
+        'Memberi arahan dan tugas langsung ke tim (memilih PIC dan deadline).',
+        'Mengalihkan PIC tugas yang ia berikan.',
         'Memantau Ringkasan eksekutif dan memutuskan isu yang dibawa Manager.',
       ],
-      'Tidak mengubah tugas yang dibuat orang lain.',
+      'Tidak menilai hasil tugas: semua tugas yang ditutup dinilai Manager.',
     ],
     [
       'Manager Renstra Bio',
@@ -557,14 +537,14 @@ function vAkses(v) {
       'Mengatur jalannya pekerjaan tim',
       [
         'Menerjemahkan arahan VP, Direksi, dan rakor menjadi tugas paling lambat 2 hari kerja, lalu menunjuk PIC.',
-        'Memberi tugas, mengalihkan PIC, menetapkan milestone, dan rebaseline.',
-        'Memutuskan permintaan: durasi lebih dari 7 hari, perpanjangan di luar toleransi, pengalihan PIC, dan pembatalan tugas.',
-        'Mereview hasil paling lambat 1 hari kerja untuk tugas yang ia berikan, milestone, prioritas tinggi, dan yang terlambat. Inisiatif rutin tepat waktu diterima otomatis dan bisa ia kembalikan dalam 2 hari kerja.',
-        'Menangani eskalasi dan memimpin rakor dengan Bahan rakor.',
+        'Memberi tugas, mengalihkan PIC, mengisi milestone, dan rebaseline.',
+        'Menilai setiap tugas yang ditutup (Selesai atau Tidak bisa): ✓ Sudah oke atau ↩ Belum oke dengan catatan, paling lambat 1 hari kerja.',
+        'Memutuskan permintaan pengalihan PIC.',
+        'Menangani eskalasi (lewat deadline lebih dari 3 hari, kendala lebih dari 5 hari kerja) dan memimpin rakor dengan Bahan rakor.',
         'Mengelola pengguna, grup, dan program.',
-        'Membuat tugasnya sendiri secara terbuka: tugas Manager terlihat tim di papan dan Kotak masuk, dan laporan mingguannya bisa diunduh tim.',
+        'Tugas milik Manager sendiri langsung dianggap oke saat ditutup.',
       ],
-      'Satu-satunya yang menyetujui pengecualian aturan.',
+      'Satu-satunya yang menilai hasil tugas dan mengisi milestone.',
     ],
     [
       'Admin & Sekretaris VP',
@@ -586,13 +566,13 @@ function vAkses(v) {
       nm(tm),
       'Mengeksekusi tugas di portofolio mana pun',
       [
-        'Membuat tugas untuk dirinya sendiri (PIC otomatis dirinya), maksimal 7 hari per tugas.',
-        'Menerima tugas dari Manager atau VP paling lambat 1 hari kerja.',
-        'Memperbarui status minimal setiap Jumat; menandai Terkendala beserta sebab dan kebutuhannya.',
-        'Menyerahkan hasil dan kesimpulan beserta tautan file di folder BUSDEV BIO saat selesai.',
-        'Mengajukan ke Manager bila perlu: perpanjangan di luar toleransi, pengalihan PIC, atau pembatalan.',
+        'Membuat tugas untuk dirinya sendiri (PIC otomatis dirinya).',
+        'Menggeser deadline bila perlu; setiap pergeseran tercatat dan deadline awal tetap disimpan.',
+        'Menandai 🚩 kendala beserta bantuan yang dibutuhkan.',
+        'Menutup tugas: Selesai, atau Tidak bisa diselesaikan dengan alasan. Lampirkan link hasil bila ada.',
+        'Mengajukan pengalihan PIC ke Manager bila perlu.',
       ],
-      'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kolom "dukungan yang dibutuhkan".',
+      'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala 🚩.',
     ],
     [
       'Viewer',
@@ -604,48 +584,31 @@ function vAkses(v) {
     ],
   ];
   const R = [
-    ['Membuat tugas untuk diri sendiri', Y, N, N, Y, N],
+    ['Membuat tugas untuk diri sendiri', Y, N, Y, Y, N],
     ['Memberi tugas ke orang lain (memilih PIC)', Y, N, Y, N, N],
+    ['Mengubah judul, program, mulai, deadline, catatan, link', Y, N, G('Tugas yang ia berikan'), G('Tugasnya'), N],
+    ['Mengalihkan PIC', Y, N, G('Tugas yang ia berikan'), G('Ajukan ke Manager'), N],
     [
-      'Mengubah judul tugas berjalan',
-      Y,
-      N,
-      G('Tugas yang ia berikan'),
-      G('Tugasnya; tercatat dan pemberi tugas diberi tahu'),
-      N,
-    ],
-    ['Mengubah PIC atau program tugas berjalan', Y, N, G('Tugas yang ia berikan'), G('Ajukan ke Manager'), N],
-    [
-      'Memperbarui status, hasil, dan checklist',
+      'Menandai dan menghapus kendala 🚩',
       G('Semua tugas'),
       G('Semua tugas'),
       G('Tugas yang ia berikan'),
-      G('Tugasnya sendiri'),
+      G('Tugasnya'),
       N,
     ],
     [
-      'Memperpanjang tenggat',
-      Y,
-      Y,
+      'Menutup tugas (Selesai / Tidak bisa)',
+      G('Semua tugas'),
+      G('Semua tugas'),
       G('Tugas yang ia berikan'),
-      G('Maks. 3 hari per kali, 2 kali; lebih dari itu ajukan'),
+      G('Tugasnya'),
       N,
     ],
-    [
-      'Membatalkan tugas (tidak ada hapus)',
-      Y,
-      N,
-      G('Tugas yang ia berikan'),
-      G('Tugas buatannya; selebihnya ajukan'),
-      N,
-    ],
-    ['Mereview dan menerima hasil', Y, N, G('Tugas yang ia berikan'), N, N],
-    ['Menyetujui pengecualian aturan', Y, N, N, N, N],
+    ['Menilai tugas yang ditutup (✓ / ↩)', Y, N, N, N, N],
     ['Milestone dan rebaseline', Y, N, N, N, N],
     ['Mencatat arahan', Y, Y, Y, Y, N],
     ['Mengirim pesan ke tim', Y, Y, Y, N, N],
     ['Agenda dan permintaan ruangan/konsumsi', Y, G('Membuat dan memproses'), Y, Y, N],
-    ['Melihat skor kinerja tugas', G('Semua'), G('Semua'), G('Semua'), G('Miliknya'), N],
     [
       'Mengunduh laporan mingguan (PDF)',
       G('Semua orang dan tim'),
@@ -657,18 +620,15 @@ function vAkses(v) {
     ['Mengelola pengguna dan grup', Y, Y, N, N, N],
   ];
   const A = [
-    [
-      'Hasil tugas dari VP/Manager, milestone, prioritas tinggi, atau terlambat',
-      'Pemberi tugas (VP atau Manager); selebihnya Manager',
-      '1 hari kerja',
-    ],
-    ['Hasil inisiatif rutin yang tepat waktu', 'Diterima otomatis; Manager bisa mengembalikan', '2 hari kerja'],
-    ['Durasi tugas lebih dari 7 hari', 'Manager', 'Sebelum tugas dimulai'],
-    ['Perpanjangan lebih dari 3 hari, atau ke-3 kalinya', 'Manager', 'Sebelum tenggat lewat'],
+    ['Tugas ditutup (Selesai atau Tidak bisa)', 'Manager menilai ✓ Sudah oke / ↩ Belum oke', '1 hari kerja'],
     ['Pengalihan PIC', 'Manager (VP langsung untuk tugas yang ia berikan)', 'Secepatnya'],
-    ['Pembatalan tugas dari orang lain', 'Manager', 'Secepatnya'],
     ['Arahan VP, Direksi, atau rakor', 'Manager menjadikannya tugas', '2 hari kerja'],
-    ['Terkendala lebih dari 5 hari kerja, atau telat lebih dari 3 hari', 'Otomatis dieskalasi ke Manager', 'Otomatis'],
+    [
+      'Lewat deadline lebih dari 3 hari, atau kendala lebih dari 5 hari kerja',
+      'Otomatis dieskalasi ke Manager',
+      'Otomatis',
+    ],
+    ['Milestone dan rebaseline', 'Manager', 'Awal kuartal / bila perlu'],
     ['Ruangan dan konsumsi', 'Admin & Sekretaris VP', 'Sebelum hari H'],
   ];
   const P = S.users
@@ -678,8 +638,8 @@ function vAkses(v) {
         `<tr><td><b>${esc(u.nama)}</b><br><span class="note">${esc(u.jabatan || '')}</span></td><td><span class="rb ${esc(u.role)}">${u.eskalasi ? 'Manager (Super Admin)' : roleName(u.role)}</span></td></tr>`,
     )
     .join('');
-  v.innerHTML = `<div class="panel goldp" style="margin-bottom:14px"><h2>Tiga aturan emas</h2>${goldH()}<p class="note">Hanya tiga ini yang perlu diingat tim. Aturan lain dijalankan sistem dan muncul di Kotak masuk saat diperlukan.</p></div>
-${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>Folder dokumen tim</h2><p class="note" style="margin-bottom:8px">Tautan ini muncul sebagai petunjuk setiap kali anggota menandai tugas Selesai.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="cfN" maxlength="60" value="${esc((S.cfg && S.cfg.folderNama) || 'BUSDEV BIO')}" aria-label="Nama folder" style="max-width:200px"><input id="cfU" type="url" maxlength="400" placeholder="https://… tautan folder BUSDEV BIO" value="${esc((S.cfg && S.cfg.folderUrl) || '')}" aria-label="Tautan folder" style="flex:1;min-width:260px"><button class="btn" type="button" id="cfS">Simpan</button></div></div>` : ''}<div class="panel" style="margin-bottom:14px" id="lnkp"><h2>Tautan penting</h2><p class="note" style="margin-bottom:8px">Tampil di sidebar dan terbuka di tab baru.${me.role === 'superadmin' ? ' Tambah atau hapus di sini.' : ''}</p><ul class="lklist">${(S.tautan || []).map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener" class="lrow"><b class="lic ${licon(x)[1]}">${LICO[licon(x)[0]]}</b><span class="lt"><strong>${esc(x.nama)}</strong><small>${esc(x.ket || '')}${x.ket ? ' · ' : ''}${esc(lhost(x.url))}</small></span></a>${me.role === 'superadmin' ? `<button type="button" class="btn sm g" data-lnkdel="${esc(x.id)}">Hapus</button>` : ''}</li>`).join('') || '<li><p class="empty">Belum ada tautan.</p></li>'}</ul>${me.role === 'superadmin' ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="lkN" maxlength="80" placeholder="Nama tautan" aria-label="Nama tautan" style="max-width:240px"><input id="lkU" type="url" maxlength="400" placeholder="https://…" aria-label="Alamat tautan" style="flex:1;min-width:240px"><input id="lkK" maxlength="120" placeholder="Keterangan singkat (opsional)" aria-label="Keterangan" style="max-width:260px"><button class="btn" type="button" id="lkA">Tambah</button></div>' : ''}</div><h2 class="sech">Tupoksi per role</h2><div class="tpk">${TP.map(([j, r, n, f, L, x]) => `<div class="panel tp"><div class="tph"><b>${j}</b><span class="note">${r} · ${esc(n)}</span></div><p class="tpf">${f}</p><ul class="howto">${L.map((l) => `<li>${l}</li>`).join('')}</ul><p class="note tpx">${x}</p></div>`).join('')}</div>
+  v.innerHTML = `<div class="panel goldp" style="margin-bottom:14px"><h2>Tiga aturan emas</h2>${goldH()}<p class="note">Hanya tiga ini yang perlu diingat tim. Eskalasi dan pengingat dijalankan sistem dan muncul di Kotak masuk saat diperlukan.</p></div>
+${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>Folder dokumen tim</h2><p class="note" style="margin-bottom:8px">Folder bersama untuk file kerja tim; tautkan file ke tugas lewat kolom Link.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="cfN" maxlength="60" value="${esc((S.cfg && S.cfg.folderNama) || 'BUSDEV BIO')}" aria-label="Nama folder" style="max-width:200px"><input id="cfU" type="url" maxlength="400" placeholder="https://… tautan folder BUSDEV BIO" value="${esc((S.cfg && S.cfg.folderUrl) || '')}" aria-label="Tautan folder" style="flex:1;min-width:260px"><button class="btn" type="button" id="cfS">Simpan</button></div></div>` : ''}<div class="panel" style="margin-bottom:14px" id="lnkp"><h2>Tautan penting</h2><p class="note" style="margin-bottom:8px">Tampil di sidebar dan terbuka di tab baru.${me.role === 'superadmin' ? ' Tambah atau hapus di sini.' : ''}</p><ul class="lklist">${(S.tautan || []).map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener" class="lrow"><b class="lic ${licon(x)[1]}">${LICO[licon(x)[0]]}</b><span class="lt"><strong>${esc(x.nama)}</strong><small>${esc(x.ket || '')}${x.ket ? ' · ' : ''}${esc(lhost(x.url))}</small></span></a>${me.role === 'superadmin' ? `<button type="button" class="btn sm g" data-lnkdel="${esc(x.id)}">Hapus</button>` : ''}</li>`).join('') || '<li><p class="empty">Belum ada tautan.</p></li>'}</ul>${me.role === 'superadmin' ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="lkN" maxlength="80" placeholder="Nama tautan" aria-label="Nama tautan" style="max-width:240px"><input id="lkU" type="url" maxlength="400" placeholder="https://…" aria-label="Alamat tautan" style="flex:1;min-width:240px"><input id="lkK" maxlength="120" placeholder="Keterangan singkat (opsional)" aria-label="Keterangan" style="max-width:260px"><button class="btn" type="button" id="lkA">Tambah</button></div>' : ''}</div><h2 class="sech">Tupoksi per role</h2><div class="tpk">${TP.map(([j, r, n, f, L, x]) => `<div class="panel tp"><div class="tph"><b>${j}</b><span class="note">${r} · ${esc(n)}</span></div><p class="tpf">${f}</p><ul class="howto">${L.map((l) => `<li>${l}</li>`).join('')}</ul><p class="note tpx">${x}</p></div>`).join('')}</div>
 <div class="two" style="margin-top:14px"><div class="stackv"><div class="panel"><h2>Siapa boleh apa</h2><p class="note" style="margin-bottom:10px">Role Anda: <b>${me.eskalasi ? 'Manager (Super Admin)' : roleName(me.role)}</b>.</p><div class="scroll"><table><thead><tr><th>Kegiatan</th><th class="c">Manager</th><th class="c">Admin & Sekretaris</th><th class="c">VP</th><th class="c">Anggota tim</th><th class="c">Viewer</th></tr></thead><tbody>${R.map(
     (r) =>
       `<tr><td>${r[0]}</td>${r
@@ -688,9 +648,9 @@ ${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>
         .join('')}</tr>`,
   ).join('')}</tbody></table></div></div>
 <div class="panel"><h2>Siapa memutuskan apa</h2><div class="scroll"><table><thead><tr><th>Kejadian</th><th>Yang memutuskan</th><th>Batas waktu</th></tr></thead><tbody>${A.map((a) => `<tr><td>${a[0]}</td><td>${a[1]}</td><td class="nw">${a[2]}</td></tr>`).join('')}</tbody></table></div></div></div>
-<div class="stackv"><div class="panel"><h2>Ritme kerja</h2><ul class="howto"><li><b>Setiap pagi</b>: buka Kotak masuk, tangani butir dari atas sampai bersih.</li><li><b>Setiap hari</b>: review hasil yang masuk paling lambat 1 hari kerja.</li><li><b>Jumat</b>: anggota tim memperbarui status dan checklist semua tugasnya.</li><li><b>Senin, rakor mingguan</b>: dibuka dari Bahan rakor; bahas hanya yang terkendala, lewat tenggat, dan keputusan yang dibutuhkan.</li><li><b>Akhir bulan</b>: Ringkasan eksekutif dan Riwayat dibahas bersama VP.</li><li><b>Awal kuartal</b>: Manager menetapkan milestone.</li></ul></div>
+<div class="stackv"><div class="panel"><h2>Ritme kerja</h2><ul class="howto"><li><b>Setiap pagi</b>: buka Kotak masuk, tangani butir dari atas sampai bersih.</li><li><b>Setiap hari</b>: Manager menilai tugas yang ditutup paling lambat 1 hari kerja.</li><li><b>Jumat</b>: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala 🚩.</li><li><b>Senin, rakor mingguan</b>: dibuka dari Bahan rakor; bahas hanya kendala, lewat deadline, dan keputusan yang dibutuhkan.</li><li><b>Akhir bulan</b>: Ringkasan eksekutif dan Riwayat dibahas bersama VP.</li><li><b>Awal kuartal</b>: Manager menetapkan milestone.</li></ul></div>
 <div class="panel"><h2>Tim saat ini</h2><div class="scroll"><table><thead><tr><th>Nama</th><th>Role</th></tr></thead><tbody>${P}</tbody></table></div><p class="note" style="margin-top:6px">Tim bersifat umum: setiap anggota bisa bekerja di portofolio mana pun.</p></div>
-<details class="panel"><summary>Catatan teknis untuk pengembang</summary><ul class="howto"><li><b>Database:</b> Supabase (PostgreSQL). Tabel utama: pengguna, portofolio, program, tugas (+ tugas_checklist, tugas_komentar, tugas_riwayat_tenggat, tugas_dilihat), permintaan, arahan, agenda (+ agenda_peserta), pesan (+ pesan_penerima, pesan_balasan), tautan, pengaturan, log_aktivitas. View siap pakai: v_tugas.</li><li><b>Login:</b> username + password lewat Supabase Auth (password di-hash di server). Supabase mewajibkan alamat email, jadi setiap akun diberi alamat internal otomatis username@domain-unit yang tidak dipakai untuk mengirim email. Akun dibuat dan direset lewat Edge Function admin-pengguna.</li><li><b>Hak akses dan aturan main</b> (PIC terkunci, milestone dan rebaseline hanya Manager, tidak ada hapus tugas, pembatalan dengan alasan) diperiksa di database lewat RLS dan trigger.</li><li><b>Sinkron:</b> setiap perubahan langsung disimpan; perubahan orang lain masuk otomatis lewat Realtime.</li><li><b>Bot WA (tahap berikutnya):</b> kolom pengguna.no_wa sudah disiapkan tetapi belum dipakai; data yang ditulis bot nanti ditandai sumber = wa.</li></ul></details></div></div>`;
+<details class="panel"><summary>Catatan teknis untuk pengembang</summary><ul class="howto"><li><b>Database:</b> Supabase (PostgreSQL). Tabel utama: pengguna, portofolio, program, tugas (+ tugas_riwayat, tugas_riwayat_tenggat, tugas_dilihat), permintaan, arahan, agenda (+ agenda_peserta, agenda_ruangan, ruangan), pesan (+ pesan_penerima, pesan_balasan), tautan, pengaturan, log_aktivitas. View siap pakai: v_tugas. Semua aksi tugas lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala, tutup_tugas, review_tugas); rinciannya di docs/STRUKTUR-DATA.md.</li><li><b>Login:</b> username + password lewat Supabase Auth (password di-hash di server). Supabase mewajibkan alamat email, jadi setiap akun diberi alamat internal otomatis username@domain-unit yang tidak dipakai untuk mengirim email. Akun dibuat dan direset lewat Edge Function admin-pengguna.</li><li><b>Hak akses dan aturan main</b> (PIC terkunci, milestone, rebaseline, dan penilaian hanya Manager, catatan wajib saat Tidak bisa atau dikembalikan, tidak ada hapus tugas) diperiksa di database lewat RLS, trigger, dan fungsi RPC.</li><li><b>Sinkron:</b> setiap perubahan langsung disimpan; perubahan orang lain masuk otomatis lewat Realtime.</li><li><b>Bot WA (tahap berikutnya):</b> kolom pengguna.no_wa sudah disiapkan; bot memanggil fungsi RPC yang sama dengan sumber = wa.</li></ul></details></div></div>`;
   v.querySelector('#cfS')?.addEventListener('click', () => {
     const u = v.querySelector('#cfU').value.trim();
     if (u && !/^https:\/\/\S+$/i.test(u)) {

@@ -1,8 +1,6 @@
 // Riwayat pekerjaan.
 // Classic script: berbagi lingkup global dengan core.js, db.js, dan file js/ lain.
-const RW = { q: '', pic: '', per: '90', open: null, showB: false };
-const subDay = (t) => (t.diajukanPada || t.selesaiPada || '').slice(0, 10);
-const onTime = (t) => !base(t) || subDay(t) <= base(t);
+const RW = { q: '', pic: '' };
 // tepat waktu = ditutup pada atau sebelum deadline awal (spec §6)
 const tepatW = (t) => !base(t) || tglTutup(t) <= base(t);
 // Riwayat = semua tugas yang sudah ditutup (Selesai & Tidak bisa; sudah oke maupun menunggu review)
@@ -133,7 +131,6 @@ function drawHist() {
     `<div class="kpis k4" style="margin-bottom:14px"><div class="kp"><span>Tugas ditutup</span><b>${L.length}</b><small class="note">${nS} selesai · ${L.length - nS} tidak bisa</small></div><div class="kp"><span>Tepat waktu</span><b>${L.length ? Math.round((ot / L.length) * 100) : 0}<small>%</small></b><small class="note">${ot} dari ${L.length}</small></div><div class="kp"><span>Menunggu review</span><b>${nM}</b></div><div class="kp"><span>Milestone ditutup</span><b>${L.filter((t) => t.milestone).length}</b></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Tren penyelesaian</h2>${chart}</div>
 <div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>PIC</th><th>Ditutup</th><th>Hasil</th><th>Catatan</th><th>Link</th><th>Direview oleh</th></tr></thead><tbody>${L.map(row).join('') || '<tr><td colspan="8" class="empty">Tidak ada tugas ditutup pada saringan ini.</td></tr>'}</tbody></table></div>`;
-  RW.showB = false;
 }
 async function copyHist() {
   const L = histList();
