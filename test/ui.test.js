@@ -1,5 +1,6 @@
-// Uji UI di Chrome headless: login, beri tugas, buat akun, ganti password, terima tugas.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+// Uji UI di Chrome headless: login, beri tugas, buat akun, ganti password, tugas di Kanban.
+const fs = require('fs');
+const { chromium } = require(fs.existsSync('/opt/npm-tools/node_modules/playwright') ? '/opt/npm-tools/node_modules/playwright' : 'playwright');
 const { Pool } = require('pg');
 const { spawn } = require('child_process');
 const pool = new Pool({ host: 'localhost', user: 'postgres', password: 'pg', database: 'spb' });
@@ -13,7 +14,7 @@ const BASE = 'http://localhost:8790';
   const mk = async (email, meta, set) => { const id = (await sql('insert into auth.users(email,raw_user_meta_data) values($1,$2) returning id', [email, meta]))[0].id; await sql(`update pengguna set ${set},aktif=true where id=$1`, [id]); return id; };
   const mgr = await mk('akhmad.kunio@plnepi.co.id', { username: 'akhmad.kunio', nama: 'Akhmad Kunio' }, "peran='superadmin',penerima_eskalasi=true,wajib_ganti_password=false,jabatan='Manager Renstra Bio'");
   const isna = await mk('isna@plnepi.co.id', { username: 'isna', nama: 'Isna' }, "peran='anggota',wajib_ganti_password=true,jabatan='Officer Renstra Bio'");
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const browser = await chromium.launch(fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
   const errs = [];
   const newPage = async () => { const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) errs.push(r.status() + ' ' + r.url()); }); p.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errs.push(m.text()); }); return p; };
 
@@ -35,7 +36,8 @@ const BASE = 'http://localhost:8790';
   await p.selectOption('#fPic', isna);
   await p.click('#tF button[type=submit]'); await p.waitForTimeout(900);
   let t = (await sql("select * from tugas where judul like 'Rekap realisasi%'"))[0];
-  ok('tugas dari form tersimpan di server (PIC Isna, ditugaskan Manager)', t && t.pic_id === isna && t.ditugaskan_oleh === mgr && t.tags.length >= 3, t);
+  ok('tugas dari form tersimpan lewat RPC (PIC Isna, ditugaskan Manager, open, sumber web)', t && t.pic_id === isna && t.ditugaskan_oleh === mgr && t.keadaan === 'open' && t.sumber === 'web', t);
+  ok('tanpa penerimaan tugas: langsung dianggap diterima', !!(t && t.diterima_pada));
   await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('.cd');
   ok('kartu tugas tampil di Kanban dengan kode 1.x-1', /\d\.\d-1/.test(await p.textContent('.cd .code')));
   await p.screenshot({ path: '/tmp/ui_kanban.png' });
@@ -64,15 +66,12 @@ const BASE = 'http://localhost:8790';
   await p.fill('#c0', 'Rahasia123'); await p.fill('#c1', 'BaruSekali1'); await p.fill('#c2', 'BaruSekali1'); await p.click('#cBtn');
   await p.waitForURL(/dashboard\.html/); await p.waitForSelector('#app:not([hidden])');
   ok('wajib_ganti_password dimatikan di server', (await sql('select wajib_ganti_password w from pengguna where id=$1', [isna]))[0].w === false);
-  await p.click('[data-kb=act]').catch(() => {});
-  await p.waitForSelector('[data-a=tterima]');
-  ok('Kotak masuk: "Tugas baru dari Akhmad Kunio"', /Tugas baru dari Akhmad Kunio/.test(await p.textContent('.inbox')));
-  await p.click('[data-a=tterima]'); await p.waitForTimeout(800);
+  await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('.cd');
+  ok('Isna: tugas dari Manager tampil di kolom On progress', (await p.textContent('[data-kol=on_progress]')).includes('Rekap realisasi vs komitmen'));
+  await p.click('[data-kol=on_progress] .cd [data-kd]'); await p.waitForSelector('#kF');
+  await p.fill('#kT', 'Data realisasi Desember belum masuk, butuh bantuan fungsi pengadaan'); await p.click('#kF button[type=submit]'); await p.waitForTimeout(800);
   t = (await sql('select * from tugas where id=$1', [t.id]))[0];
-  ok('Terima tugas tersimpan (diterima_pada)', !!t.diterima_pada);
-  await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('[data-qa=run]');
-  await p.click('[data-qa=run]'); await p.waitForTimeout(800);
-  ok('Mulai dari kartu → On progress di server', (await sql('select status from tugas where id=$1', [t.id]))[0].status === 'run');
+  ok('Kendala dari kartu tersimpan lewat RPC (status lama block)', t.kendala.startsWith('Data realisasi') && !!t.terkendala_sejak && t.status === 'block', t);
   await p.screenshot({ path: '/tmp/ui_isna.png' });
   ok('tidak ada galat JavaScript di halaman', errs.length === 0, errs);
   await browser.close(); srv.kill(); await pool.end();

@@ -127,6 +127,16 @@
         reviewPada: TS(r.direview_pada),
         autoTerima: TS(r.diterima_otomatis_pada),
         selesaiPada: TS(r.selesai_pada),
+        // penyederhanaan tugas (01/12/2026): hanya dibaca; diubah lewat RPC (DB.tugas)
+        keadaan: r.keadaan || '',
+        hasilTutup: E(r.hasil_tutup),
+        catatanTutup: E(r.catatan_tutup),
+        tautanTutup: E(r.tautan_tutup),
+        ditutupPada: TS(r.ditutup_pada),
+        ditutupOleh: E(r.ditutup_oleh),
+        review: E(r.review),
+        reviewCatatan: E(r.review_catatan),
+        sumber: E(r.sumber),
         dariCatatan: E(r.dari_arahan_id),
         dibuatOleh: r.dibuat_oleh,
         dibuatPada: TS(r.dibuat_pada),
@@ -880,6 +890,22 @@
         if (j && j.error) m = j.error;
       } catch (_) {}
       throw new Error(m);
+    }
+    return data;
+  };
+  // ---- aksi tugas lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala,
+  //      tutup_tugas, review_tugas). Validasi & hak akses di server; setelah berhasil data dimuat ulang. ----
+  DB.tugas = async function (fn, args) {
+    if (!SB) throw new Error('Belum terhubung ke database');
+    await queue;
+    const { data, error } = await SB.rpc(fn, Object.assign({ p_sumber: 'web' }, args));
+    if (error) throw new Error(error.message);
+    DB.gen++;
+    try {
+      DB.apply(await DB.fetchAll());
+      DB.onApply && DB.onApply();
+    } catch (e) {
+      DB.refresh(true);
     }
     return data;
   };

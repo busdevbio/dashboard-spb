@@ -42,6 +42,7 @@ cd test && npm i pg@8
 ./reset.sh && node sync.test.js    # sinkron 5 pengguna
 ./reset.sh && node rpc.test.js     # fungsi RPC tugas + v_tugas + riwayat
 ./reset.sh && node ui.test.js      # alur UI di Chrome headless
+./reset.sh && node ui-tugas.test.js [folder]  # uji terima tab Tugas (§13) + tangkapan layar
 node migrasi.test.js               # migrasi data penyederhanaan (menjalankan reset.sh sendiri)
 ```
 `./reset.sh <awalan>` berhenti sebelum migrasi dengan awalan itu (untuk uji migrasi data).
@@ -63,6 +64,7 @@ node migrasi.test.js               # migrasi data penyederhanaan (menjalankan re
 - 01/12/2026 (langkah 2, migrasi 20261201000001): status baru di kolom `keadaan` (open/closed), hasil di `hasil_tutup` (selesai/tidak_bisa) — nama permanen, karena `status` dan `hasil` lama masih dipakai tampilan lama. Prioritas tetap kolom enum: ya = 'tinggi', tidak = 'sedang' (boolean di `v_tugas`). `kendala_sejak` = `terkendala_sejak`, pemberi = `dibuat_oleh`.
 - 01/12/2026: RPC `tambah_tugas`, `ubah_tugas` (jsonb hanya field yang berubah), `geser_tenggat`, `set_kendala`, `hapus_kendala`, `tutup_tugas`, `review_tugas` bersifat security invoker; aturan (milestone & review hanya Manager, buka kembali hanya Manager, catatan wajib) dijaga trigger `jaga_tugas` + constraint, sehingga berlaku juga untuk tulis tabel langsung. Riwayat semua perubahan di `tugas_riwayat` (ditulis trigger, sumber dari `set_config('app.sumber')`).
 - 01/12/2026: sampai tampilan langkah 3 terpasang, trigger menyinkronkan dua arah kolom `status` lama ↔ `keadaan`/`review`. Akibatnya di tampilan lama, tugas yang ditandai Selesai/Batal oleh bukan Manager masuk Menunggu review. Migrasi ini sebaiknya diterapkan ke produksi bersamaan dengan tampilan langkah 3.
+- 01/12/2026 (langkah 3, tab Tugas): semua aksi tugas di tab Tugas lewat `DB.tugas(rpc, args)` (db.js) lalu data dimuat ulang; kolom baru hanya dibaca, tidak ikut simpan per kolom. Kanban 4 kolom sesuai spec + filter rentang Dari–Sampai (default Semua; bila rentang dipilih, kolom Selesai mengikuti rentang, bukan 14 hari). Riwayat = SEMUA tugas yang ditutup (termasuk menunggu review). Timeline tetap punya skala Minggu/Bulan/Kuartal + rentang Dari–Sampai (default Bulan ini) + "Tampilkan yang sudah ditutup" (default mati). Yang menilai (✓/↩) hanya Manager. Kolom Selesai & Riwayat memakai tanggal ditutup. Tombol Bahan rakor tetap di bar Tugas. Tebak program tanpa tag (`guessProg`); fungsi tag lama masih ada untuk menu lain sampai sesi 4.
 - 01/12/2026: hari kerja (eskalasi kendala > 5, review tertunda > 1) = Senin–Jumat, belum memperhitungkan libur nasional. Notifikasi/eskalasi tidak disimpan di tabel; dibaca dari `v_tugas` (`eskalasi`, `review_tertunda`). Alasan terlambat lama (kendala pada tugas yang tidak Terkendala) dipindah ke catatan.
 
 ## Rencana berikutnya
@@ -70,7 +72,7 @@ Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah ra
 0. ~~Pecah `dashboard.html` per menu — tanpa perubahan perilaku.~~ selesai 01/12/2026 (per area, lihat Struktur).
 1. ~~Perbarui `CLAUDE.md` (Keputusan) + simpan spec di `docs/`. Tanpa kode.~~ selesai 01/12/2026.
 2. ~~Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.~~ selesai 01/12/2026 (PR; belum diterapkan ke produksi).
-3. Tab Tugas: form, kartu, kendala, tutup & review, Kanban, Daftar, Timeline, Riwayat, Beban kerja.
+3. ~~Tab Tugas: form, kartu, kendala, tutup & review, Kanban, Daftar, Timeline, Riwayat, Beban kerja.~~ selesai 01/12/2026 (PR).
 4. Menu lain: Kotak masuk, RAG, Program, Ringkasan eksekutif, Bahan rakor, Laporan mingguan, Arahan/Kirim pesan, Aturan & hak akses, i18n, `docs/STRUKTUR-DATA.md`.
 5. Rapikan `style.css` (variabel tema → komponen → per menu).
 6. (Setelah uji coba 2 minggu stabil) Drop kolom/tabel lama.

@@ -116,10 +116,10 @@ const SUBT = {
     'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.',
   program: 'Kartu setiap program. Skor 1–20 dihitung otomatis dari tenggat dan milestone, bukan dari jumlah centang.',
   tugas:
-    'Semua tugas dalam tampilan Kanban atau daftar. Seret kartu, atau pakai tombol di kartu, untuk mengubah status. Kolom Selesai berisi 14 hari terakhir; sisanya di Riwayat.',
-  timeline: 'Jadwal tugas dan milestone per program.',
-  riwayat: 'Jejak pekerjaan yang sudah selesai: tren per minggu, ringkasan per bulan, dan pencarian hasil kerja lama.',
-  tim: 'Siapa memegang apa, kapan beban menumpuk, dan skor kinerja tugas. Tim bekerja lintas portofolio.',
+    'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.',
+  timeline: 'Jadwal tugas dan milestone per program. Geser batang untuk mengubah mulai atau deadline.',
+  riwayat: 'Semua tugas yang sudah ditutup: Selesai dan Tidak bisa, yang sudah oke maupun yang menunggu review.',
+  tim: 'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio.',
   akses: 'Tiga aturan emas, siapa boleh melakukan apa, dan aturan yang dijalankan sistem.',
   catatan: 'Arahan dan catatan tindak lanjut per grup.',
   grup: 'Struktur portofolio dan program bernomor.',
@@ -410,9 +410,10 @@ function subItems() {
   const out = [];
   kidsOf(cs).forEach((k) => {
     if (k === 'tugas')
-      [['papan', 'Kanban'], ['daftar', 'Daftar'], ...(me.role === 'superadmin' ? [['tagar', 'Tag']] : [])].forEach(
-        ([l, t]) => out.push({ v: 'tugas', lay: l, t, on: view === 'tugas' && TF.layout === l }),
-      );
+      [
+        ['papan', 'Kanban'],
+        ['daftar', 'Daftar'],
+      ].forEach(([l, t]) => out.push({ v: 'tugas', lay: l, t, on: view === 'tugas' && TF.layout === l }));
     else out.push({ v: k, t: VIEWS[k][0], on: view === k });
   });
   return out;

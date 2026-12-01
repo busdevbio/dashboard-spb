@@ -13,10 +13,15 @@ async function run(uid, b) {
     const cols = [...new Set(b.rows.flatMap(Object.keys))].map(qi).join(','); p.push(JSON.stringify(b.rows));
     q = `insert into ${T} (${cols}) select ${cols} from json_populate_recordset(null::${T}, $1)`;
     if (b.op === 'upsert') q += ` on conflict (${b.conf.split(',').map(qi).join(',')}) do update set ${cols.split(',').map(c => `${c}=excluded.${c}`).join(',')}`;
-    q += ' returning *';
+    if (b.ret) q += ' returning *';
+    else return runPlain(uid, q, p);
   } else if (b.op === 'update') { const cols = Object.keys(b.ch).map(qi); p.push(JSON.stringify(b.ch)); q = `update ${T} set (${cols.join(',')}) = (select ${cols.join(',')} from json_populate_record(null::${T}, $1))${where()} returning *`; }
   else if (b.op === 'delete') q = `delete from ${T}${where()} returning *`;
-  else if (b.op === 'rpc') { q = `select public.${qi(b.fn)}($1) as v`; p.push(Object.values(b.args)[0]); }
+  else if (b.op === 'rpc') { // argumen bernama seperti PostgREST: fn(p_a => $1, p_b => $2)
+    const ks = Object.keys(b.args || {});
+    ks.forEach(k => { const v = b.args[k]; p.push(v !== null && typeof v === 'object' ? JSON.stringify(v) : v); });
+    q = `select public.${qi(b.fn)}(${ks.map((k, i) => `${qi(k)} => $${i + 1}`).join(', ')}) as v`;
+  }
   const c = await pool.connect();
   try {
     await c.query('begin');
@@ -25,6 +30,15 @@ async function run(uid, b) {
     const r = await c.query(`with x as (${q}) select coalesce(json_agg(x),'[]')::text j from x`, p);
     await c.query('commit');
     return { data: JSON.parse(r.rows[0].j) };
+  } catch (e) { await c.query('rollback'); return { error: { message: e.message } }; } finally { c.release(); }
+}
+async function runPlain(uid, q, p) {
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    if (uid) { await c.query('set local role authenticated'); await c.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({ sub: uid, role: 'authenticated' })]); }
+    else await c.query('set local role anon');
+    await c.query(q, p); await c.query('commit'); return { data: [] };
   } catch (e) { await c.query('rollback'); return { error: { message: e.message } }; } finally { c.release(); }
 }
 async function admin(uid, b) { // tiruan Edge Function admin-pengguna
@@ -52,10 +66,10 @@ var supabase=(function(){
     insert(r){this.b.op='insert';this.b.rows=[].concat(r);return this} upsert(r,o){this.b.op='upsert';this.b.rows=[].concat(r);this.b.conf=o.onConflict;return this}
     update(c){this.b.op='update';this.b.ch=c;return this} delete(){this.b.op='delete';return this}
     match(o){Object.assign(this.b.f,o);return this} eq(k,v){this.b.f[k]=v;return this} single(){this.one=true;return this}
-    then(a,z){const s=sess();return post('/__q',{uid:s&&s.user.id,b:this.b}).then(r=>{if(r.error)return{data:null,error:r.error};if(this.b.op!=='select'&&!this.ret)return{data:null,error:null};return{data:this.one?r.data[0]:r.data,error:this.one&&!r.data.length?{message:'not found'}:null}}).then(a,z)}}
+    then(a,z){const s=sess();return post('/__q',{uid:s&&s.user.id,b:Object.assign({},this.b,{ret:this.ret})}).then(r=>{if(r.error)return{data:null,error:r.error};if(this.b.op!=='select'&&!this.ret)return{data:null,error:null};return{data:this.one?r.data[0]:r.data,error:this.one&&!r.data.length?{message:'not found'}:null}}).then(a,z)}}
   return {createClient:()=>({
     from:t=>new Q(t),
-    rpc:(fn,args)=>post('/__q',{uid:null,b:{op:'rpc',fn,args}}).then(r=>({data:r.data?r.data[0].v:null,error:r.error||null})),
+    rpc:(fn,args)=>{const s=sess();return post('/__q',{uid:s&&s.user.id,b:{op:'rpc',fn,args}}).then(r=>({data:r.data?r.data[0].v:null,error:r.error||null}))},
     auth:{getSession:async()=>({data:{session:sess()}}),
       signInWithPassword:async({email,password})=>{const r=await post('/__login',{email,password});if(r.error)return{data:{},error:r.error};localStorage.setItem('spb-auth',JSON.stringify(r.session));return{data:{session:r.session,user:r.session.user},error:null}},
       updateUser:async()=>({data:{},error:null}),signOut:async()=>{localStorage.removeItem('spb-auth');return{}}},
