@@ -195,7 +195,7 @@ Buat di `test/` (atau seed uji) sekitar 10 target untuk M48 (tercapai otomatis, 
 1. **Database**: `is_manager()` → struktur 7 portofolio / 35 program + `portofolio.roadmap`, `wajib_target` → tabel `target_mingguan`, `tugas.target_id`, trigger, `v_target`, RPC, RLS → uji RLS. Perbarui `CLAUDE.md` (Keputusan) dan simpan spec ini di `docs/`.
 2. **Menu Portofolio** (Minggu ini + Peta target) + penghapusan RAG (§1, §2, §5 spec RAG) + `isEskalasi`/`aktivitasTerakhir`/`isDiam` di `core.js`.
 2b. **Revisi aturan target + tampilan Minggu ini v2** (migrasi 20261201000007): hasil `tercapai`/`dibawa`/`tidak_tercapai` ('sebagian' dihapus), PIC wajib, `tercapai_otomatis` + trigger di tugas, RPC `tandai_tercapai`, `batal_tercapai`, `putuskan_target` (`evaluasi_target` jadi pembungkus), `v_target` status baru; tampilan §5–§5a v2 dan Peta target (dibawa, perlu keputusan).
-3. **Tab Tugas** (§6) + Ringkasan eksekutif (§7) + Kotak masuk, sidebar, Bahan rakor, laporan mingguan, Pengaturan grup, Aturan, i18n, `docs/STRUKTUR-DATA.md` (§8).
+3. **Tab Tugas** (§6) + Ringkasan eksekutif (§7) + Kotak masuk, sidebar, Bahan rakor, laporan mingguan, Pengaturan grup, Aturan, i18n, `docs/STRUKTUR-DATA.md` (§8). **Selesai 02/12/2026** (tanpa migrasi; lihat CLAUDE.md).
 4. (Setelah uji coba 2 minggu stabil) hapus kode Timeline, drop `tugas.milestone` bila tetap tidak terpakai, drop `evaluasi_target`.
 
 ## 12. Catat di CLAUDE.md (Keputusan)

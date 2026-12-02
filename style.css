@@ -365,34 +365,6 @@ td.kes {
 }
 
 /* ==== Komponen bersama: panel, KPI, bar & seg, chip, label status, daftar, langkah ==== */
-.hp {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 1px 9px;
-  white-space: nowrap;
-}
-.hp.ok {
-  color: var(--done);
-  background: color-mix(in srgb, var(--done) 14%, transparent);
-}
-.hp.risk {
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 16%, transparent);
-}
-.hp.off {
-  color: var(--block);
-  background: color-mix(in srgb, var(--block) 14%, transparent);
-}
-.hp.done {
-  color: var(--done);
-  background: var(--soft);
-}
-.hp.none {
-  color: var(--ink2);
-  background: var(--soft);
-}
 .kpis {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -1345,6 +1317,18 @@ details.panel.dd[open] > summary {
   font-size: 12.5px;
   color: var(--ink2);
 }
+.idxt {
+  display: block;
+  margin-bottom: 2px;
+}
+.idx .idxt b {
+  font-size: inherit;
+  font-weight: 800;
+  color: var(--ink);
+}
+.idx .idxt b.lo {
+  color: var(--lo);
+}
 .lnk {
   display: flex;
   flex-direction: column;
@@ -1968,6 +1952,43 @@ details.panel.dd[open] > summary {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* kartu dengan label target: tetap satu baris; nama PIC & deadline dipotong (…) */
+.cf:has(.ctg) {
+  flex-wrap: nowrap;
+}
+.cf:has(.ctg) .who {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 4px;
+}
+.cf:has(.ctg) .who .wn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cf:has(.ctg) .who .due,
+.cf:has(.ctg) .cbs {
+  flex: 0 0 auto;
+}
+.cf .ctg {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.cf .cbs {
+  margin-left: auto;
+}
+tr.dkel th {
+  text-align: left;
+  background: var(--soft);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 10px;
 }
 .due.sch {
   color: var(--todo);
@@ -2835,47 +2856,6 @@ button.wkh:hover b {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
   gap: 12px;
 }
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: 8px;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  text-align: left;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--ink2);
-  border-radius: 0 10px 10px 0;
-  padding: 10px;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-  min-height: 44px;
-}
-.tile b {
-  font-size: 14px;
-  line-height: 1.3;
-}
-.tile.ok,
-.tile.done {
-  border-left-color: var(--hi);
-}
-.tile.risk {
-  border-left-color: var(--mid);
-}
-.tile.off {
-  border-left-color: var(--lo);
-}
-.tr2 {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-}
 
 /* menu Portofolio: target mingguan (spec target §5) */
 .pfbar .pfmg {
@@ -3195,6 +3175,107 @@ button.wkh:hover b {
 }
 .pmt .now {
   background: color-mix(in srgb, var(--run) 12%, transparent);
+}
+/* Ringkasan eksekutif (spec target §7): peta program, Perlu perhatian */
+.rsall {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+}
+.ppt-t {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ppt-t th,
+.ppt-t td {
+  border-bottom: 1px solid var(--grid);
+  padding: 6px;
+  vertical-align: top;
+  font-size: 13.5px;
+}
+.ppt-t thead th {
+  font-size: 12.5px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.ppt-t .pmg th {
+  border-left: 4px solid var(--c);
+  padding: 10px 10px 4px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.pplk {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.pplk:hover {
+  text-decoration: underline;
+}
+.pptg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pptg + .pptg {
+  border-top: 1px dashed var(--line);
+}
+.pptg:hover .pps {
+  text-decoration: underline;
+}
+.pps {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .ppt-t thead {
+    display: none;
+  }
+  .ppt-t,
+  .ppt-t tbody {
+    display: block;
+  }
+  .ppt-t tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--grid);
+  }
+  .ppt-t .pmg {
+    border: 0;
+  }
+  .ppt-t .pmg th {
+    flex-basis: 100%;
+  }
+  .ppt-t td {
+    display: block;
+    border: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .ppt-t td.ppg,
+  .ppt-t td.ppt {
+    flex-basis: 100%;
+  }
+  .ppt-t td[data-l]::before {
+    content: attr(data-l) ' ';
+    color: var(--ink2);
+  }
 }
 .pmc {
   width: 100%;
@@ -3589,6 +3670,11 @@ button.wkh:hover b {
   font-size: 15px;
   color: #4f6078;
   margin: 0 0 10px;
+}
+.stg {
+  font-size: 20px;
+  margin: 0 0 14px;
+  color: #1d2b3a;
 }
 .sl .slc {
   padding: 20px 56px;

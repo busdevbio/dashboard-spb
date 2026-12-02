@@ -12,16 +12,18 @@ permissions:
   pages: write
   id-token: write
 
+# Jangan batalkan deploy yang sedang berjalan (pola resmi GitHub Pages); run berikutnya menunggu giliran.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
+# Build dan deploy dipisah (pola resmi actions/deploy-pages). Penyebab gagal pada merge PR #15 dan #17:
+# deploy-pages di job yang SAMA dengan upload-pages-artifact mencari artefak 0,3 detik setelah upload selesai,
+# sebelum artefak terdaftar di API ("Found 0 artifact(s)" / No artifacts named "github-pages"). Artefak job
+# build sudah final saat job deploy mulai.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,5 +72,12 @@ jobs:
         with:
           path: _site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

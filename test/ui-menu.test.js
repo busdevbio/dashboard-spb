@@ -112,10 +112,10 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   ok('Portofolio: tanpa teks RAG (Delay/At risk/On track/Status program)', !/\bDelay\b|At risk|On track|Status program/.test(pf), pf.slice(0, 300));
   ok('Portofolio: keadaan kosong untuk Manager (Buat target pertama minggu ini)', /Buat target pertama minggu ini/.test(pf) && !!(await p.$('[data-tadd]')));
   const idx = await p.textContent('#idx');
-  ok('sidebar: Tugas open · 🚩 kendala · lewat deadline, tanpa RAG', /open/.test(idx) && /kendala/.test(idx) && /lewat deadline/.test(idx) && !/Delay|At risk|On track|Status program/.test(idx), idx);
+  ok('sidebar: Target minggu ini x/y tercapai, lalu Tugas open · 🚩 · lewat, tanpa RAG', /^Target minggu ini\d+\/\d+tercapaiTugas open \d+ · 🚩 \d+ · lewat \d+/.test(idx) && !/Delay|At risk|On track|Status program/.test(idx), idx);
   await p.goto(BASE + '/dashboard.html#strategis'); await p.waitForSelector('.kpis');
   const rs = await viewTxt(p);
-  ok('Ringkasan eksekutif: RAG, milestone 90 hari, capaian; tanpa "menunggu prasyarat"', /Program delay/.test(rs) && /Milestone 90 hari/.test(rs) && /Capaian 30 hari/.test(rs) && !/prasyarat/.test(rs));
+  ok('Ringkasan eksekutif: tanpa RAG; target, milestone ◆ 90 hari, capaian; tanpa "menunggu prasyarat"', !/Program delay|At risk|On track/.test(rs) && /Target M\d\d: /.test(rs) && /Milestone ◆ 90 hari/.test(rs) && /Capaian 30 hari/.test(rs) && !/prasyarat/.test(rs));
 
   // Bahan rakor
   await p.goto(BASE + '/dashboard.html#kotak'); await p.waitForSelector('[data-rakor]');

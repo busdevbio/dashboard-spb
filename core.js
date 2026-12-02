@@ -65,8 +65,8 @@ let S = null,
   fails = 0,
   lockUntil = 0,
   nF = 'belum';
-// tgt: '' semua · 'none' tanpa target (dari Portofolio › Tugas di luar target)
-let TF = { q: '', pic: '', prog: '', tgt: '', mine: false, pri: false, layout: 'papan' };
+// tgt: '' semua · 'mi' target minggu ini · 'none' tanpa target · id target; kel: Daftar dikelompokkan per target
+let TF = { q: '', pic: '', prog: '', tgt: '', kel: false, mine: false, pri: false, layout: 'papan' };
 let TL = { done: false, col: new Set(), first: true },
   TLC = null,
   drag = null;
@@ -100,10 +100,14 @@ const ini = (id) => {
     : '–';
 };
 const tops = () => S.groups.filter((g) => !g.parent && !g.arsip).sort((a, b) => a.urut - b.urut);
+// urutan program: kolom urut (diatur Manager di Pengaturan › Portofolio & program), lalu kode
 const subs = (p) =>
   S.groups
     .filter((g) => g.parent === p && !g.arsip)
-    .sort((a, b) => (a.kode || '').localeCompare(b.kode || '', undefined, { numeric: true }));
+    .sort(
+      (a, b) =>
+        (a.urut || 0) - (b.urut || 0) || (a.kode || '').localeCompare(b.kode || '', undefined, { numeric: true }),
+    );
 const topId = (id) => {
   const g = gById(id);
   return g ? g.parent || g.id : '';
@@ -333,28 +337,34 @@ const targetBuka = (g) => !!g && g.minggu >= mingguIni() && (!g.hasil || (g.hasi
 // keputusan akhir minggu (bawa / tidak tercapai) mulai Jumat minggu target, hanya untuk target yang belum tercapai
 const bisaPutus = (g) => !!g && !g.hasil && today() >= jumatOf(g.minggu);
 const tugasTarget = (id) => S.tasks.filter((t) => t.target === id);
+// target yang dihitung di semua menu (Portofolio, Ringkasan eksekutif, sidebar, Bahan rakor, laporan, Kotak masuk):
+// program dan portofolionya tidak diarsipkan, dan masuk saringan portofolio di bilah atas (scope)
+const tgAktif = (x) => {
+  const s = gById(x.prog),
+    g = s && gById(s.parent);
+  return !!s && !s.arsip && !!g && !g.arsip && (!scope || scope === s.id || scope === g.id);
+};
+const targetMg = (m) => (S.targets || []).filter((x) => x.minggu === m && tgAktif(x));
+// angka target satu minggu: y target, tc tercapai, d dibawa, t tidak tercapai, p belum tercapai/diputuskan
+function angkaTarget(W) {
+  const n = (h) => W.filter((x) => x.hasil === h).length;
+  return {
+    y: W.length,
+    tc: n('tercapai'),
+    d: n('dibawa'),
+    t: n('tidak_tercapai'),
+    p: W.filter((x) => !x.hasil).length,
+  };
+}
+// portofolio wajib target (bukan Pendukung) yang belum punya target pada minggu m (mengikuti scope)
+const wajibTanpaTarget = (m) => {
+  const W = targetMg(m);
+  return tops().filter((g) => g.wajib && (!scope || g.id === topId(scope)) && !W.some((x) => topId(x.prog) === g.id));
+};
 const urutTarget = (a, b) =>
   (gById(a.prog)?.kode || '').localeCompare(gById(b.prog)?.kode || '', undefined, { numeric: true }) ||
   a.minggu.localeCompare(b.minggu) ||
   a.no - b.no;
-// RAG (health, hpill; hsum & reason di app.js) TINGGAL dipakai Ringkasan eksekutif; dihapus saat Ringkasan
-// diganti (target langkah 3).
-// status program (RAG, spec §9): Delay bila ada milestone open lewat deadline atau target program terlewati
-// (selama masih ada tugas open); At risk bila ada tugas open lewat deadline atau ada kendala; selebihnya On track
-function health(sid) {
-  const a = S.tasks.filter((t) => t.subgrup === sid),
-    o = a.filter(isOpen);
-  if (!a.length) return ['none', 'Belum ada tugas'];
-  const s = gById(sid);
-  if (o.some((t) => t.milestone && isLate(t)) || (o.length && s && s.target && s.target < today()))
-    return ['off', 'Delay'];
-  if (o.some((t) => isLate(t) || adaKendala(t))) return ['risk', 'At risk'];
-  return ['ok', 'On track'];
-}
-const hpill = (sid) => {
-  const h = health(sid);
-  return `<span class="hp ${h[0]}">${h[1]}</span>`;
-};
 function nextTask(sid) {
   return S.tasks
     .filter((t) => t.subgrup === sid && isOpen(t) && t.tenggat)
