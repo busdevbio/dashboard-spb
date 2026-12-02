@@ -286,6 +286,7 @@
             deskripsi: E(g.deskripsi),
             pj_id: N(g.pj),
             urut: g.urut || 0,
+            wajib_target: g.wajib !== false,
             arsip: B(g.arsip),
           })),
     },

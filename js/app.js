@@ -97,7 +97,9 @@ const VIEWS = {
 };
 const SECT = [
   ['kotak', 'Kotak masuk', () => ['kotak', 'catatan']],
-  ['tugas', 'Tugas', () => ['tugas', 'timeline', 'riwayat', 'tim']],
+  // Timeline disembunyikan (spec target §6); rute #timeline diarahkan ke Portofolio › Peta target. Kode Timeline
+  // (js/timeline.js) dihapus di target langkah 4.
+  ['tugas', 'Tugas', () => ['tugas', 'riwayat', 'tim']],
   ['agenda', 'Agenda', () => ['agenda']],
   // tab Portofolio: Minggu ini · Peta target (keduanya view program) · Ringkasan eksekutif
   ['program', 'Portofolio', () => ['program', 'strategis']],
@@ -114,7 +116,7 @@ const SUBT = {
   agenda: 'Kalender tim per minggu atau per bulan, pengingat otomatis, serta permintaan ruangan dan konsumsi ke admin.',
   kotak: 'Hal yang perlu Anda tangani, urut dari yang paling mendesak.',
   strategis:
-    'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.',
+    'Gambaran portofolio untuk VP dan Direksi: target minggu ini, milestone, dan hal yang perlu perhatian atau keputusan.',
   program:
     'Target mingguan per program: hasil yang ingin dicapai minggu ini dan progres tugasnya. Target tercapai otomatis saat semua tugasnya oke, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.',
   tugas:
@@ -135,31 +137,7 @@ const progs = () => {
   const g = gById(scope);
   return g.parent ? [g] : subs(g.id);
 };
-// hsum & reason (RAG) tinggal dipakai Ringkasan eksekutif; dihapus di target langkah 3
-const hsum = (ss) => {
-  const H = ss.map((x) => health(x.id)[0]),
-    n = (k) => H.filter((h) => h === k).length,
-    o = [];
-  if (n('off')) o.push(`<b class="lo">${n('off')} delay</b>`);
-  if (n('risk')) o.push(`<b class="mid">${n('risk')} at risk</b>`);
-  o.push(`${n('ok') + n('done')} on track`);
-  return o.join(' · ');
-};
 const fmt1 = (x) => (x == null ? '–' : String(x).replace('.', ','));
-// alasan status program (RAG) dalam satu kalimat
-function reason(s) {
-  const o = S.tasks.filter((t) => t.subgrup === s.id && isOpen(t)),
-    td = today(),
-    lm = o.filter((t) => t.milestone && isLate(t)),
-    lt = o.filter((t) => isLate(t) && !t.milestone),
-    kd = o.filter(adaKendala);
-  const r = [];
-  if (lm.length) r.push(`milestone "${lm[0].judul}" lewat ${dd(lm[0].tenggat, td)} hari`);
-  if (s.target && s.target < td && o.length) r.push('target program ' + dmy(s.target) + ' terlewati');
-  if (lt.length) r.push(lt.length + ' tugas lewat deadline');
-  if (kd.length) r.push(kd.length + ' tugas ada kendala 🚩');
-  return r.join(' · ');
-}
 let _ids = null,
   _ping = false;
 const LICO = {
@@ -261,27 +239,40 @@ function renderChrome() {
         .join(' · ') || 'Semua beres';
   $('need').className = 'need' + (n && !vw ? ' on' : '');
   {
-    // angka fakta (tanpa RAG): tugas open · 🚩 kendala · lewat deadline + milestone ◆ (target) jatuh tempo tercapai
+    // angka fakta (tanpa RAG): target minggu ini x/y tercapai (angkaTarget, sama dengan Portofolio & Ringkasan),
+    // lalu tugas open · 🚩 kendala · lewat deadline
     const T = S.tasks.filter((t) => inScope(t) && isOpen(t)),
-      mi = mingguIni(),
-      msd = (S.targets || []).filter(
-        (x) => x.milestone && x.minggu < mi && (!scope || x.prog === scope || topId(x.prog) === scope),
-      ),
-      mso = msd.filter((x) => x.hasil === 'tercapai').length,
+      A = angkaTarget(targetMg(mingguIni())),
       kd = T.filter(adaKendala).length,
       lt = T.filter(isLate).length;
     $('idx').innerHTML =
-      `<span>Tugas</span><div class="icnt"><b>${T.length}</b><small>open</small><b class="${kd ? 'lo' : ''}">${kd}</b><small>🚩 kendala</small><b class="${lt ? 'lo' : ''}">${lt}</b><small>lewat deadline</small></div><small class="note">Milestone ◆ tercapai ${mso} dari ${msd.length} · ${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
-    $('idx').onclick = () => go(staff(me) ? 'program' : 'strategis');
+      `<span>Target minggu ini</span><div class="icnt"><b>${A.tc}/${A.y}</b><small>tercapai</small></div><small class="note idxt">Tugas open <b>${T.length}</b> · 🚩 <b class="${kd ? 'lo' : ''}">${kd}</b> · lewat <b class="${lt ? 'lo' : ''}">${lt}</b></small><small class="note">${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
+    $('idx').onclick = () => {
+      PF.mode = 'minggu';
+      PF.minggu = mingguIni();
+      go('program');
+    };
     $('idx').setAttribute('role', 'button');
     $('idx').tabIndex = 0;
   }
   $('vt').textContent = cs ? secLabel(cs) : '';
   $('vsub').textContent = SUBT[view] || '';
 }
+// rute lama #timeline (sub-tab Timeline disembunyikan) → Portofolio › Peta target
+function alihTimeline() {
+  if (view !== 'timeline') return false;
+  PF.mode = 'peta';
+  pfSimpan();
+  view = 'program';
+  try {
+    history.replaceState(null, '', '#program');
+  } catch (e) {}
+  return true;
+}
 function render() {
   if (!me) return;
   window.i18nSync && i18nSync(S);
+  alihTimeline();
   if (!okView(view)) view = home();
   {
     const cs = secOf(view);

@@ -77,6 +77,49 @@
   // ---- teks utuh ----
   const EX = {
     // ---- target mingguan: menu Portofolio, form target & evaluasi, form tugas ----
+    // ---- target mingguan langkah 3: Ringkasan eksekutif, tab Tugas, Kotak masuk, sidebar, rakor, laporan, aturan ----
+    'Target minggu ini': "This week's targets",
+    'tercapai': 'achieved',
+    'Kendala 🚩': 'Blockers 🚩',
+    'Progres target minggu ini': "This week's target progress",
+    'Peta program': 'Program map',
+    'Open': 'Open',
+    'Lewat': 'Overdue',
+    'Aktivitas terakhir': 'Last activity',
+    'Milestone ◆ 90 hari ke depan': 'Milestones ◆, next 90 days',
+    'Capaian 30 hari': 'Achievements, last 30 days',
+    'Tidak ada yang perlu perhatian.': 'Nothing needs attention.',
+    'Belum ada milestone tercapai atau tugas prioritas oke dalam 30 hari terakhir.':
+      'No milestones achieved or priority tasks approved in the last 30 days.',
+    'Belum ada program dengan target minggu ini atau tugas open.': 'No programs with targets this week or open tasks.',
+    'Semua target': 'All targets',
+    'Target minggu ini ': "This week's targets ",
+    'Kelompokkan per target': 'Group by target',
+    'Target': 'Target',
+    'Untuk target': 'For a target',
+    'Di luar target': 'Outside targets',
+    'Persentase tugas open yang tidak dikaitkan ke target mingguan':
+      'Share of open tasks not linked to a weekly target',
+    'Keputusan akhir minggu': 'End-of-week decision',
+    'Target perlu keputusan': 'Targets need a decision',
+    'Belum ada target minggu ini': 'No targets this week yet',
+    'Buka Portofolio': 'Open Portfolio',
+    'Putuskan di Portofolio': 'Decide in Portfolio',
+    'Lihat target': 'View target',
+    'Target dibawa': 'Target carried over',
+    'Target baru': 'New target',
+    'Target tercapai': 'Target achieved',
+    'Tugas dipindah ke target baru': 'Task moved to a new target',
+    'Target yang Anda pegang': 'Targets you own',
+    'Tugas program ini': "This program's tasks",
+    'Wajib target': 'Target required',
+    'Naikkan': 'Move up',
+    'Turunkan': 'Move down',
+    'Aturan target mingguan': 'Weekly target rules',
+    'Tercapai otomatis (semua tugas oke)': 'Achieved automatically (all tasks approved)',
+    'Tidak ada target.': 'No targets.',
+    'belum tercapai': 'not yet achieved',
+    '· lewat': '· overdue',
     'Target mingguan': 'Weekly targets',
     'Ke minggu ini': 'Back to this week',
     'Peta target': 'Target map',
@@ -504,9 +547,6 @@
     'On progress': 'In progress',
     'Menunggu review': 'Awaiting review',
     'Selesai': 'Done',
-    'Delay': 'Delayed',
-    'At risk': 'At risk',
-    'On track': 'On track',
     'Belum ada tugas': 'No tasks yet',
     'Tautan penting': 'Key links',
     'Kelola tautan': 'Manage links',
@@ -623,7 +663,6 @@
     'Tandai semua sudah dilihat': 'Mark all as seen',
     'Semua beres': 'All clear',
     'Buka tugas': 'Open task',
-    'Buka timeline': 'Open timeline',
     'Tunda sampai besok': 'Snooze until tomorrow',
     'Kembalikan': 'Restore',
     'Tandai sudah dibaca': 'Mark as read',
@@ -775,17 +814,12 @@
     'Kamis': 'Thursday',
     'Jumat': 'Friday',
     'Sabtu': 'Saturday',
-    'Gambaran portofolio untuk VP dan Direksi: kesehatan program, milestone, dan hal yang perlu perhatian atau keputusan.':
-      'Portfolio overview for the VP and Board: program status, milestones, and items needing attention or decisions.',
+    'Gambaran portofolio untuk VP dan Direksi: target minggu ini, milestone, dan hal yang perlu perhatian atau keputusan.':
+      "Portfolio overview for the VP and Board: this week's targets, milestones, and items needing attention or decisions.",
     'Perlu perhatian atau keputusan': 'Needs attention or a decision',
-    'Program delay': 'Programs delayed',
-    'Program on track': 'Programs on track',
     'Milestone jatuh tempo tercapai': 'Due milestones met',
     'Arahan belum ditindaklanjuti': 'Directives not yet followed up',
-    'Capaian 30 hari terakhir': 'Achievements, last 30 days',
-    'Milestone 90 hari ke depan': 'Milestones, next 90 days',
     'Penugasan dari Anda': 'Tasks you assigned',
-    'Tidak ada program delay atau at risk.': 'No programs delayed or at risk.',
     '5 minggu terakhir': 'Last 5 weeks',
     'Belum ada milestone terjadwal': 'No milestones scheduled',
     'Belum ada milestone jatuh tempo': 'No milestones due yet',
@@ -1111,16 +1145,6 @@
     [/semua portofolio/g, 'all portfolios'],
     [/Semua portofolio/g, 'All portfolios'],
     [/Seluruh portofolio /g, 'Whole portfolio '],
-    [
-      /(\d+) program delay dan (\d+) at risk dari (\d+) program; (\d+) dari (\d+) milestone jatuh tempo tercapai\./g,
-      '$1 programs delayed and $2 at risk out of $3; $4 of $5 due milestones met.',
-    ],
-    [/Seluruh (\d+) program on track\./g, 'All $1 programs on track.'],
-    [/(\d+) program delay/g, '$1 programs delayed'],
-    [/ program delay/g, ' programs delayed'],
-    [/(\d+) delay\b/g, '$1 delayed'],
-    [/(\d+) at risk/g, '$1 at risk'],
-    [/(\d+) on track/g, '$1 on track'],
     [/(\d+) program\b/g, '$1 programs'],
     [/(\d+) tugas aktif/g, '$1 active tasks'],
     [/(\d+) belum dimulai/g, '$1 not started'],
@@ -1308,6 +1332,93 @@
     [/\. Klik untuk mengisi\./g, '. Click to fill in.'],
   ];
   const PH0 = [
+    // ---- target mingguan langkah 3 ----
+    [/(\d+) tugas open\b/g, '$1 open tasks'],
+    [
+      / · (Rencana|Berjalan|Tercapai|Perlu keputusan|Tidak tercapai)$/,
+      (m, a) =>
+        ' · ' +
+        {
+          Rencana: 'Planned',
+          Berjalan: 'This week',
+          Tercapai: 'Achieved',
+          'Perlu keputusan': 'Needs decision',
+          'Tidak tercapai': 'Not achieved',
+        }[a],
+    ],
+    [
+      /^Target (M\d\d(?: \d{4})?): (?:(\d+) dari (\d+) tercapai|belum ada target)/,
+      (m, w, a, b) => 'Target ' + w + ': ' + (a ? a + ' of ' + b + ' achieved' : 'no targets yet'),
+    ],
+    [
+      /minggu lalu (\d+) dari (\d+) tercapai \((\d+) dibawa, (\d+) tidak(?:, (\d+) perlu keputusan)?\)/,
+      (m, a, b, c, d, e) =>
+        `last week ${a} of ${b} achieved (${c} carried over, ${d} not achieved${e ? ', ' + e + ' need a decision' : ''})`,
+    ],
+    [/ · (\d+) dieskalasi/, ' · $1 escalated'],
+    [/(\d+) dari (\d+) milestone jatuh tempo tercapai/, '$1 of $2 due milestones met'],
+    [/^· (\d+) > 5 hari kerja$/, '· $1 > 5 working days'],
+    [/^· (\d+) > 3 hari$/, '· $1 > 3 days'],
+    [/^\/ (\d+) tercapai$/, '/ $1 achieved'],
+    [
+      /^minggu lalu: dibawa (\d+) · tidak (\d+) · perlu keputusan (\d+)$/,
+      'last week: carried over $1 · not achieved $2 · needs decision $3',
+    ],
+    [/^Lihat semua di Portofolio \((\d+) lainnya\)$/, 'See all in Portfolio ($1 more)'],
+    [/^Dibawa (\d+)× · /, 'Carried over $1× · '],
+    [/^Tidak tercapai (M\S+)(: )?/, 'Not achieved $1$2'],
+    [/^Perlu keputusan (M\S+) · (\d+) tugas open/, 'Needs decision $1 · $2 open tasks'],
+    [/^Milestone jatuh tempo (M\S+) belum tercapai/, 'Milestone due $1 not achieved'],
+    [/^Program diam: tidak ada aktivitas tugas sejak (\S+)$/, 'Idle program: no task activity since $1'],
+    [/^Kendala (\d+) hari kerja: /, 'Blocker $1 working days: '],
+    [/^Lewat deadline (\d+) hari · PIC /, '$1 days past deadline · PIC '],
+    [/ · PIC /g, ' · PIC '],
+    [/^Tugas open$/, 'Open tasks'],
+    [/^Tugas open /, 'Open tasks '],
+    [/^ · lewat $/, ' · overdue '],
+    [
+      /^(\d+) target belum tercapai minggu ini: bawa ke minggu depan atau tidak tercapai\?$/,
+      '$1 targets not achieved this week: carry over to next week or mark not achieved?',
+    ],
+    [
+      /^(\d+) target (minggu lalu|minggu sebelumnya) perlu diputuskan: bawa atau tutup \(tidak tercapai\)\. /,
+      (m, n, w) =>
+        n +
+        ' targets from ' +
+        (w === 'minggu lalu' ? 'last week' : 'earlier weeks') +
+        ' need a decision: carry over or close (not achieved). ',
+    ],
+    [
+      /^Belum ada target (M\S+) \((\S+)\) di portofolio yang wajib punya target\.$/,
+      'No targets yet for $1 ($2) in portfolios that require targets.',
+    ],
+    [/^Anda PIC target (\S+): /, 'You are the PIC of target $1: '],
+    [/ \(dibawa (\d+)× dari (\S+)\)\.$/, ' (carried over $1× from $2).'],
+    [
+      /^Target (\S+) tercapai otomatis \(semua tugas oke\): /,
+      'Target $1 achieved automatically (all tasks approved): ',
+    ],
+    [/^Target (\S+) tercapai \(ditandai (.+?)\): /, 'Target $1 achieved (marked by $2): '],
+    [
+      /: tugas dipindah ke (\S+) karena target (\S+) dibawa ke minggu berikutnya\.$/,
+      ': task moved to $1 because target $2 was carried over to the next week.',
+    ],
+    [/^Hasil target minggu lalu \((\S+)\)$/, "Last week's target results ($1)"],
+    [/^Target minggu ini \((\S+)\)$/, "This week's targets ($1)"],
+    [/^HASIL TARGET MINGGU LALU/, "LAST WEEK'S TARGET RESULTS"],
+    [/^TARGET MINGGU INI/, "THIS WEEK'S TARGETS"],
+    [
+      /^(\d+) dari (\d+) target tercapai · (\d+) dibawa · (\d+) tidak tercapai · (\d+) perlu keputusan$/,
+      '$1 of $2 targets achieved · $3 carried over · $4 not achieved · $5 need a decision',
+    ],
+    [/^Target tercapai (\d+) dari (\d+)$/, 'Targets achieved $1 of $2'],
+    [/^ \(target dengan PIC (.+)\)$/, ' (targets with PIC $1)'],
+    [/^Tugas dengan mulai atau deadline (\S+) – (\S+)$/, 'Tasks starting or due $1 – $2'],
+    [/^(\d+) di luar target$/, '$1 outside targets'],
+    [
+      / · (wajib|tidak wajib) target mingguan · /,
+      (m, a) => (a === 'wajib' ? ' · weekly targets required · ' : ' · weekly targets not required · '),
+    ],
     // ---- target mingguan ----
     [/^dibawa (\d+)×$/, 'carried over $1×'],
     [/^(\d+) dari (\d+) target tercapai$/, '$1 of $2 targets achieved'],
@@ -1400,22 +1511,6 @@
     [
       /^: dibuka dari Bahan rakor; bahas hanya kendala, lewat deadline, dan keputusan yang dibutuhkan\.$/,
       ': opened from the Meeting brief; discuss only blockers, past deadlines, and decisions needed.',
-    ],
-    [
-      /^: ada milestone yang masih open dan sudah lewat deadline, atau target program sudah terlewati sementara masih ada tugas open\.$/,
-      ': an open milestone is past its deadline, or the program target has passed while tasks are still open.',
-    ],
-    [
-      /^: ada tugas open yang lewat deadline, atau ada tugas dengan kendala 🚩\.$/,
-      ': an open task is past its deadline, or a task has a 🚩 blocker.',
-    ],
-    [
-      /^bila ada milestone open lewat deadline atau target program terlewati,$/,
-      'when an open milestone is past its deadline or the program target has passed,',
-    ],
-    [
-      /^bila ada tugas open lewat deadline atau ada kendala 🚩, selebihnya$/,
-      'when an open task is past its deadline or has a 🚩 blocker; otherwise',
     ],
     [
       /^\. Online dan hybrid wajib menyertakan tautan rapat; tombol$/,

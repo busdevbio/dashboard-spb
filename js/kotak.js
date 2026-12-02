@@ -130,6 +130,106 @@ function allMsgs0() {
         act: [['lap', '', 'Unduh laporan']],
       });
   }
+  // ---- target mingguan (spec target §8) ----
+  {
+    const mi = mingguIni(),
+      wd = new Date(td + 'T00:00:00Z').getUTCDay(),
+      TA = (S.targets || []).filter(tgAktif);
+    if (mg) {
+      // Jumat (s.d. Minggu): target minggu ini yang belum tercapai → bawa atau tidak tercapai
+      const belum = targetMg(mi).filter((x) => !x.hasil);
+      if ((wd === 5 || wd === 6 || wd === 0) && belum.length)
+        P({
+          id: 'tgjm:' + mi,
+          p: 1,
+          tag: 'Keputusan akhir minggu',
+          c: 'mid',
+          sg: '',
+          d: td,
+          teks: `${belum.length} target belum tercapai minggu ini: bawa ke minggu depan atau tidak tercapai?`,
+          act: [['tgmg', mi, 'Buka Portofolio']],
+        });
+      // mulai Senin, tetap muncul sampai diputuskan: target minggu lalu (atau lebih lama) yang belum tercapai
+      const pk = TA.filter((x) => !x.hasil && x.minggu < mi).sort((a, b) => a.minggu.localeCompare(b.minggu));
+      if (pk.length) {
+        const lalu = pk.every((x) => x.minggu === addDays(mi, -7));
+        P({
+          id: 'tgpk:' + mi,
+          p: 0,
+          tag: 'Target perlu keputusan',
+          c: 'lo',
+          sg: '',
+          d: pk[0].minggu,
+          teks: `${pk.length} target ${lalu ? 'minggu lalu' : 'minggu sebelumnya'} perlu diputuskan: bawa atau tutup (tidak tercapai). ${pk
+            .slice(0, 3)
+            .map((x) => kodeTarget(x))
+            .join(', ')}${pk.length > 3 ? ', …' : ''}`,
+          act: [['tgmg', pk[0].minggu, 'Putuskan di Portofolio']],
+        });
+      }
+      // Senin–Jumat: belum ada target sama sekali minggu ini di portofolio yang wajib target
+      const wj = tops()
+        .filter((g) => g.wajib && (!scope || g.id === topId(scope)))
+        .map((g) => g.id);
+      if (wd >= 1 && wd <= 5 && wj.length && !targetMg(mi).some((x) => wj.includes(topId(x.prog))))
+        P({
+          id: 'tg0:' + mi,
+          p: 1,
+          tag: 'Belum ada target minggu ini',
+          c: 'mid',
+          sg: '',
+          d: td,
+          teks: `Belum ada target ${mgLabel(mi)} (${mgRentang(mi)}) di portofolio yang wajib punya target.`,
+          act: [
+            ['tgadd', mi, '+ Tambah target'],
+            ['tgmg', mi, 'Buka Portofolio'],
+          ],
+        });
+    }
+    // PIC target: target baru / dibawa / tercapai (7 hari terakhir, bukan oleh dirinya sendiri)
+    TA.forEach((x) => {
+      if (x.pic !== me.id) return;
+      const kd = kodeTarget(x);
+      if (x.dibuatOleh !== me.id && baru(x.dibuatPada, 7))
+        P({
+          id: 'tgp:' + x.id,
+          p: 2,
+          tag: x.asal ? 'Target dibawa' : 'Target baru',
+          c: 'info',
+          sg: x.prog,
+          d: (x.dibuatPada || '').slice(0, 10),
+          teks: `Anda PIC target ${kd}: ${x.sasaran}${x.asal ? ` (dibawa ${x.kaliDibawa}× dari ${kodeTarget(tgById(x.asal))})` : ''}.`,
+          act: [['tgbuka', x.id, 'Lihat target']],
+        });
+      if (x.hasil === 'tercapai' && (x.otomatis || x.evalOleh !== me.id) && baru(x.evalPada, 7))
+        P({
+          id: 'tgok:' + x.id + ':' + x.evalPada,
+          p: 2,
+          tag: 'Target tercapai',
+          c: 'info',
+          sg: x.prog,
+          d: (x.evalPada || '').slice(0, 10),
+          teks: `Target ${kd} tercapai${x.otomatis ? ' otomatis (semua tugas oke)' : ' (ditandai ' + uName(x.evalOleh) + ')'}: ${x.sasaran}.`,
+          act: [['tgbuka', x.id, 'Lihat target']],
+        });
+    });
+    // PIC tugas yang dipindah karena targetnya dibawa ke minggu berikutnya
+    S.tasks.forEach((t) => {
+      const x = t.pic === me.id && t.target ? tgById(t.target) : null;
+      if (!x || !x.asal || !tgAktif(x) || x.dibuatOleh === me.id || !baru(x.dibuatPada, 7)) return;
+      if (!t.dibuatPada || t.dibuatPada >= x.dibuatPada) return;
+      P({
+        id: 'tgpd:' + t.id + ':' + x.id,
+        p: 2,
+        tag: 'Tugas dipindah ke target baru',
+        c: 'info',
+        sg: t.subgrup,
+        d: (x.dibuatPada || '').slice(0, 10),
+        teks: `${tcode(t)} ${t.judul}: tugas dipindah ke ${kodeTarget(x)} karena target ${kodeTarget(tgById(x.asal))} dibawa ke minggu berikutnya.`,
+        act: [['task', t.id, 'Buka tugas']],
+      });
+    });
+  }
   S.tasks.forEach((t) => {
     if (!inScope(t)) return;
     const c = tcode(t),
@@ -245,7 +345,7 @@ function allMsgs0() {
         sg,
         d: t.tenggat || '9',
         teks: `${c} ${t.judul} (PIC ${pic})`,
-        act: [...buka, ['tl', sg, 'Buka timeline']],
+        act: [...buka, ['tprog', sg, 'Tugas program ini']],
       });
     if (t.pic !== me.id) return;
     // lewat deadline → PIC
@@ -346,9 +446,15 @@ function doAct(a, r) {
   else if (a === 'rok') decideReq(r, true);
   else if (a === 'rno') decideReq(r, false);
   else if (a === 'task') openTask(r);
-  else if (a === 'tl') {
-    scope = gById(r)?.parent ? r : '';
-    go('timeline');
+  else if (a === 'tprog') pfKeTugas(r, '');
+  else if (a === 'tgbuka') bukaTarget(r);
+  else if (a === 'tgadd') openTarget(null, { minggu: r });
+  else if (a === 'tgmg') {
+    PF.mode = 'minggu';
+    PF.minggu = r;
+    PF.buka = '';
+    pfSimpan();
+    go('program');
   } else if (a === 'nmk') {
     const n = S.notes.find((x) => x.id === r);
     if (n) noteToTask(n);
@@ -613,6 +719,9 @@ const GOLD = [
 ];
 const goldH = () => `<ol class="gold">${GOLD.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`;
 const DIG = [
+  ['tgp', 'Target yang Anda pegang'],
+  ['tgok', 'Target tercapai'],
+  ['tgpd', 'Tugas dipindah ke target baru'],
   ['asg', 'Tugas baru diberikan'],
   ['ok', 'Sudah oke'],
   ['soon', 'Deadline 3 hari ke depan'],
@@ -646,7 +755,11 @@ function digestH(L) {
   )}</div><div class="row act"><button type="button" class="btn g sm" data-digok>Tandai semua sudah dilihat</button></div>`;
 }
 const kindOf = (m) =>
-  /^(req|lay|rvw):/.test(m.id) ? 'acc' : /^(asg|ok|soon|jdl|reqd|layd|rpl|rem|lap):/.test(m.id) ? 'info' : 'act';
+  /^(req|lay|rvw):/.test(m.id)
+    ? 'acc'
+    : /^(asg|ok|soon|jdl|reqd|layd|rpl|rem|lap|tgp|tgok|tgpd):/.test(m.id)
+      ? 'info'
+      : 'act';
 const KTABS = [
   ['acc', 'Persetujuan', 'Tugas yang menunggu penilaian Anda, pengalihan PIC, dan permintaan layanan'],
   ['act', 'Perlu tindakan', 'Tugas, arahan, dan pesan yang perlu ditindaklanjuti'],
@@ -729,7 +842,7 @@ ${
     : ''
 }</div>
 <div class="stackv">${workers().some((u) => u.id === me.id) ? sayaPanel() + mgrPanel() : ''}${ddH('agenda', 'Agenda 7 hari ke depan', ag.length, `<ul class="att">${ag.map((a) => `<li><button type="button" data-ag="${esc(a.id)}"><b>${esc(a.judul)}</b><span>${dmy(a.tanggal)} ${esc(a.jam)} · ${esc(tempatOf(a))}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada agenda.</p></li>'}</ul>`)}
-${ddH('tenggat', 'Deadline 7 hari ke depan', wk.length, `<ul class="att">${wk.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${dmy(t.tenggat)} · ${esc(uName(t.pic))}${t.milestone ? ' · ◆ milestone' : ''}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada deadline minggu ini.</p></li>'}</ul>`)}
+${ddH('tenggat', 'Deadline 7 hari ke depan', wk.length, `<ul class="att">${wk.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${dmy(t.tenggat)} · ${esc(uName(t.pic))}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada deadline minggu ini.</p></li>'}</ul>`)}
 ${can.msg() ? sentPanel() : ''}</div></div>`;
   v.onclick = (e) => {
     const sm = e.target.closest('details[data-dd]>summary');

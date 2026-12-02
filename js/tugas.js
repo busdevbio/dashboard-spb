@@ -89,7 +89,12 @@ function tSaring(t) {
     (!TF.mine || t.pic === me.id) &&
     (!TF.prog || t.subgrup === TF.prog || topId(t.subgrup) === TF.prog) &&
     (!TF.pri || t.prioritas === 'tinggi') &&
-    (!TF.tgt || (TF.tgt === 'none' ? !t.target : t.target === TF.tgt)) &&
+    (!TF.tgt ||
+      (TF.tgt === 'none'
+        ? !t.target
+        : TF.tgt === 'mi'
+          ? !!t.target && tgById(t.target)?.minggu === mingguIni()
+          : t.target === TF.tgt)) &&
     (!q || [tcode(t), t.judul, t.catatan].join(' ').toLowerCase().includes(q))
   );
 }
@@ -114,7 +119,7 @@ const urutTutup = (a, b) => (b.ditutupPada || '').localeCompare(a.ditutupPada ||
 function vTugas(v) {
   if (v.dataset.v !== 'tugas') {
     v.dataset.v = 'tugas';
-    v.innerHTML = `<div class="bar"><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tpic" aria-label="Saring anggota"></select><select id="tprog" aria-label="Saring program"></select><label class="ck"><input type="checkbox" id="tmine"> Tugas saya</label><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label><button class="btn g" type="button" id="tcopy">Bahan rakor</button><button class="btn y" type="button" id="tadd">+ Tambah tugas</button></div><div class="bar" id="trng"></div><div class="bar" id="tinfo"></div><div id="tbody"></div>`;
+    v.innerHTML = `<div class="bar"><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tpic" aria-label="Saring anggota"></select><select id="tprog" aria-label="Saring program"></select><select id="ttgt" aria-label="Saring target"></select><label class="ck"><input type="checkbox" id="tmine"> Tugas saya</label><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label><button class="btn g" type="button" id="tcopy">Bahan rakor</button><button class="btn y" type="button" id="tadd">+ Tambah tugas</button></div><div class="bar" id="trng"></div><div class="bar" id="tinfo"></div><div id="tbody"></div>`;
     $('tq').value = TF.q;
     let qT;
     $('tq').oninput = (e) => {
@@ -133,6 +138,10 @@ function vTugas(v) {
       TF.prog = e.target.value;
       drawTasks();
     };
+    $('ttgt').onchange = (e) => {
+      TF.tgt = e.target.value;
+      drawTasks();
+    };
     $('tmine').onchange = (e) => {
       TF.mine = e.target.checked;
       if (TF.mine) TF.pic = '';
@@ -145,9 +154,9 @@ function vTugas(v) {
     $('tadd').onclick = () => openTask(null);
     $('tcopy').onclick = () => rakor();
     rngWire($('trng'), RNG.tugas, false, drawTasks);
-    $('tinfo').onclick = (e) => {
-      if (!e.target.closest('#ttgt')) return;
-      TF.tgt = '';
+    $('tinfo').onchange = (e) => {
+      if (e.target.id !== 'tkel') return;
+      TF.kel = e.target.checked;
       drawTasks();
     };
     const b = $('tbody');
@@ -157,6 +166,8 @@ function vTugas(v) {
         go('riwayat');
         return;
       }
+      const tb = e.target.closest('[data-tgb]');
+      if (tb) return bukaTarget(tb.dataset.tgb);
       const c = e.target.closest('[data-id]');
       if (!c) return;
       const id = c.dataset.id;
@@ -178,6 +189,30 @@ function vTugas(v) {
 }
 const tglPendek = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '');
 const linkOk = (u) => /^https:\/\/\S+$/i.test(u || '');
+// kartu berlabel target: tanggal di baris terakhir ditulis dd/mm agar label tetap satu baris
+const tgPendekKartu = (h) => h.replace(/(\d\d)\/(\d\d)\/\d{4}/, '$1/$2');
+// label kecil kode target (mis. 1.2/M49) di baris terakhir kartu
+function tgLabel(t) {
+  const x = t.target && tgById(t.target);
+  return x
+    ? `<span class="ctg code" title="${esc('Target ' + kodeTarget(x) + ': ' + x.sasaran)}">${esc(kodeTarget(x))}</span>`
+    : '';
+}
+// opsi dropdown Target di bar Tugas: Semua · Target minggu ini · Tanpa target · target minggu ini (sesuai scope)
+function tgtOpts() {
+  const W = targetMg(mingguIni()).sort(urutTarget),
+    x = TF.tgt && !['mi', 'none'].includes(TF.tgt) ? tgById(TF.tgt) : null,
+    L = x && !W.includes(x) ? [x, ...W] : W,
+    o = (v, l) => `<option value="${esc(v)}"${TF.tgt === v ? ' selected' : ''}>${esc(l)}</option>`;
+  return (
+    o('', 'Semua target') +
+    o('mi', 'Target minggu ini') +
+    o('none', 'Tanpa target') +
+    (L.length
+      ? `<optgroup label="${esc('Target ' + mgLabel(mingguIni()))}">${L.map((g) => o(g.id, kodeTarget(g) + ' · ' + (g.sasaran.length > 50 ? g.sasaran.slice(0, 50) + '…' : g.sasaran))).join('')}</optgroup>`
+      : '')
+  );
+}
 function card(t) {
   const k = kolomOf(t),
     open = isOpen(t),
@@ -204,7 +239,13 @@ function card(t) {
       ? '<button type="button" class="cb ok" data-rv="ok" title="Sudah oke">✓</button><button type="button" class="cb" data-rv="back" title="Belum oke">↩</button>'
       : '',
   ].join('');
-  return `<article class="cd${kd ? ' kend' : ''}${late ? ' late' : ''}" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(tcode(t) + ' ' + t.judul)}"><div class="ct"><span class="code">${esc(tcode(t))}</span><span class="mp" style="--c:${esc(colorOf(t.subgrup))}">${esc(g ? g.nama : '')}</span>${t.milestone ? '<span class="msk" title="Milestone">◆</span>' : ''}${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}${open ? '' : `<span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span>`}</div><h3>${esc(t.judul)}</h3>${kd ? `<p class="kdl">🚩 ${esc(t.alasan)} · sejak ${tglPendek(tglWIB(t.terhambatSejak))}</p>` : ''}${open && t.reviewCatatan ? `<p class="rvl">↩ ${esc(t.reviewCatatan)}</p>` : ''}<div class="cf"><span class="who">${esc(uName(t.pic))} · ${tg}</span><span class="cbs">${btn}</span></div></article>`;
+  return `<article class="cd${kd ? ' kend' : ''}${late ? ' late' : ''}" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(tcode(t) + ' ' + t.judul)}"><div class="ct"><span class="code">${esc(tcode(t))}</span><span class="mp" style="--c:${esc(colorOf(t.subgrup))}">${esc(g ? g.nama : '')}</span>${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}${open ? '' : `<span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span>`}</div><h3>${esc(t.judul)}</h3>${kd ? `<p class="kdl">🚩 ${esc(t.alasan)} · sejak ${tglPendek(tglWIB(t.terhambatSejak))}</p>` : ''}${open && t.reviewCatatan ? `<p class="rvl">↩ ${esc(t.reviewCatatan)}</p>` : ''}<div class="cf">${
+    !tgLabel(t)
+      ? `<span class="who">${esc(uName(t.pic))} · ${tg}</span>`
+      : btn
+        ? `<span class="who" title="${esc(uName(t.pic))}"><span class="wn">${esc(ini(t.pic))}</span> · ${tgPendekKartu(tg)}</span>${tgLabel(t)}`
+        : `<span class="who"><span class="wn">${esc(uName(t.pic))}</span> · ${tg}</span>${tgLabel(t)}`
+  }<span class="cbs">${btn}</span></div></article>`;
 }
 function drawTasks() {
   if (!$('tbody')) return;
@@ -225,6 +266,9 @@ function drawTasks() {
       )
       .join('');
   $('tprog').value = TF.prog;
+  if (TF.tgt && !['mi', 'none'].includes(TF.tgt) && !tgById(TF.tgt)) TF.tgt = '';
+  $('ttgt').innerHTML = tgtOpts();
+  $('ttgt').value = TF.tgt;
   $('tmine').checked = TF.mine;
   $('tpri').checked = TF.pri;
   $('tadd').disabled = !anyCreate();
@@ -233,24 +277,32 @@ function drawTasks() {
     R = RNG.tugas,
     sc = scope ? gById(scope) : null;
   $('tinfo').innerHTML =
-    (TF.tgt
-      ? `<button type="button" class="chip" id="ttgt" aria-pressed="true" title="Hapus saringan">${TF.tgt === 'none' ? 'Tanpa target' : 'Target ' + esc(kodeTarget(tgById(TF.tgt)))} ✕</button> `
-      : '') +
-    `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}. ${me.role === 'viewer' ? 'Role Viewer hanya bisa melihat.' : 'Klik kartu untuk membuka form Ubah tugas.'}</span>`;
+    `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}. ${me.role === 'viewer' ? 'Role Viewer hanya bisa melihat.' : 'Klik kartu untuk membuka form Ubah tugas.'}</span>` +
+    (TF.layout === 'daftar'
+      ? `<label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
+      : '');
   if (TF.layout === 'daftar') {
-    const rows = [...L]
-      .sort(
-        (a, b) =>
-          tcode(a).localeCompare(tcode(b), undefined, { numeric: true }) ||
-          (a.tenggat || '9').localeCompare(b.tenggat || '9'),
-      )
-      .map(
-        (t) =>
-          `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${t.milestone ? ' <span class="msk" title="Milestone">◆</span>' : ''}</td><td>${esc(gById(t.subgrup)?.nama || '')}</td><td>${esc(uName(t.pic))}</td><td class="nw">${dmy(t.mulai)}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c">${adaKendala(t) ? `<span title="${esc(t.alasan)}">🚩</span>` : ''}</td><td class="nw">${kolName(kolomOf(t))}${isOpen(t) ? '' : ' · ' + hasilName(t.hasilTutup)}</td></tr>`,
-      )
-      .join('');
+    const baris = (t) => {
+      const x = t.target && tgById(t.target);
+      return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b></td><td>${esc(gById(t.subgrup)?.nama || '')}</td><td class="nw">${x ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>` : '<span class="note">–</span>'}</td><td>${esc(uName(t.pic))}</td><td class="nw">${dmy(t.mulai)}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c">${adaKendala(t) ? `<span title="${esc(t.alasan)}">🚩</span>` : ''}</td><td class="nw">${kolName(kolomOf(t))}${isOpen(t) ? '' : ' · ' + hasilName(t.hasilTutup)}</td></tr>`;
+    };
+    const urut = (a, b) =>
+      tcode(a).localeCompare(tcode(b), undefined, { numeric: true }) ||
+      (a.tenggat || '9').localeCompare(b.tenggat || '9');
+    let rows;
+    if (TF.kel) {
+      // kelompok per target (urut minggu terbaru, lalu kode), "Tanpa target" paling bawah
+      const G = [...new Set(L.map((t) => t.target || ''))]
+        .map((id) => (id ? tgById(id) || { id, minggu: '', no: 0, prog: '' } : null))
+        .sort((a, b) => !a - !b || (a && b ? b.minggu.localeCompare(a.minggu) || urutTarget(a, b) : 0));
+      rows = G.map((x) => {
+        const A = L.filter((t) => (t.target || '') === (x ? x.id : '')).sort(urut),
+          st = x && x.sasaran ? statusTarget(x) : '';
+        return `<tr class="dkel"><th colspan="10">${x && x.sasaran ? `<button type="button" class="lk" data-tgb="${esc(x.id)}"><span class="code">${esc(kodeTarget(x))}</span></button> ${esc(x.sasaran)} <span class="tgs ${st}">${esc(stgName(st))}</span>` : 'Tanpa target'} <span class="note">· ${A.length} tugas</span></th></tr>${A.map(baris).join('')}`;
+      }).join('');
+    } else rows = [...L].sort(urut).map(baris).join('');
     $('tbody').innerHTML =
-      `<div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>Program</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">🚩</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="9" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
+      `<div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>Program</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">🚩</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
     return;
   }
   const d14 = addDays(today(), -14),

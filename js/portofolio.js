@@ -247,7 +247,8 @@ function vProgram(v) {
   const m = PF.minggu,
     G = pfTops(),
     P = new Set(G.flatMap(pfProgs).map((s) => s.id)),
-    W = (S.targets || []).filter((x) => x.minggu === m && P.has(x.prog)).sort(urutTarget),
+    // targetMg = target yang sama dengan Ringkasan eksekutif, sidebar, Bahan rakor, laporan (core.js)
+    W = targetMg(m).sort(urutTarget),
     TT = W.flatMap((x) => tugasTarget(x.id)),
     luar = S.tasks.filter((t) => isOpen(t) && !t.target && P.has(t.subgrup)).length,
     peta = PF.mode === 'peta';

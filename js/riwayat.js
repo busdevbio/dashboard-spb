@@ -23,6 +23,13 @@ function histList(noRng) {
     )
     .sort((a, b) => (b.ditutupPada || '').localeCompare(a.ditutupPada || ''));
 }
+// kode target tugas (kolom Target di Riwayat), "–" bila di luar target
+const tgKode = (t) => {
+  const x = t.target && tgById(t.target);
+  return x
+    ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>`
+    : '<span class="note">–</span>';
+};
 const BLNF = [
   'Januari',
   'Februari',
@@ -125,12 +132,12 @@ function drawHist() {
   const chart = `<div class="hchart" id="rchart"><div class="hleg"><span><i class="ok"></i>Tepat waktu</span><span><i class="lt"></i>Terlambat dari deadline awal</span></div><div class="hplot" style="height:${H + 24}px"><div class="hgrid" style="bottom:${24 + H}px"><span>${mx}</span></div><div class="hgrid" style="bottom:${24 + H / 2}px"><span>${Math.round((mx / 2) * 10) / 10}</span></div>${W.map((w) => `<div class="hcol" data-tip="${esc('<b>' + dmy(w.s0) + '–' + dmy(w.e) + '</b><br>' + w.on + ' tepat waktu · ' + w.late + ' terlambat')}"><div class="hst">${w.late ? `<i class="lt" style="height:${sc(w.late)}px"></i>` : ''}${w.on ? `<i class="ok" style="height:${sc(w.on)}px"></i>` : ''}</div><span class="hx">${w.s0.slice(8)}/${w.s0.slice(5, 7)}</span></div>`).join('')}</div><div class="htip" id="rtip" hidden></div><p class="note">Tugas ditutup per minggu, 12 minggu terakhir. Tepat waktu = ditutup pada atau sebelum deadline awal.</p></div>`;
   const row = (t) => {
     const lk = t.tautanTutup || t.tautan;
-    return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${t.milestone ? ' <span class="msk" title="Milestone">◆</span>' : ''}${tepatW(t) ? '' : `<br><span class="note warnc">telat ${dd(base(t), tglTutup(t))} hari dari deadline awal</span>`}</td><td>${esc(uName(t.pic))}</td><td class="nw">${dmy(tglTutup(t))}</td><td class="nw"><span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td><td class="nw">${linkOk(lk) ? `<a href="${esc(lk)}" target="_blank" rel="noopener">↗ Link</a>` : '–'}</td><td class="nw">${t.review === 'ok' ? esc(uName(t.reviewOleh)) : `<span class="warnc">Menunggu review</span>${can.review() ? ' <button type="button" class="cb ok" data-rv="ok" title="Sudah oke">✓</button><button type="button" class="cb" data-rv="back" title="Belum oke">↩</button>' : ''}`}</td></tr>`;
+    return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${tepatW(t) ? '' : `<br><span class="note warnc">telat ${dd(base(t), tglTutup(t))} hari dari deadline awal</span>`}</td><td class="nw">${tgKode(t)}</td><td>${esc(uName(t.pic))}</td><td class="nw">${dmy(tglTutup(t))}</td><td class="nw"><span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td><td class="nw">${linkOk(lk) ? `<a href="${esc(lk)}" target="_blank" rel="noopener">↗ Link</a>` : '–'}</td><td class="nw">${t.review === 'ok' ? esc(uName(t.reviewOleh)) : `<span class="warnc">Menunggu review</span>${can.review() ? ' <button type="button" class="cb ok" data-rv="ok" title="Sudah oke">✓</button><button type="button" class="cb" data-rv="back" title="Belum oke">↩</button>' : ''}`}</td></tr>`;
   };
   $('rbody').innerHTML =
-    `<div class="kpis k4" style="margin-bottom:14px"><div class="kp"><span>Tugas ditutup</span><b>${L.length}</b><small class="note">${nS} selesai · ${L.length - nS} tidak bisa</small></div><div class="kp"><span>Tepat waktu</span><b>${L.length ? Math.round((ot / L.length) * 100) : 0}<small>%</small></b><small class="note">${ot} dari ${L.length}</small></div><div class="kp"><span>Menunggu review</span><b>${nM}</b></div><div class="kp"><span>Milestone ditutup</span><b>${L.filter((t) => t.milestone).length}</b></div></div>
+    `<div class="kpis k4" style="margin-bottom:14px"><div class="kp"><span>Tugas ditutup</span><b>${L.length}</b><small class="note">${nS} selesai · ${L.length - nS} tidak bisa</small></div><div class="kp"><span>Tepat waktu</span><b>${L.length ? Math.round((ot / L.length) * 100) : 0}<small>%</small></b><small class="note">${ot} dari ${L.length}</small></div><div class="kp"><span>Menunggu review</span><b>${nM}</b></div><div class="kp"><span>Untuk target</span><b>${L.filter((t) => t.target).length}</b><small class="note">${L.filter((t) => !t.target).length} di luar target</small></div></div>
 <div class="panel" style="margin-bottom:14px"><h2>Tren penyelesaian</h2>${chart}</div>
-<div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>PIC</th><th>Ditutup</th><th>Hasil</th><th>Catatan</th><th>Link</th><th>Direview oleh</th></tr></thead><tbody>${L.map(row).join('') || '<tr><td colspan="8" class="empty">Tidak ada tugas ditutup pada saringan ini.</td></tr>'}</tbody></table></div>`;
+<div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>Target</th><th>PIC</th><th>Ditutup</th><th>Hasil</th><th>Catatan</th><th>Link</th><th>Direview oleh</th></tr></thead><tbody>${L.map(row).join('') || '<tr><td colspan="9" class="empty">Tidak ada tugas ditutup pada saringan ini.</td></tr>'}</tbody></table></div>`;
 }
 async function copyHist() {
   const L = histList();

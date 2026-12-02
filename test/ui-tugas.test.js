@@ -58,7 +58,7 @@ async function rpc(uid, q, p) {
   let p = await login('isna');
   await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('.board.b4');
   ok('Kanban 4 kolom: Belum dimulai · On progress · Menunggu review · Selesai', (await p.$$eval('.board.b4 .col .ch b', x => x.map(e => e.textContent))).join('|') === 'Belum dimulai|On progress|Menunggu review|Selesai');
-  ok('sub-tab: Kanban · Daftar · Timeline · Riwayat (Beban kerja hanya Manager/VP)', (await p.$$eval('#subnav button', x => x.map(e => e.textContent))).join('|') === 'Kanban|Daftar|Timeline|Riwayat');
+  ok('sub-tab: Kanban · Daftar · Riwayat (Timeline disembunyikan; Beban kerja hanya Manager/VP)', (await p.$$eval('#subnav button', x => x.map(e => e.textContent))).join('|') === 'Kanban|Daftar|Riwayat');
   ok('mulai besok → Belum dimulai ("Terjadwal")', (await kol(p, 'belum_dimulai')).includes('Susun TOR pengadaan') && /Terjadwal/.test(await kol(p, 'belum_dimulai')));
   ok('mulai hari ini → On progress', (await kol(p, 'on_progress')).includes('Rekap realisasi'));
   ok('kartu tertutup menampilkan label hasil (Selesai / Tidak bisa)', /Selesai/.test(await kol(p, 'menunggu_review')) && /Tidak bisa/.test(await kol(p, 'selesai')));
@@ -67,7 +67,7 @@ async function rpc(uid, q, p) {
   ok('lewat deadline: tanggal merah', (await p.$$('.cd.late .due.bad')).length >= 1);
   const lk = await p.$(`[data-id="${a1}"] a.cb`);
   ok('link https tampil sebagai ↗ dan dibuka di tab baru', lk && (await lk.textContent()).includes('↗') && (await lk.getAttribute('target')) === '_blank');
-  ok('★ prioritas & ◆ milestone di kartu', !!(await p.$(`[data-id="${a1}"] .star`)) && !!(await p.$(`[data-id="${a2}"] .msk`)));
+  ok('★ prioritas di kartu; ◆ milestone tugas tidak tampil lagi (milestone = target ◆)', !!(await p.$(`[data-id="${a1}"] .star`)) && !(await p.$(`[data-id="${a2}"] .msk`)));
   ok('anggota tidak melihat tombol ✓/↩ review', (await p.$$('[data-rv]')).length === 0);
   const txt = await p.textContent('#view');
   ok('tidak ada sisa tag, checklist, toleransi, perpanjangan, durasi, inisiatif di tab Tugas', !/Tag populer|#[a-z]|checklist|toleransi|Perpanjangan|durasi|inisiatif|Sembunyikan selesai/i.test(txt), txt.match(/Tag populer|#[a-z]+|checklist|toleransi|Perpanjangan|durasi|inisiatif|Sembunyikan selesai/i));
@@ -175,33 +175,10 @@ async function rpc(uid, q, p) {
   await p.click('#trng [data-rq=""]'); await p.waitForTimeout(200);
   // Daftar
   await p.click('#subnav [data-sl=daftar]'); await p.waitForSelector('#tbody table');
-  ok('Daftar: Kode · Judul · Program · PIC · Mulai · Deadline · ★ · 🚩 · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent))).join('|') === 'Kode|Judul|Program|PIC|Mulai|Deadline|★|🚩|Kolom');
-  // Timeline
-  await p.goto(BASE + '/dashboard.html#timeline'); await p.waitForSelector('#tlw');
-  ok('Timeline: satu baris pilihan waktu (tanpa tombol skala terpisah)', (await p.$$('[data-z]')).length === 0 && (await p.$$('#tlrng [data-rq]')).length === 3);
-  const isiLebar = () => p.evaluate(() => { const w = document.getElementById('tlw'), g = w.querySelector('.tlg'); return g.scrollWidth <= w.clientWidth + 2 && g.scrollWidth >= w.clientWidth - 40; });
-  const hariBulan = new Date(Date.UTC(+td.slice(0, 4), +td.slice(5, 7), 0)).getUTCDate();
-  ok('Timeline: Bulan ini pas selebar layar, penanda harian', (await isiLebar()) && (await p.$$('.tlh .tk')).length === hariBulan);
-  ok('Timeline: batang program tanpa isian % selesai', (await p.$$('.tsum')).length > 0 && (await p.$$('.tsum i')).length === 0);
-  ok('Timeline: baris program tanpa label status (On track/At risk/Delay)', (await p.$$('#tlw .trw.s .hp, #tlw .trw.s [class*="pill"]')).length === 0 && !/On track|At risk|Delay|Belum ada tugas/.test(await p.textContent('#tlw')));
-  await p.screenshot({ path: SHOT + '/5_timeline_bulan.png' });
-  await p.click('#tlrng [data-rq="minggu"]'); await p.waitForTimeout(250);
-  ok('Timeline: Minggu ini pas selebar layar, penanda harian (7 hari)', (await isiLebar()) && (await p.$$('.tlh .tk')).length === 7);
-  await p.screenshot({ path: SHOT + '/5_timeline_minggu.png' });
-  await p.click('#tlrng [data-rq="bulan"]'); await p.waitForTimeout(250);
-  ok('Timeline: default Bulan ini', (await p.inputValue('#tlrng [data-rg=dari]')) === td.slice(0, 8) + '01');
-  await p.fill('#tlrng [data-rg=dari]', add(-15)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(200);
-  ok('Timeline: yang sudah ditutup disembunyikan secara bawaan', !!(await p.$(`[data-tb="${a2}"]`)) && !(await p.$(`[data-tb="${a5}"]`)));
-  await p.check('#tldone'); await p.waitForTimeout(200);
-  ok('Timeline: centang "Tampilkan yang sudah ditutup"', !!(await p.$(`[data-tb="${a5}"]`)));
-  await p.click('#tlrng [data-rq="3bulan"]'); await p.waitForTimeout(200);
-  ok('Timeline: pilihan cepat 3 bulan, pas selebar layar, penanda tiap Senin', (await p.$eval('#tlrng [data-rq="3bulan"]', e => e.getAttribute('aria-pressed'))) === 'true' && (await isiLebar()) && (await p.$$('.tlh .tk')).length >= 12 && (await p.$$('.tlh .tk')).length <= 15);
-  await p.screenshot({ path: SHOT + '/5_timeline_3bulan.png' });
-  await p.fill('#tlrng [data-rg=dari]', add(-400)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(250);
-  ok('Timeline: rentang > 6 bulan bisa digulir ke samping', await p.evaluate(() => { const w = document.getElementById('tlw'); return w.querySelector('.tlg').scrollWidth > w.clientWidth * 1.5; }));
-  await p.click('#tlrng [data-rq="3bulan"]'); await p.waitForTimeout(250);
-  await p.fill('#tlrng [data-rg=dari]', add(8)); await p.dispatchEvent('#tlrng [data-rg=dari]', 'change'); await p.waitForTimeout(200);
-  ok('Timeline: filter Dari menyembunyikan tugas yang tidak beririsan', !(await p.$(`[data-tb="${a2}"]`)) && !!(await p.$(`[data-tb="${n30.id}"]`)));
+  ok('Daftar: Kode · Judul · Program · Target · PIC · Mulai · Deadline · ★ · 🚩 · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent))).join('|') === 'Kode|Judul|Program|Target|PIC|Mulai|Deadline|★|🚩|Kolom');
+  // Timeline disembunyikan (target langkah 3): rute lama diarahkan ke Portofolio › Peta target
+  await p.goto(BASE + '/dashboard.html#timeline'); await p.waitForTimeout(400);
+  ok('rute lama #timeline → Portofolio › Peta target', /#program$/.test(p.url()) && (await p.$eval('#subnav [aria-pressed=true]', e => e.textContent)) === 'Peta target');
   // Beban kerja
   await p.goto(BASE + '/dashboard.html#tim'); await p.waitForSelector('.wlt');
   const bk = await p.textContent('#view');
