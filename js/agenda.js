@@ -626,13 +626,9 @@ function vAgenda(v) {
     .join(
       '',
     )}</div><div class="row" style="gap:6px;align-items:center"><button class="btn g sm" type="button" data-nav="-1" aria-label="Sebelumnya">‹</button><button class="btn g sm" type="button" data-nav="0">${AG.mode !== 'daftar' && (w0 === 0 || w0 === 6) ? 'Minggu depan' : 'Hari ini'}</button><button class="btn g sm" type="button" data-nav="1" aria-label="Berikutnya">›</button>${AG.mode === 'daftar' ? `<input type="date" id="agDay" class="agday" value="${esc(AG.ref)}" aria-label="Pilih tanggal">` : ''}${AG.mode === 'daftar' ? '' : `<b class="aglbl">${esc(label)}</b>`}${n != null ? `<span class="note">${n} agenda</span>` : ''}</div><label class="ck"><input type="checkbox" id="agMine" ${AG.mine ? 'checked' : ''}> Hanya agenda saya</label><span style="flex:1"></span><button class="btn y" type="button" data-newag>+ Jadwal baru</button></div>
-${body}<p class="note" style="margin:6px 0 14px">Semua agenda tim tampil di sini. Agenda yang Anda ikuti ditandai garis kuning. Klik agenda untuk melihat rincian, siapa yang hadir, serta status ruangan dan konsumsi.</p>
+${body}
 <div class="two">${isLay() ? `<div class="panel"><h2>Permintaan ruangan & konsumsi</h2><ul class="inbox">${req.map((a) => `<li class="msg mid"><div class="mh"><span class="tag mid">${a.layanan === 'diajukan' ? 'Diajukan oleh ' + esc(uName(a.oleh)) : `${LSTAT[a.layanan]}<span class="by">Diajukan oleh ${esc(uName(a.oleh))}</span>`}</span></div>${rowsH({ judul: a.judul, rows: layRows(a) })}<div class="acts">${a.layanan === 'diajukan' ? `<button class="btn sm" type="button" data-a="lproc" data-r="${esc(a.id)}">Proses</button>` : ''}<button class="btn sm" type="button" data-a="lsiap" data-r="${esc(a.id)}">Tandai siap</button><button class="btn sm g" type="button" data-a="ltolak" data-r="${esc(a.id)}">Tidak tersedia</button></div></li>`).join('') || '<li class="empty">Tidak ada permintaan yang menunggu.</li>'}</ul></div>` : ''}
-<div class="panel"><h2>Cara kerja</h2><ul class="howto"><li>Tim yang hadir mendapat pengingat di Kotak masuk sehari sebelumnya dan pada hari H.</li><li>Pilih bentuk rapat: <b>Offline</b>, <b>Online</b>, atau <b>Hybrid</b>. Online dan hybrid wajib menyertakan tautan rapat; tombol <b>Buka tautan rapat</b> muncul di rincian agenda.</li><li>Rapat di kantor: centang <b>Minta ruangan ke admin</b>. Permintaannya masuk ke Kotak masuk admin (${esc(
-    layananUsers()
-      .map((u) => u.nama)
-      .join(', '),
-  )}), yang memilih ruangan per lantai (7, 8, 9) dan mengonfirmasi konsumsi saat menandai Siap.</li><li>Rapat di luar kantor: tulis nama tempat dan alamatnya.</li><li>Perubahan jadwal (jam, tanggal, judul) disampaikan ke admin lewat WA; admin yang mengubahnya lewat tombol <b>Ubah jadwal</b> di rincian agenda.</li></ul></div></div>`;
+</div>`;
   v.onclick = (e) => {
     if (e.target.closest('[data-newag]')) {
       newAgenda(AG.mode === 'daftar' && AG.ref >= td ? AG.ref : '');
@@ -708,4 +704,12 @@ ${body}<p class="note" style="margin:6px 0 14px">Semua agenda tim tampil di sini
       viewAgenda(c.dataset.ag);
     }
   };
+}
+// cara kerja agenda, ditampilkan di Pengaturan › Panduan
+function panduanAgenda() {
+  return `<li>Tim yang hadir mendapat pengingat di Kotak masuk sehari sebelumnya dan pada hari H.</li><li>Pilih bentuk rapat: <b>Offline</b>, <b>Online</b>, atau <b>Hybrid</b>. Online dan hybrid wajib menyertakan tautan rapat; tombol <b>Buka tautan rapat</b> muncul di rincian agenda.</li><li>Rapat di kantor: centang <b>Minta ruangan ke admin</b>. Permintaannya masuk ke Kotak masuk admin (${esc(
+    layananUsers()
+      .map((u) => u.nama)
+      .join(', '),
+  )}), yang memilih ruangan per lantai (7, 8, 9) dan mengonfirmasi konsumsi saat menandai Siap.</li><li>Rapat di luar kantor: tulis nama tempat dan alamatnya.</li><li>Perubahan jadwal (jam, tanggal, judul) disampaikan ke admin lewat WA; admin yang mengubahnya lewat tombol <b>Ubah jadwal</b> di rincian agenda.</li>`;
 }

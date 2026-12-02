@@ -11,6 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
+    <script src="tema.js"></script>
   </head>
   <body>
     <noscript>Dashboard membutuhkan JavaScript.</noscript>
@@ -38,16 +39,16 @@
             id="need"
             style="background: none; border: 0; font: inherit; cursor: pointer"
           ></button>
+          <button type="button" class="tema" id="temaBtn"></button>
           <div class="lang seg" role="group" aria-label="Bahasa">
             <button type="button" data-lang="id">ID</button><button type="button" data-lang="en">EN</button>
           </div>
         </header>
         <main class="wrapm">
           <h1 class="vt" id="vt"></h1>
-          <p class="vsub" id="vsub"></p>
           <div class="seg subnav" id="subnav" role="tablist" aria-label="Sub-menu" hidden></div>
           <div id="view"></div>
-          <p class="pnote" id="sync" aria-live="polite">Data tersimpan di server dan sama untuk semua pengguna.</p>
+          <p class="pnote" id="sync" aria-live="polite"></p>
         </main>
       </div>
     </div>

@@ -185,7 +185,7 @@ function vNotes(v) {
     dn = N.filter((n) => n.done).length,
     canAdd = tops().some((g) => can.arahan(g.id));
   const G = scope ? [gById(topId(scope))].filter(Boolean) : tops();
-  v.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>Catatan dan arahan</h2><p class="note">Arahan Direksi dan VP, hasil rakor, temuan audit. Centang bila sudah ditindaklanjuti, atau jadikan tugas agar ada PIC dan deadline.</p></div><div style="min-width:220px" class="note"><b style="font-size:22px;color:var(--ink)">${dn}</b> / ${tot} selesai<div class="pb" style="height:8px;margin-top:6px"><i style="width:${tot ? (dn / tot) * 100 : 0}%"></i></div></div></div>
+  v.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>Catatan dan arahan</h2></div><div style="min-width:220px" class="note"><b style="font-size:22px;color:var(--ink)">${dn}</b> / ${tot} selesai<div class="pb" style="height:8px;margin-top:6px"><i style="width:${tot ? (dn / tot) * 100 : 0}%"></i></div></div></div>
 <div class="bar" style="margin-top:12px">${[
     ['semua', 'Semua (' + tot + ')'],
     ['belum', 'Belum (' + (tot - dn) + ')'],
@@ -293,7 +293,7 @@ function addNote() {
 function vGrup(v) {
   v.dataset.v = 'grup';
   const mgr = mgrRecv();
-  v.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="max-width:80ch">Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Target mingguan per program dibuat Manager di menu Portofolio. Manager mengatur portofolio yang wajib punya target mingguan dan urutan program (↑ ↓).</p>${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
+  v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:12px">${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
 <div class="gt">${tops()
     .map((g) => {
       const ss = subs(g.id);
@@ -432,7 +432,7 @@ ${isTop ? `<label for="gW">Warna<select id="gW">${COLORS.map(([c, l]) => `<optio
 // ---- pengguna (Super Admin) ----
 function vUsers(v) {
   v.dataset.v = 'pengguna';
-  v.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2>Pengguna</h2><p class="note">Hanya Super Admin. Pengguna baru mendapat password sementara yang wajib diganti saat login pertama.</p></div><button class="btn y" type="button" data-add>+ Tambah pengguna</button></div>
+  v.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2>Pengguna</h2></div><button class="btn y" type="button" data-add>+ Tambah pengguna</button></div>
 <div class="scroll"><table><thead><tr><th>Nama</th><th>Username</th><th>Role</th><th>Grup</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead><tbody>${S.users
     .map(
       (u) =>
@@ -589,7 +589,7 @@ function editUser(id) {
 // ---- aktivitas & hak akses ----
 function vLog(v) {
   v.dataset.v = 'aktivitas';
-  v.innerHTML = `<div class="panel"><h2>Aktivitas</h2><p class="note" style="margin-bottom:8px">Jejak siapa mengubah apa, tersimpan di server dan tidak bisa diubah atau dihapus pengguna. Ditampilkan 300 terakhir.</p><ol class="log">${S.log
+  v.innerHTML = `<div class="panel"><h2>Aktivitas</h2><ol class="log">${S.log
     .slice(0, 150)
     .map(
       (l) =>
@@ -744,8 +744,8 @@ function vAkses(v) {
         `<tr><td><b>${esc(u.nama)}</b><br><span class="note">${esc(u.jabatan || '')}</span></td><td><span class="rb ${esc(u.role)}">${u.eskalasi ? 'Manager (Super Admin)' : roleName(u.role)}</span></td></tr>`,
     )
     .join('');
-  v.innerHTML = `<div class="panel goldp" style="margin-bottom:14px"><h2>Tiga aturan emas</h2>${goldH()}<p class="note">Hanya tiga ini yang perlu diingat tim. Eskalasi dan pengingat dijalankan sistem dan muncul di Kotak masuk saat diperlukan.</p></div>
-${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>Folder dokumen tim</h2><p class="note" style="margin-bottom:8px">Folder bersama untuk file kerja tim; tautkan file ke tugas lewat kolom Link.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="cfN" maxlength="60" value="${esc((S.cfg && S.cfg.folderNama) || 'BUSDEV BIO')}" aria-label="Nama folder" style="max-width:200px"><input id="cfU" type="url" maxlength="400" placeholder="https://… tautan folder BUSDEV BIO" value="${esc((S.cfg && S.cfg.folderUrl) || '')}" aria-label="Tautan folder" style="flex:1;min-width:260px"><button class="btn" type="button" id="cfS">Simpan</button></div></div>` : ''}<div class="panel" style="margin-bottom:14px" id="lnkp"><h2>Tautan penting</h2><p class="note" style="margin-bottom:8px">Tampil di sidebar dan terbuka di tab baru.${me.role === 'superadmin' ? ' Tambah atau hapus di sini.' : ''}</p><ul class="lklist">${(S.tautan || []).map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener" class="lrow"><b class="lic ${licon(x)[1]}">${LICO[licon(x)[0]]}</b><span class="lt"><strong>${esc(x.nama)}</strong><small>${esc(x.ket || '')}${x.ket ? ' · ' : ''}${esc(lhost(x.url))}</small></span></a>${me.role === 'superadmin' ? `<button type="button" class="btn sm g" data-lnkdel="${esc(x.id)}">Hapus</button>` : ''}</li>`).join('') || '<li><p class="empty">Belum ada tautan.</p></li>'}</ul>${me.role === 'superadmin' ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="lkN" maxlength="80" placeholder="Nama tautan" aria-label="Nama tautan" style="max-width:240px"><input id="lkU" type="url" maxlength="400" placeholder="https://…" aria-label="Alamat tautan" style="flex:1;min-width:240px"><input id="lkK" maxlength="120" placeholder="Keterangan singkat (opsional)" aria-label="Keterangan" style="max-width:260px"><button class="btn" type="button" id="lkA">Tambah</button></div>' : ''}</div><h2 class="sech">Tupoksi per role</h2><div class="tpk">${TP.map(([j, r, n, f, L, x]) => `<div class="panel tp"><div class="tph"><b>${j}</b><span class="note">${r} · ${esc(n)}</span></div><p class="tpf">${f}</p><ul class="howto">${L.map((l) => `<li>${l}</li>`).join('')}</ul><p class="note tpx">${x}</p></div>`).join('')}</div>
+  v.innerHTML = `<div class="panel goldp" style="margin-bottom:14px"><h2>Tiga aturan emas</h2>${goldH()}</div>
+${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>Folder dokumen tim</h2><div class="row" style="gap:8px;flex-wrap:wrap"><input id="cfN" maxlength="60" value="${esc((S.cfg && S.cfg.folderNama) || 'BUSDEV BIO')}" aria-label="Nama folder" style="max-width:200px"><input id="cfU" type="url" maxlength="400" placeholder="https://… tautan folder BUSDEV BIO" value="${esc((S.cfg && S.cfg.folderUrl) || '')}" aria-label="Tautan folder" style="flex:1;min-width:260px"><button class="btn" type="button" id="cfS">Simpan</button></div></div>` : ''}<div class="panel" style="margin-bottom:14px" id="lnkp"><h2>Tautan penting</h2><ul class="lklist">${(S.tautan || []).map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener" class="lrow"><b class="lic ${licon(x)[1]}">${LICO[licon(x)[0]]}</b><span class="lt"><strong>${esc(x.nama)}</strong><small>${esc(x.ket || '')}${x.ket ? ' · ' : ''}${esc(lhost(x.url))}</small></span></a>${me.role === 'superadmin' ? `<button type="button" class="btn sm g" data-lnkdel="${esc(x.id)}">Hapus</button>` : ''}</li>`).join('') || '<li><p class="empty">Belum ada tautan.</p></li>'}</ul>${me.role === 'superadmin' ? '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="lkN" maxlength="80" placeholder="Nama tautan" aria-label="Nama tautan" style="max-width:240px"><input id="lkU" type="url" maxlength="400" placeholder="https://…" aria-label="Alamat tautan" style="flex:1;min-width:240px"><input id="lkK" maxlength="120" placeholder="Keterangan singkat (opsional)" aria-label="Keterangan" style="max-width:260px"><button class="btn" type="button" id="lkA">Tambah</button></div>' : ''}</div><h2 class="sech">Tupoksi per role</h2><div class="tpk">${TP.map(([j, r, n, f, L, x]) => `<div class="panel tp"><div class="tph"><b>${j}</b><span class="note">${r} · ${esc(n)}</span></div><p class="tpf">${f}</p><ul class="howto">${L.map((l) => `<li>${l}</li>`).join('')}</ul><p class="note tpx">${x}</p></div>`).join('')}</div>
 <div class="two" style="margin-top:14px"><div class="stackv"><div class="panel"><h2>Siapa boleh apa</h2><p class="note" style="margin-bottom:10px">Role Anda: <b>${me.eskalasi ? 'Manager (Super Admin)' : roleName(me.role)}</b>.</p><div class="scroll"><table><thead><tr><th>Kegiatan</th><th class="c">Manager</th><th class="c">Admin & Sekretaris</th><th class="c">VP</th><th class="c">Anggota tim</th><th class="c">Viewer</th></tr></thead><tbody>${R.map(
     (r) =>
       `<tr><td>${r[0]}</td>${r
@@ -756,7 +756,7 @@ ${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>
 <div class="panel"><h2>Aturan target mingguan</h2><ul class="howto"><li><b>Hanya Manager</b> yang membuat, mengubah, menghapus, menandai tercapai, dan memutuskan target. VP dan anggota melihat; anggota mengaitkan tugasnya ke target.</li><li><b>Satu target = satu program, satu minggu</b> (Senin–Jumat), dengan sasaran (hasil, bukan aktivitas), <b>Selesai bila</b>, dan PIC. Direncanakan paling jauh 8 minggu ke depan.</li><li><b>Tercapai kapan saja</b>: otomatis saat semua tugas untuk target itu ditutup dan dinilai oke, atau ditandai Manager. Tercapai otomatis kembali berjalan bila ada tugas baru atau tugasnya dibuka lagi.</li><li><b>Keputusan akhir minggu</b> (mulai Jumat, hanya untuk target yang belum tercapai): <b>Bawa ke minggu depan</b> (target baru, tugas open ikut pindah, hitungan dibawa n× bertambah) atau <b>Tidak tercapai</b> (catatan wajib). Target minggu lalu yang belum diputuskan muncul di Kotak masuk Manager sampai diputuskan.</li><li><b>◆ Milestone</b> = target penting, boleh sampai 52 minggu ke depan. Centang milestone di tugas tidak dipakai lagi.</li><li>Tugas tanpa target tetap boleh (rutin, administrasi). Target tidak diberi angka penilaian; yang ditampilkan hanya fakta: tercapai x dari y, dibawa n×.</li></ul></div>
 <div class="panel"><h2>Siapa memutuskan apa</h2><div class="scroll"><table><thead><tr><th>Kejadian</th><th>Yang memutuskan</th><th>Batas waktu</th></tr></thead><tbody>${A.map((a) => `<tr><td>${a[0]}</td><td>${a[1]}</td><td class="nw">${a[2]}</td></tr>`).join('')}</tbody></table></div></div></div>
 <div class="stackv"><div class="panel"><h2>Ritme kerja</h2><ul class="howto"><li><b>Setiap pagi</b>: buka Kotak masuk, tangani butir dari atas sampai bersih.</li><li><b>Setiap hari</b>: Manager menilai tugas yang ditutup paling lambat 1 hari kerja.</li><li><b>Jumat</b>: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala 🚩. Manager memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.</li><li><b>Senin, rakor mingguan</b>: dibuka dari Bahan rakor; mulai dari hasil target minggu lalu, lalu target minggu ini, kendala, lewat deadline, dan keputusan yang dibutuhkan. Manager memutuskan target minggu lalu yang belum diputuskan dan memastikan setiap portofolio wajib target punya target minggu ini.</li><li><b>Akhir bulan</b>: Ringkasan eksekutif dan Riwayat dibahas bersama VP.</li><li><b>Awal kuartal</b>: Manager menetapkan target milestone ◆ (boleh sampai 52 minggu ke depan).</li></ul></div>
-<div class="panel"><h2>Tim saat ini</h2><div class="scroll"><table><thead><tr><th>Nama</th><th>Role</th></tr></thead><tbody>${P}</tbody></table></div><p class="note" style="margin-top:6px">Tim bersifat umum: setiap anggota bisa bekerja di portofolio mana pun.</p></div>
+<div class="panel"><h2>Tim saat ini</h2><div class="scroll"><table><thead><tr><th>Nama</th><th>Role</th></tr></thead><tbody>${P}</tbody></table></div></div>
 <details class="panel"><summary>Catatan teknis untuk pengembang</summary><ul class="howto"><li><b>Database:</b> Supabase (PostgreSQL). Tabel utama: pengguna, portofolio, program, target_mingguan (+ target_riwayat), tugas (+ tugas_riwayat, tugas_riwayat_tenggat, tugas_dilihat), permintaan, arahan, agenda (+ agenda_peserta, agenda_ruangan, ruangan), pesan (+ pesan_penerima, pesan_balasan), tautan, pengaturan, log_aktivitas. View siap pakai: v_tugas, v_target. Semua aksi tugas lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala, tutup_tugas, review_tugas) dan target lewat tambah_target, ubah_target, hapus_target, tandai_tercapai, batal_tercapai, putuskan_target (hanya is_manager()); rinciannya di docs/STRUKTUR-DATA.md.</li><li><b>Login:</b> username + password lewat Supabase Auth (password di-hash di server). Supabase mewajibkan alamat email, jadi setiap akun diberi alamat internal otomatis username@domain-unit yang tidak dipakai untuk mengirim email. Akun dibuat dan direset lewat Edge Function admin-pengguna.</li><li><b>Hak akses dan aturan main</b> (PIC terkunci, target mingguan, rebaseline, dan penilaian hanya Manager, catatan wajib saat menutup tugas dan saat dikembalikan, tidak ada hapus tugas) diperiksa di database lewat RLS, trigger, dan fungsi RPC.</li><li><b>Sinkron:</b> setiap perubahan langsung disimpan; perubahan orang lain masuk otomatis lewat Realtime.</li><li><b>Bot WA (tahap berikutnya):</b> kolom pengguna.no_wa sudah disiapkan; bot memanggil fungsi RPC yang sama dengan sumber = wa.</li></ul></details></div></div>`;
   v.querySelector('#cfS')?.addEventListener('click', () => {
     const u = v.querySelector('#cfU').value.trim();
@@ -798,4 +798,120 @@ ${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>
       toast('Tautan dihapus.');
     }),
   );
+}
+// ---- Panduan (Pengaturan › Panduan): semua teks penjelasan menu dikumpulkan di sini agar halaman kerja tetap bersih.
+// Entri: [judul, view terkait (tampil bila salah satunya boleh dibuka; kosong = semua), butir teks, fungsi butir HTML tambahan]
+const PANDUAN = [
+  [
+    'Kotak masuk',
+    ['kotak'],
+    [
+      'Hal yang perlu Anda tangani, urut dari yang paling mendesak.',
+      'Tugas yang menunggu penilaian Anda, pengalihan PIC, dan permintaan layanan.',
+      'Tugas, arahan, dan pesan yang perlu ditindaklanjuti.',
+      'Kabar terbaru: tugas baru, tugas sudah oke, deadline dekat, keputusan, balasan, dan pengingat jadwal. Tidak perlu ditindaklanjuti satu per satu.',
+    ],
+  ],
+  [
+    'Arahan & catatan',
+    ['catatan'],
+    [
+      'Arahan dan catatan tindak lanjut per grup.',
+      'Arahan Direksi dan VP, hasil rakor, temuan audit. Centang bila sudah ditindaklanjuti, atau jadikan tugas agar ada PIC dan deadline.',
+    ],
+  ],
+  [
+    'Tugas',
+    ['tugas'],
+    [
+      'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.',
+      'Klik kartu untuk membuka form Ubah tugas.',
+      'Semua tugas yang sudah ditutup: Selesai dan Tidak bisa, yang sudah oke maupun yang menunggu review.',
+    ],
+  ],
+  [
+    'Beban kerja',
+    ['tim'],
+    [
+      'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio.',
+      'Jumlah tugas open yang berjalan bersamaan per hari (tugas lewat deadline dihitung setiap hari sampai ditutup). Hijau 1–3, kuning 4–6, merah 7 atau lebih.',
+    ],
+  ],
+  [
+    'Agenda',
+    ['agenda'],
+    [
+      'Kalender tim per minggu atau per bulan, pengingat otomatis, serta permintaan ruangan dan konsumsi ke admin.',
+      'Semua agenda tim tampil di sini. Agenda yang Anda ikuti ditandai garis kuning. Klik agenda untuk melihat rincian, siapa yang hadir, serta status ruangan dan konsumsi.',
+    ],
+    () => panduanAgenda(),
+  ],
+  [
+    'Portofolio',
+    ['program', 'strategis'],
+    [
+      'Target mingguan per program: hasil yang ingin dicapai minggu ini dan progres tugasnya. Target tercapai otomatis saat semua tugasnya oke, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.',
+      'Target = hasil yang ingin dicapai satu program dalam satu minggu (Senin–Jumat), dengan definisi "Selesai bila". Tugas dikaitkan ke target lewat form tugas.',
+      'Label "Tercapai" diikuti tanggal target tercapai (DD/MM/YYYY).',
+      'Gambaran portofolio untuk VP dan Direksi: target minggu ini, milestone, dan hal yang perlu perhatian atau keputusan.',
+    ],
+    () => panduanTarget(),
+  ],
+  [
+    'Bahan rakor & laporan mingguan',
+    ['kotak'],
+    [
+      'Salin untuk WhatsApp atau notulen. Untuk PDF, pilih "Simpan sebagai PDF" di jendela cetak.',
+      'Maksimal 4 slide 16:9: ringkasan, selesai minggu ini beserta catatannya, kendala dan lewat deadline, serta rencana minggu depan. Tekan Unduh PDF, lalu pilih "Simpan sebagai PDF" di jendela cetak.',
+    ],
+  ],
+  [
+    'Pengaturan',
+    ['akses'],
+    [
+      'Tiga aturan emas, siapa boleh melakukan apa, dan aturan yang dijalankan sistem.',
+      'Hanya tiga ini yang perlu diingat tim. Eskalasi dan pengingat dijalankan sistem dan muncul di Kotak masuk saat diperlukan.',
+      'Tim bersifat umum: setiap anggota bisa bekerja di portofolio mana pun.',
+      'Folder bersama untuk file kerja tim; tautkan file ke tugas lewat kolom Link.',
+      'Tampil di sidebar dan terbuka di tab baru.',
+    ],
+  ],
+  [
+    'Portofolio & program',
+    ['grup'],
+    [
+      'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi program (1.1, 1.2, …). Setiap tugas berada di satu program dan mendapat kode otomatis, misalnya 1.2-3. Target mingguan per program dibuat Manager di menu Portofolio. Manager mengatur portofolio yang wajib punya target mingguan dan urutan program (↑ ↓).',
+    ],
+  ],
+  [
+    'Pengguna',
+    ['pengguna'],
+    [
+      'Kelola akun, role, dan password.',
+      'Hanya Super Admin. Pengguna baru mendapat password sementara yang wajib diganti saat login pertama.',
+    ],
+  ],
+  [
+    'Aktivitas',
+    ['aktivitas'],
+    [
+      'Jejak siapa mengubah apa, tersimpan di server dan tidak bisa diubah atau dihapus pengguna. Ditampilkan 300 terakhir.',
+    ],
+  ],
+  [
+    'Tema & data',
+    [],
+    [
+      'Tema terang atau gelap dipilih lewat tombol ☀/☾ di bilah atas dan disimpan di browser ini.',
+      'Data tersimpan di server dan sama untuk semua pengguna.',
+    ],
+  ],
+];
+function vPanduan(v) {
+  v.dataset.v = 'panduan';
+  const P = PANDUAN.filter(([, vs]) => !vs.length || vs.some((x) => okView(x)));
+  v.innerHTML = `<div class="pdn">${P.map(
+    ([j, , L, x]) =>
+      `<section class="panel"><h2>${j}</h2><ul class="howto">${L.map((l) => `<li>${l}</li>`).join('')}${x ? x() : ''}</ul></section>`,
+  ).join('')}<section class="panel"><h2>Tiga aturan emas</h2>${goldH()}</section></div>`;
 }

@@ -825,12 +825,9 @@ function vKotak(v) {
   const ag = (S.agenda || [])
     .filter((a) => !a.batal && agMine(a) && a.tanggal >= td && a.tanggal <= addDays(td, 7))
     .sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam));
-  const tab = KTABS.find((x) => x[0] === k);
-  const seenG = (S.seen || {})[me.id];
   v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:10px">${anyCreate() ? '<button class="btn y" type="button" data-new>+ Tambah tugas</button>' : ''}${can.assign() ? '<button class="btn" type="button" data-asg>+ Beri tugas</button>' : ''}${can.msg() ? '<button class="btn" type="button" data-cmp>+ Kirim pesan</button>' : ''}${me.role !== 'anggota' ? '<button class="btn g" type="button" data-rakor>Bahan rakor</button>' : ''}${workers().some((u) => u.id === me.id) ? '' : '<button class="btn g" type="button" data-lap>Laporan mingguan</button>'}</div>
-${seenG ? '' : `<div class="panel goldp"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Cukup ingat 3 hal ini</h2><button class="btn sm" type="button" data-gok>Mengerti</button></div>${goldH()}<p class="note">Eskalasi dan pengingat dijalankan sistem dan muncul di Kotak masuk saat diperlukan.</p></div>`}
 <div class="two"><div class="panel"><div class="seg ibx" role="tablist" aria-label="Kotak masuk">${KTABS.map(([key, l]) => `<button type="button" role="tab" data-kb="${key}" aria-pressed="${k === key}">${l}<span class="nb2${key !== 'info' && G[key].length ? ' on' : ''}">${G[key].length}</span></button>`).join('')}</div>
-<p class="note" style="margin:10px 0">${tab[2]}.</p>
+<div style="height:10px"></div>
 ${k === 'info' ? digestH(G.info) : `<ul class="inbox">${G[k].map((m) => msgH(m, false)).join('') || `<li class="empty">${k === 'acc' ? 'Tidak ada persetujuan yang menunggu.' : 'Tidak ada yang perlu ditindaklanjuti.'}</li>`}</ul>`}
 ${
   k !== 'info' && Z.filter((m) => kindOf(m) === k).length
@@ -870,13 +867,6 @@ ${can.msg() ? sentPanel() : ''}</div></div>`;
       TF.pic = '';
       TF.layout = 'papan';
       go('tugas');
-      return;
-    }
-    if (e.target.closest('[data-gok]')) {
-      S.seen = S.seen || {};
-      S.seen[me.id] = today();
-      save();
-      render();
       return;
     }
     if (e.target.closest('[data-digok]')) {

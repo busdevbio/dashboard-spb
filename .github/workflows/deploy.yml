@@ -29,7 +29,7 @@ jobs:
 
       - name: Cek file wajib dan konfigurasi
         run: |
-          for f in index.html dashboard.html core.js db.js config.js i18n.js style.css vendor/supabase.js \
+          for f in index.html dashboard.html core.js db.js config.js i18n.js tema.js style.css vendor/supabase.js \
             js/app.js js/tugas.js js/timeline.js js/kotak.js js/riwayat.js js/laporan.js js/agenda.js js/portofolio.js js/admin.js; do
             test -s "$f" || { echo "File $f tidak ada atau kosong"; exit 1; }
           done
@@ -59,7 +59,7 @@ jobs:
       - name: Siapkan folder situs
         run: |
           mkdir -p _site/vendor _site/js
-          cp index.html dashboard.html core.js db.js config.js i18n.js style.css .nojekyll _site/
+          cp index.html dashboard.html core.js db.js config.js i18n.js tema.js style.css .nojekyll _site/
           cp vendor/supabase.js _site/vendor/
           cp js/*.js _site/js/
           # penanda versi: setiap deploy memuat ulang .js/.css di browser (tanpa perlu Ctrl+Shift+R)
