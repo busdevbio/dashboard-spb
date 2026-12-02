@@ -71,7 +71,7 @@ const urutTugasTarget = (a, b) =>
 function labelTarget(x) {
   const st = statusTarget(x);
   if (st === 'berjalan') return '';
-  if (st === 'tercapai') return `<span class="tgs tercapai">Tercapai ${dmy(tglWIB(x.evalPada)).slice(0, 5)}</span>`;
+  if (st === 'tercapai') return `<span class="tgs tercapai">Tercapai ${dmy(tglWIB(x.evalPada))}</span>`;
   if (st === 'dibawa') {
     const baru = dibawaKe(x);
     return `<span class="tgs dibawa">Dibawa${baru ? ' ke ' + esc(kodeTarget(baru)) : ''}</span>`;
@@ -152,7 +152,7 @@ function pfMinggu(G, W) {
   if (!(S.targets || []).length)
     return `<div class="panel pfkosong">${
       can.target()
-        ? `<h2>Buat target pertama minggu ini</h2><p class="note">Target = hasil yang ingin dicapai satu program dalam satu minggu (Senin–Jumat), dengan definisi "Selesai bila". Tugas dikaitkan ke target lewat form tugas.</p><button class="btn y" type="button" data-tadd>+ Tambah target</button>`
+        ? `<h2>Buat target pertama minggu ini</h2><button class="btn y" type="button" data-tadd>+ Tambah target</button>`
         : '<p class="empty">Belum ada target minggu ini.</p>'
     }</div>`;
   const tanpa = [];
@@ -268,7 +268,7 @@ ${
         : '') +
       pfMinggu(G, W)
 }
-<details class="panel"><summary>Cara membaca</summary><ul class="howto"><li><b>Target</b> = hasil yang ingin dicapai satu program dalam satu minggu (Senin–Jumat), dengan definisi <b>Selesai bila</b>. Hanya Manager yang membuat, mengubah, menandai, dan memutuskan target.</li><li><b>Tercapai</b> kapan saja: otomatis saat semua tugas untuk target itu sudah ditutup dan dinilai oke, atau ditandai Manager (bisa ditarik kembali). Target tercapai otomatis kembali berjalan bila mendapat tugas baru atau tugasnya dibuka lagi.</li><li><b>Status target</b>: Rencana (minggu depan), Berjalan (minggu ini), Tercapai, dan Perlu keputusan (minggu sudah lewat, belum tercapai). Mulai Jumat, Manager memutuskan target yang belum tercapai: <b>Bawa ke minggu depan</b> (target baru; tugas open ikut pindah) atau <b>Tidak tercapai</b> (catatan wajib).</li><li><b>dibawa n×</b>: berapa kali target ini sudah dibawa dari minggu sebelumnya.</li><li><b>◆ Milestone</b>: target penting; boleh direncanakan sampai 52 minggu ke depan (target biasa 8 minggu).</li><li><b>⚠ Program diam</b>: ada tugas open, tetapi tidak ada tugas yang dibuat, diubah, atau ditutup lebih dari ${HARI_DIAM} hari.</li><li><b>Tugas di luar target</b>: tugas open yang tidak dikaitkan ke target (rutin, administrasi). Tetap boleh.</li><li><b>Peta target</b>: hijau tercapai, kuning dibawa (→), merah tidak tercapai, biru berjalan, garis putus-putus rencana, abu-abu tebal perlu keputusan; angka = lebih dari satu target di program dan minggu itu. Rentang 8 minggu = 3 minggu lalu s.d. 4 minggu ke depan; 6 bulan = 8 minggu lalu s.d. 17 minggu ke depan.</li></ul></details>`;
+`;
   v.onchange = null;
   v.onclick = (e) => {
     const q = (s) => e.target.closest(s);
@@ -548,4 +548,8 @@ ${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt=
       };
     },
   );
+}
+// cara membaca target mingguan, ditampilkan di Pengaturan › Panduan
+function panduanTarget() {
+  return `<li><b>Target</b> = hasil yang ingin dicapai satu program dalam satu minggu (Senin–Jumat), dengan definisi <b>Selesai bila</b>. Hanya Manager yang membuat, mengubah, menandai, dan memutuskan target.</li><li><b>Tercapai</b> kapan saja: otomatis saat semua tugas untuk target itu sudah ditutup dan dinilai oke, atau ditandai Manager (bisa ditarik kembali). Target tercapai otomatis kembali berjalan bila mendapat tugas baru atau tugasnya dibuka lagi.</li><li><b>Status target</b>: Rencana (minggu depan), Berjalan (minggu ini), Tercapai, dan Perlu keputusan (minggu sudah lewat, belum tercapai). Mulai Jumat, Manager memutuskan target yang belum tercapai: <b>Bawa ke minggu depan</b> (target baru; tugas open ikut pindah) atau <b>Tidak tercapai</b> (catatan wajib).</li><li><b>dibawa n×</b>: berapa kali target ini sudah dibawa dari minggu sebelumnya.</li><li><b>◆ Milestone</b>: target penting; boleh direncanakan sampai 52 minggu ke depan (target biasa 8 minggu).</li><li><b>⚠ Program diam</b>: ada tugas open, tetapi tidak ada tugas yang dibuat, diubah, atau ditutup lebih dari ${HARI_DIAM} hari.</li><li><b>Tugas di luar target</b>: tugas open yang tidak dikaitkan ke target (rutin, administrasi). Tetap boleh.</li><li><b>Peta target</b>: hijau tercapai, kuning dibawa (→), merah tidak tercapai, biru berjalan, garis putus-putus rencana, abu-abu tebal perlu keputusan; angka = lebih dari satu target di program dan minggu itu. Rentang 8 minggu = 3 minggu lalu s.d. 4 minggu ke depan; 6 bulan = 8 minggu lalu s.d. 17 minggu ke depan.</li>`;
 }

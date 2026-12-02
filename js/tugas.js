@@ -277,7 +277,7 @@ function drawTasks() {
     R = RNG.tugas,
     sc = scope ? gById(scope) : null;
   $('tinfo').innerHTML =
-    `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}. ${me.role === 'viewer' ? 'Role Viewer hanya bisa melihat.' : 'Klik kartu untuk membuka form Ubah tugas.'}</span>` +
+    `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span>` +
     (TF.layout === 'daftar'
       ? `<label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
       : '');
@@ -451,7 +451,7 @@ function openTask(id, pre) {
     `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah tugas')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
 <label for="fS">Program<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
-<label for="fTg">Untuk target <span class="note">(opsional)</span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target, lockC)}</select></label>
+<label for="fTg"><span>Untuk target <span class="note">(opsional)</span></span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target, lockC)}</select></label>
 <label for="fPic">PIC<select id="fPic" ${ro || lockP || selfOnly ? 'disabled' : ''}>${userOpts(d.pic, t ? 'Belum ditentukan' : '')}</select></label>${lockP && open ? `<p class="note">PIC terkunci. ${pendingPic ? '<b class="warnc">Pengalihan PIC sedang menunggu persetujuan Manager.</b>' : '<button type="button" class="lk" id="fAlih">Ajukan pengalihan PIC ke Manager</button>'}</p>` : ''}${selfOnly ? '<p class="note">Tugas yang Anda buat menjadi tugas Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.</p>' : ''}
 <div class="g2"><label for="fM0">Mulai<input type="date" id="fM0" value="${esc(d.mulai)}" ${dis}></label><label for="fT">Deadline<input type="date" id="fT" value="${esc(d.tenggat)}" ${dis}></label></div><p class="note warnc" id="fTw" aria-live="polite"></p>
 ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (bergeser ${sh > 0 ? '+' : ''}${sh} hari)` : ''}</p>` : ''}${t && open && mgr && !ro ? '<label class="ck"><input type="checkbox" id="fRb"> Jadikan deadline ini sebagai deadline awal baru (rebaseline)</label>' : ''}

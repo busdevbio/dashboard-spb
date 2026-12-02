@@ -175,8 +175,35 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   await vpP.goto(BASE + '/dashboard.html#kotak'); await vpP.waitForSelector('[data-kb=info]');
   ok('pemberi tugas (VP): Judul tugas diubah', /Judul tugas diubah[\s\S]*Siapkan bahan paparan Bio-H2 untuk rapat Direksi/.test(await tab(vpP, 'info')));
 
+  console.log('Tampilan: tanpa teks keterangan, Panduan, pop-up, tema terang/gelap');
+  ok('tidak ada subjudul keterangan di bawah judul menu', !(await p.$('#vsub')) && !(await p.$('.vsub')));
+  await p.goto(BASE + '/dashboard.html#agenda'); await p.waitForTimeout(300);
+  ok('Agenda tanpa panel Cara kerja dan catatan keterangan', !/Cara kerja|Semua agenda tim tampil/.test(await p.textContent('#view')));
+  await p.goto(BASE + '/dashboard.html#program'); await p.waitForTimeout(300);
+  ok('Portofolio tanpa Cara membaca', !/Cara membaca/.test(await p.textContent('#view')));
+  await p.goto(BASE + '/dashboard.html#panduan'); await p.waitForSelector('.pdn');
+  const pdn = await p.textContent('#view');
+  ok('Pengaturan › Panduan berisi keterangan menu yang dipindah', /Target mingguan per program: hasil/.test(pdn) && /Cara|Tim yang hadir mendapat pengingat/.test(pdn) && /Peta target/.test(pdn) && /Tiga aturan emas/.test(pdn) && /Panduan/.test(await p.textContent('#subnav')), pdn.slice(0, 200));
+  await p.screenshot({ path: SHOT + '/7_panduan.png' });
+  ok('tema bawaan gelap', (await p.getAttribute('html', 'data-tema')) === 'gelap');
+  await p.click('#temaBtn'); await p.waitForTimeout(150);
+  ok('tombol tema → terang, tersimpan di browser', (await p.getAttribute('html', 'data-tema')) === 'terang' && (await p.evaluate(() => localStorage.getItem('spbTema'))) === 'terang');
+  await p.reload(); await p.waitForSelector('#app:not([hidden])');
+  ok('tema terang tetap setelah muat ulang', (await p.getAttribute('html', 'data-tema')) === 'terang' && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(243, 246, 250)');
+  await p.goto(BASE + '/dashboard.html#kotak'); await p.waitForSelector('[data-new]'); await p.click('[data-new]'); await p.waitForSelector('#ov:not([hidden]) #tF');
+  const dlgW = await p.evaluate(() => { const d = getComputedStyle(document.getElementById('mBox')), b = getComputedStyle(document.body); return [d.backgroundColor, b.backgroundColor, d.borderTopWidth, getComputedStyle(document.getElementById('ov')).backgroundColor]; });
+  ok('pop-up terang: permukaan beda dari latar halaman, bergaris tepi, latar belakang diredupkan', dlgW[0] !== dlgW[1] && dlgW[2] === '1px' && /rgba\(/.test(dlgW[3]), dlgW);
+  await p.screenshot({ path: SHOT + '/8_popup_terang.png' });
+  await p.click('#tF [data-close]');
+  await p.click('#temaBtn'); await p.waitForTimeout(150);
+  await p.click('[data-new]'); await p.waitForSelector('#ov:not([hidden]) #tF');
+  const dlgG = await p.evaluate(() => [getComputedStyle(document.getElementById('mBox')).backgroundColor, getComputedStyle(document.body).backgroundColor]);
+  ok('pop-up gelap: permukaan beda dari latar halaman', dlgG[0] !== dlgG[1], dlgG);
+  await p.screenshot({ path: SHOT + '/9_popup_gelap.png' });
+  await p.click('#tF [data-close]');
+
   console.log('Pindai istilah lama di semua menu (ID & EN)');
-  const VIEWS = ['kotak', 'catatan', 'tugas', 'timeline', 'riwayat', 'tim', 'agenda', 'strategis', 'program', 'grup', 'pengguna', 'aktivitas', 'akses'];
+  const VIEWS = ['kotak', 'catatan', 'tugas', 'timeline', 'riwayat', 'tim', 'agenda', 'strategis', 'program', 'grup', 'pengguna', 'aktivitas', 'akses', 'panduan'];
   const scan = async (pg, RE) => {
     const hit = [];
     for (const v of VIEWS) {

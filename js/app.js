@@ -94,6 +94,7 @@ const VIEWS = {
   pengguna: ['Pengguna', (u) => u.role === 'superadmin'],
   aktivitas: ['Aktivitas', (u) => u.role === 'superadmin' || u.role === 'admin'],
   akses: ['Aturan & hak akses', () => true],
+  panduan: ['Panduan', () => true],
 };
 const SECT = [
   ['kotak', 'Kotak masuk', () => ['kotak', 'catatan']],
@@ -103,7 +104,7 @@ const SECT = [
   ['agenda', 'Agenda', () => ['agenda']],
   // tab Portofolio: Minggu ini · Peta target (keduanya view program) · Ringkasan eksekutif
   ['program', 'Portofolio', () => ['program', 'strategis']],
-  ['atur', 'Pengaturan', () => ['akses', 'grup', 'pengguna', 'aktivitas']],
+  ['atur', 'Pengaturan', () => ['akses', 'grup', 'pengguna', 'aktivitas', 'panduan']],
 ];
 const kidsOf = (sc) => sc[2](me).filter((k) => VIEWS[k][1](me));
 const secOf = (v) => SECT.find((sc) => sc[2](me).includes(v));
@@ -112,24 +113,6 @@ const secLabel = (sc) => {
   return k.length === 1 ? VIEWS[k[0]][0] : sc[1];
 };
 const LASTV = {};
-const SUBT = {
-  agenda: 'Kalender tim per minggu atau per bulan, pengingat otomatis, serta permintaan ruangan dan konsumsi ke admin.',
-  kotak: 'Hal yang perlu Anda tangani, urut dari yang paling mendesak.',
-  strategis:
-    'Gambaran portofolio untuk VP dan Direksi: target minggu ini, milestone, dan hal yang perlu perhatian atau keputusan.',
-  program:
-    'Target mingguan per program: hasil yang ingin dicapai minggu ini dan progres tugasnya. Target tercapai otomatis saat semua tugasnya oke, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.',
-  tugas:
-    'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.',
-  timeline: 'Jadwal tugas dan milestone per program. Geser batang untuk mengubah mulai atau deadline.',
-  riwayat: 'Semua tugas yang sudah ditutup: Selesai dan Tidak bisa, yang sudah oke maupun yang menunggu review.',
-  tim: 'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio.',
-  akses: 'Tiga aturan emas, siapa boleh melakukan apa, dan aturan yang dijalankan sistem.',
-  catatan: 'Arahan dan catatan tindak lanjut per grup.',
-  grup: 'Struktur portofolio dan program bernomor.',
-  pengguna: 'Kelola akun, role, dan password.',
-  aktivitas: 'Jejak perubahan oleh pengguna.',
-};
 const home = () => (staff(me) ? 'kotak' : 'strategis');
 const okView = (v) => !!VIEWS[v] && VIEWS[v][1](me);
 const progs = () => {
@@ -256,7 +239,6 @@ function renderChrome() {
     $('idx').tabIndex = 0;
   }
   $('vt').textContent = cs ? secLabel(cs) : '';
-  $('vsub').textContent = SUBT[view] || '';
 }
 // rute lama #timeline (sub-tab Timeline disembunyikan) → Portofolio › Peta target
 function alihTimeline() {
@@ -293,6 +275,7 @@ function render() {
     pengguna: vUsers,
     aktivitas: vLog,
     akses: vAkses,
+    panduan: vPanduan,
   })[view]($('view'));
 }
 document.querySelectorAll('[data-lang]').forEach((b) => {
@@ -301,6 +284,20 @@ document.querySelectorAll('[data-lang]').forEach((b) => {
     if (b.dataset.lang !== (window.LANG || 'id')) setLang(b.dataset.lang);
   };
 });
+// tombol tema: ikon menunjukkan tema tujuan (☀ = pindah ke terang, ☾ = pindah ke gelap)
+function drawTema() {
+  const b = $('temaBtn'),
+    gelap = temaAktif() !== 'terang',
+    l = gelap ? 'Tema terang' : 'Tema gelap';
+  b.textContent = gelap ? '☀' : '☾';
+  b.title = l;
+  b.setAttribute('aria-label', l);
+}
+drawTema();
+$('temaBtn').onclick = () => {
+  setTema(temaAktif() === 'terang' ? 'gelap' : 'terang');
+  drawTema();
+};
 $('need').onclick = () => {
   if (me && me.role !== 'viewer') go('kotak');
 };
@@ -423,10 +420,7 @@ DB.onError = (errs) => {
   DB.onSaved = () => {
     const el = $('sync');
     if (!el) return;
-    el.textContent =
-      'Tersimpan ' +
-      new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) +
-      ' · sama untuk semua pengguna.';
+    el.textContent = 'Tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
     clearTimeout(st);
   };
 }

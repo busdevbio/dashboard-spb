@@ -459,6 +459,15 @@
     'Pengguna': 'Users',
     'Aktivitas': 'Activity log',
     'Aturan & hak akses': 'Rules & access',
+    'Panduan': 'Guide',
+    'Tema & data': 'Theme & data',
+    'Bahan rakor & laporan mingguan': 'Meeting brief & weekly report',
+    'Label "Tercapai" diikuti tanggal target tercapai (DD/MM/YYYY).':
+      'The "Achieved" label is followed by the date the target was achieved (DD/MM/YYYY).',
+    'Tema terang atau gelap dipilih lewat tombol ☀/☾ di bilah atas dan disimpan di browser ini.':
+      'Choose the light or dark theme with the ☀/☾ button in the top bar; the choice is saved in this browser.',
+    'Tema terang': 'Light theme',
+    'Tema gelap': 'Dark theme',
     'Persetujuan': 'Approvals',
     'Perlu tindakan': 'Action needed',
     'Notifikasi': 'Notifications',
@@ -1072,7 +1081,7 @@
   };
   // ---- frasa di dalam kalimat (urut dari yang paling panjang) ----
   const PH = [
-    [/^Tersimpan (\S+) · sama untuk semua pengguna\.$/, 'Saved $1 · the same for everyone.'],
+    [/^Tersimpan (\S+)$/, 'Saved $1'],
     [/^Perubahan tidak tersimpan: /, 'Change not saved: '],
     [/\. Data dimuat ulang dari server\.$/, '. Data reloaded from the server.'],
     [
@@ -1433,7 +1442,7 @@
       /^(\d+) tercapai · (\d+) dibawa · (\d+) tidak tercapai · (\d+) perlu keputusan$/,
       '$1 achieved · $2 carried over · $3 not achieved · $4 need a decision',
     ],
-    [/^Tercapai (\d\d\/\d\d)$/, 'Achieved $1'],
+    [/^Tercapai (\d\d\/\d\d\/\d{4})$/, 'Achieved $1'],
     [/^Dibawa ke (.+)$/, 'Carried over to $1'],
     [/^Belum ada target minggu ini: (.+)$/, 'No targets this week yet: $1'],
     [/^Belum ada target (M\d\d.*?): (.+)$/, 'No targets in $1 yet: $2'],

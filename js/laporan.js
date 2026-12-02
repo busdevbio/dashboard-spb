@@ -183,7 +183,7 @@ function rakor() {
   );
   const txt = T.join('\n').trim();
   modal(
-    `${head('Bahan rakor')}<div class="rakor" id="rkBody">${H.join('')}</div><div class="row act noprint"><button class="btn" type="button" id="rkCopy">Salin teks</button><button class="btn g" type="button" id="rkPrint">Cetak / simpan PDF</button><button class="btn g" type="button" data-close>Tutup</button></div><p class="note noprint">Salin untuk WhatsApp atau notulen. Untuk PDF, pilih "Simpan sebagai PDF" di jendela cetak.</p>`,
+    `${head('Bahan rakor')}<div class="rakor" id="rkBody">${H.join('')}</div><div class="row act noprint"><button class="btn" type="button" id="rkCopy">Salin teks</button><button class="btn g" type="button" id="rkPrint">Cetak / simpan PDF</button><button class="btn g" type="button" data-close>Tutup</button></div>`,
     (b) => {
       b.querySelector('#rkCopy').onclick = async () => {
         try {
@@ -341,7 +341,7 @@ function openLap() {
     staffOk = me.role === 'superadmin' || me.role === 'pimpinan',
     W = workers();
   modal(
-    `<form id="lpF">${head('Laporan progres mingguan')}<p class="note">Maksimal 4 slide 16:9: ringkasan, selesai minggu ini beserta catatannya, kendala dan lewat deadline, serta rencana minggu depan. Tekan Unduh PDF, lalu pilih "Simpan sebagai PDF" di jendela cetak.</p>
+    `<form id="lpF">${head('Laporan progres mingguan')}
 <div class="g2"><label for="lpW">Minggu<select id="lpW">${[0, 1, 2, 3]
       .map((i) => {
         const f = addDays(m0, -7 * i);
@@ -491,7 +491,7 @@ ${
     }</span></td>
 <td><span class="spk">${r.wk.map((n) => `<i style="height:${n ? Math.max(4, (n / mxW) * 26) : 2}px" title="${n} selesai"></i>`).join('')}</span><span class="note">${r.wk.reduce((a, b) => a + b, 0)} selesai</span></td>${can.msg() ? `<td>${can.assign() ? `<button class="btn sm" type="button" data-asgto="${esc(r.u.id)}">Beri tugas</button>` : ''}</td>` : ''}</tr>`,
   ).join('')}</tbody></table></div>
-<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><p class="note" style="margin-bottom:8px">Jumlah tugas open yang berjalan bersamaan per hari (tugas lewat deadline dihitung setiap hari sampai ditutup). Hijau 1–3, kuning 4–6, merah 7 atau lebih.</p><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b></td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} tugas">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><div class="hleg"><span><i class="q1"></i>1–3 tugas</span><span><i class="q2"></i>4–6</span><span><i class="q3"></i>≥ 7</span></div><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b></td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} tugas">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   v.onclick = (e) => {
     if (e.target.closest('[data-lap]')) {
       openLap();
