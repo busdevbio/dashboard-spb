@@ -89,6 +89,8 @@ function tSaring(t) {
     (!TF.mine || t.pic === me.id) &&
     (!TF.prog || t.subgrup === TF.prog || topId(t.subgrup) === TF.prog) &&
     (!TF.pri || t.prioritas === 'tinggi') &&
+    // saringan sementara dari kotak "kendala" / "lewat deadline" di sidebar (dihapus lewat chip ✕)
+    (!TF.ken || (TF.ken === 'kendala' ? isOpen(t) && adaKendala(t) : isLate(t))) &&
     (!TF.tgt ||
       (TF.tgt === 'none'
         ? !t.target
@@ -154,6 +156,11 @@ function vTugas(v) {
     $('tadd').onclick = () => openTask(null);
     $('tcopy').onclick = () => rakor();
     rngWire($('trng'), RNG.tugas, false, drawTasks);
+    $('tinfo').onclick = (e) => {
+      if (!e.target.closest('[data-kenx]')) return;
+      TF.ken = '';
+      drawTasks();
+    };
     $('tinfo').onchange = (e) => {
       if (e.target.id !== 'tkel') return;
       TF.kel = e.target.checked;
@@ -277,6 +284,9 @@ function drawTasks() {
     R = RNG.tugas,
     sc = scope ? gById(scope) : null;
   $('tinfo').innerHTML =
+    (TF.ken
+      ? `<button type="button" class="chip" aria-pressed="true" data-kenx>${TF.ken === 'kendala' ? 'Hanya kendala' : 'Hanya lewat deadline'} ✕</button>`
+      : '') +
     `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span>` +
     (TF.layout === 'daftar'
       ? `<label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`

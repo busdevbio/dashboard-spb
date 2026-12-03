@@ -86,8 +86,8 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   ok(`Portofolio: ${A.tc} dari ${A.y} target tercapai`, pf.includes(`${A.tc} dari ${A.y} target tercapai`), pf);
   const idx = (await p.innerText('#idx')).replace(/\s+/g, ' ');
   ok(
-    'sidebar: "Target minggu ini x/y tercapai" lalu "Tugas open n · 🚩 n · lewat n"',
-    new RegExp(`^Target minggu ini ${A.tc}/${A.y} tercapai Tugas open \\d+ · 🚩 \\d+ · lewat \\d+`).test(idx) &&
+    'sidebar: "Minggu ini Mnn" lalu kotak "x/y target tercapai" · tugas open · kendala · lewat deadline',
+    new RegExp(`^Minggu ini M\\d\\d ${A.tc}/${A.y} target tercapai \\d+ tugas open \\d+ kendala \\d+ lewat deadline$`).test(idx) &&
       !/Milestone/.test(idx),
     idx,
   );
@@ -552,7 +552,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
       /Belum ada program dengan target minggu ini atau tugas open\./.test(v),
     await p.textContent('.headline'),
   );
-  ok('sidebar kosong: 0/0', /Target minggu ini 0\/0 tercapai/.test((await p.innerText('#idx')).replace(/\s+/g, ' ')));
+  ok('sidebar kosong: 0/0', /^Minggu ini M\d\d 0\/0 target tercapai/.test((await p.innerText('#idx')).replace(/\s+/g, ' ')));
   await p.context().close();
 
   ok('tanpa error JS', !errs.length, errs);

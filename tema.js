@@ -1,15 +1,15 @@
 // Dashboard SPB — tema tampilan terang/gelap.
-// Dimuat di <head> (sebelum style.css dipakai) agar halaman tidak berkedip saat tema terang dipilih.
-// Pilihan disimpan per browser di localStorage 'spbTema' ('terang' | 'gelap'); bawaan gelap.
+// Dimuat di <head> (sebelum style.css dipakai) agar halaman tidak berkedip saat tema gelap dipilih.
+// Pilihan disimpan per browser di localStorage 'spbTema' ('terang' | 'gelap'); bawaan TERANG (spec tampilan §0).
 (function () {
-  let t = 'gelap';
+  let t = 'terang';
   try {
-    if (localStorage.getItem('spbTema') === 'terang') t = 'terang';
+    if (localStorage.getItem('spbTema') === 'gelap') t = 'gelap';
   } catch (e) {}
   document.documentElement.dataset.tema = t;
   window.temaAktif = () => document.documentElement.dataset.tema;
   window.setTema = (x) => {
-    const v = x === 'terang' ? 'terang' : 'gelap';
+    const v = x === 'gelap' ? 'gelap' : 'terang';
     document.documentElement.dataset.tema = v;
     try {
       localStorage.setItem('spbTema', v);

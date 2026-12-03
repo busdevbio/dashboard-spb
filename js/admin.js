@@ -118,7 +118,9 @@ function vStrategis(v) {
         }</td><td class="c" data-l="Open">${o.length}</td><td class="c${nk ? ' bad' : ''}" data-l="🚩">${nk}</td><td class="c${nl ? ' bad' : ''}" data-l="Lewat">${nl}</td><td class="nw ppa" data-l="Aktivitas">${ak ? dmy(ak) : '–'}${isDiam(s.id) ? ' <span class="warnc" title="Program diam">⚠</span>' : ''}</td></tr>`;
       })
       .join('');
-    return rows ? `<tr class="pmg"><th colspan="6" style="--c:${esc(g.warna)}">${esc(gLabel(g))}</th></tr>${rows}` : '';
+    return rows
+      ? `<tr class="pmg"><th colspan="6" style="--c:${esc(warnaPf(g))}">${esc(gLabel(g))}</th></tr>${rows}`
+      : '';
   }).join('');
   // kolom kanan: milestone ◆ 90 hari ke depan & capaian 30 hari (target milestone tercapai + tugas prioritas oke)
   const up = TA.filter((x) => x.milestone && x.minggu >= mi && jumatOf(x.minggu) <= addDays(td, 90)).sort(
@@ -202,7 +204,7 @@ ${
     const L = all.filter((n) => nF === 'semua' || (nF === 'selesai' ? n.done : !n.done));
     if (!L.length) return '';
     const on = all.filter((n) => n.done).length;
-    return `<details open><summary><span class="dot" style="background:${esc(g.warna)}"></span>${esc(gLabel(g))}<span class="cnt">${on}/${all.length}</span></summary><ul class="nl">${L.map(
+    return `<details open><summary><span class="dot" style="background:${esc(warnaPf(g))}"></span>${esc(gLabel(g))}<span class="cnt">${on}/${all.length}</span></summary><ul class="nl">${L.map(
       (n) => {
         const lt = S.tasks.find((t) => t.dariCatatan === n.id);
         const meta = [srcName(n.sumber), dmy(n.tanggal), 'dicatat ' + uName(n.oleh)];
@@ -297,7 +299,7 @@ function vGrup(v) {
 <div class="gt">${tops()
     .map((g) => {
       const ss = subs(g.id);
-      return `<div class="gti"><div class="gh" style="--c:${esc(g.warna)}"><div><h3>${esc(gLabel(g))}</h3><span class="note">${esc(g.deskripsi || '')}${g.deskripsi ? ' · ' : ''}${ss.length} program · ${g.wajib ? 'wajib target mingguan' : 'tidak wajib target mingguan'} · Admin Grup: ${esc(
+      return `<div class="gti"><div class="gh" style="--c:${esc(warnaPf(g))}"><div><h3>${esc(gLabel(g))}</h3><span class="note">${esc(g.deskripsi || '')}${g.deskripsi ? ' · ' : ''}${ss.length} program · ${g.wajib ? 'wajib target mingguan' : 'tidak wajib target mingguan'} · Admin Grup: ${esc(
         S.users
           .filter((u) => u.role === 'admin' && (u.grup || []).includes(g.id))
           .map((u) => u.nama)
@@ -375,7 +377,17 @@ function editGroup(id, parent) {
   modal(
     `<form id="gF">${head((g ? 'Ubah ' : 'Tambah ') + (isTop ? 'portofolio' : 'program'))}${!isTop ? `<p class="note">Di dalam grup ${esc(gLabel(gById(p) || { nama: '' }))}</p>` : ''}
 <div class="g3"><label for="gK">Kode<input id="gK" maxlength="8" required value="${esc(defKode)}"></label><label for="gN" style="grid-column:span 2">Nama<input id="gN" maxlength="80" required value="${esc(g?.nama || '')}"></label></div>
-${isTop ? `<label for="gW">Warna<select id="gW">${COLORS.map(([c, l]) => `<option value="${c}"${(g?.warna || COLORS[0][0]) === c ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : `<div class="g2"><label for="gPj">Program owner (penanggung jawab)<select id="gPj">${userOpts(g?.pj || '', 'Belum ditentukan')}</select></label><label for="gT">Target selesai<input type="date" id="gT" value="${esc(g?.target || '')}"></label></div>`}
+${
+  isTop
+    ? `<label for="gW">Warna<select id="gW">${(g?.warna && !COLORS.some((c) => c[0] === g.warna)
+        ? [[g.warna, 'Warna sekarang']]
+        : []
+      )
+        .concat(COLORS)
+        .map(([c, l]) => `<option value="${c}"${(g?.warna || COLORS[0][0]) === c ? ' selected' : ''}>${l}</option>`)
+        .join('')}</select></label>`
+    : `<div class="g2"><label for="gPj">Program owner (penanggung jawab)<select id="gPj">${userOpts(g?.pj || '', 'Belum ditentukan')}</select></label><label for="gT">Target selesai<input type="date" id="gT" value="${esc(g?.target || '')}"></label></div>`
+}
 <label for="gD">Deskripsi singkat<input id="gD" maxlength="160" value="${esc(g?.deskripsi || '')}"></label><p class="note bad" id="gM"></p>
 <div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gA" ${active || tgAkt ? 'disabled' : ''}>Arsipkan</button>` : ''}</div>${g && active ? `<p class="note">Tidak bisa diarsipkan: masih ada ${active} tugas aktif.</p>` : ''}${g && tgAkt ? `<p class="note">Tidak bisa diarsipkan: masih ada ${tgAkt} target yang belum tercapai atau diputuskan.</p>` : ''}</form>`,
     (b) => {
@@ -402,8 +414,11 @@ ${isTop ? `<label for="gW">Warna<select id="gW">${COLORS.map(([c, l]) => `<optio
           return;
         }
         const doc = { kode, nama, deskripsi: b.querySelector('#gD').value.trim() };
-        if (isTop) doc.warna = b.querySelector('#gW').value;
-        else {
+        if (isTop) {
+          doc.warna = b.querySelector('#gW').value;
+          const cw = COLORS.find((c) => c[0] === doc.warna);
+          doc.warnaGelap = cw ? cw[2] || '' : g?.warnaGelap || '';
+        } else {
           doc.pj = b.querySelector('#gPj').value;
           doc.target = b.querySelector('#gT').value;
         }
@@ -902,7 +917,7 @@ const PANDUAN = [
     'Tema & data',
     [],
     [
-      'Tema terang atau gelap dipilih lewat tombol ☀/☾ di bilah atas dan disimpan di browser ini.',
+      'Tema terang (bawaan) atau gelap dipilih lewat tombol bulan/matahari di bilah atas dan disimpan di browser ini. Di HP, menu, pilihan portofolio, tema, dan bahasa dibuka lewat tombol ☰.',
       'Data tersimpan di server dan sama untuk semua pengguna.',
     ],
   ],

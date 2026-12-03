@@ -482,7 +482,7 @@ ${
 <td class="c">${r.pri}</td><td class="c ${r.lt ? 'bad' : ''}">${r.lt}</td><td class="c ${r.kd ? 'bad' : ''}">${r.kd}</td><td class="c nw">${r.act.length ? Math.round((r.luar / r.act.length) * 100) + '%' : '–'}${r.act.length ? `<br><span class="note">${r.luar} dari ${r.act.length}</span>` : ''}</td>
 <td style="min-width:120px"><span class="gbar">${r.grp
       .filter((x) => x[1])
-      .map(([g, n]) => `<i style="flex:${n};background:${esc(g.warna)}" title="${esc(gLabel(g))}: ${n}"></i>`)
+      .map(([g, n]) => `<i style="flex:${n};background:${esc(warnaPf(g))}" title="${esc(gLabel(g))}: ${n}"></i>`)
       .join('')}</span><span class="note">${
       r.grp
         .filter((x) => x[1])
