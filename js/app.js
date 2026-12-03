@@ -412,6 +412,13 @@ function subItems() {
         ['minggu', 'Minggu ini'],
         ['peta', 'Peta target'],
       ].forEach(([l, t]) => out.push({ v: 'program', pm: l, t, on: view === 'program' && PF.mode === l }));
+    // tab Agenda (spec tampilan §8): Jadwal · Bulan · Hari, satu view agenda (AG.mode)
+    else if (k === 'agenda')
+      [
+        ['jadwal', 'Jadwal'],
+        ['bulan', 'Bulan'],
+        ['hari', 'Hari'],
+      ].forEach(([l, t]) => out.push({ v: 'agenda', am: l, t, on: view === 'agenda' && AG.mode === l }));
     else out.push({ v: k, t: VIEWS[k][0], on: view === k });
   });
   return out;
@@ -423,7 +430,7 @@ function drawSub() {
   el.innerHTML = it
     .map(
       (x) =>
-        `<button type="button" role="tab" data-sv="${x.v}"${x.lay ? ` data-sl="${x.lay}"` : ''}${x.pm ? ` data-pm="${x.pm}"` : ''} aria-pressed="${x.on}">${esc(x.t)}</button>`,
+        `<button type="button" role="tab" data-sv="${x.v}"${x.lay ? ` data-sl="${x.lay}"` : ''}${x.pm ? ` data-pm="${x.pm}"` : ''}${x.am ? ` data-am="${x.am}"` : ''} aria-pressed="${x.on}">${esc(x.t)}</button>`,
     )
     .join('');
 }
@@ -442,6 +449,7 @@ $('subnav').onclick = (e) => {
     PF.mode = b.dataset.pm;
     pfSimpan();
   }
+  if (b.dataset.am) AG.mode = b.dataset.am;
   go(b.dataset.sv);
 };
 function go(v) {

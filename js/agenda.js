@@ -534,48 +534,179 @@ function simpanUbahAgenda(a, n) {
     setLay(a.id, 'siap');
   } else toast('Jadwal diperbarui.');
 }
-const AG = { mode: 'minggu', ref: '', mine: false };
+// ---- menu Agenda (spec tampilan §8, mockup agenda-jadwal) ----
+// mode: jadwal (mulai dari AG.awal, bawaan hari ini) · bulan (AG.ref) · hari (AG.ref).
+// pilih = agenda di panel rincian (kosong = agenda terdekat dari jam sekarang); lembar = panel rincian terbuka di HP.
+const AG = { mode: 'jadwal', awal: '', ref: '', mine: false, pilih: '', lembar: false };
 const monday = (d) => {
   const w = new Date(d + 'T00:00:00Z').getUTCDay();
   return addDays(d, -((w + 6) % 7));
 };
+const HARI3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const dowAg = (d) => new Date(d + 'T00:00:00Z').getUTCDay();
+const jamF = (j) => String(j || '').replace(':', '.');
+const jamAg = (a) => jamF(a.jam) + (a.selesai ? '–' + jamF(a.selesai) : '');
+const jamWib = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(11, 16);
+// nama aplikasi rapat dari tautan (kartu & rincian)
+const aplikasiRapat = (url) =>
+  /zoom\./i.test(url || '')
+    ? 'Zoom'
+    : /teams\.(microsoft|live)/i.test(url || '')
+      ? 'Teams'
+      : /meet\.google/i.test(url || '')
+        ? 'Google Meet'
+        : 'Daring';
+const ruangSingkat = (a) =>
+  ruangOf(a)
+    .map((r) => r.nama + ' Lt. ' + r.lantai)
+    .join(', ');
+// tempat singkat di kartu: "Cofiring Lt. 7", "Luar kantor, Serang", "Zoom", "Cofiring Lt. 7 + Teams"
+const tempatAg = (a) => {
+  const p = [];
+  if (luring(a))
+    p.push(
+      a.lokasi === 'luar' ? 'Luar kantor' + (a.tempat ? ', ' + a.tempat : '') : ruangSingkat(a) || a.tempat || 'Kantor',
+    );
+  if (daring(a)) p.push(aplikasiRapat(a.tautan));
+  return p.join(' + ');
+};
+// lokasi lengkap di panel rincian
+const lokasiAg = (a) => {
+  const p = [];
+  if (luring(a))
+    p.push(
+      a.lokasi === 'luar'
+        ? 'Luar kantor, ' + (a.tempat || '-')
+        : 'Kantor, ' +
+            (ruangSingkat(a) ||
+              (a.ruang && a.ruang.minta ? 'ruangan menunggu konfirmasi' : a.tempat || 'ruangan belum ditentukan')),
+    );
+  if (daring(a)) p.push('Daring, ' + aplikasiRapat(a.tautan));
+  return p.join(' + ');
+};
+// label status layanan: ruangan (bila diminta) atau konsumsi saja
+const labelLay = (a) => {
+  if (!a.layanan) return null;
+  const r = a.ruang && a.ruang.minta;
+  if (a.layanan === 'siap') return ['ok', r ? 'Ruangan siap' : 'Konsumsi siap'];
+  if (a.layanan === 'ditolak') return ['bad', r ? 'Ruangan tidak tersedia' : 'Konsumsi tidak tersedia'];
+  return ['wait', r ? 'Menunggu ruangan' : 'Menunggu konsumsi'];
+};
+const labelAg = (a) => {
+  const l = labelLay(a),
+    b = a.bentuk || 'offline';
+  return `<span class="agl ${esc(b)}">${BENTUK[b] || 'Offline'}</span>${l ? `<span class="agl ${l[0]}">${l[1]}</span>` : ''}`;
+};
+// kolom Jadwal: dari awal sampai 4 hari kerja; Sabtu–Minggu tanpa agenda digabung jadi satu strip tipis
+function kolomJadwal(awal, ALL) {
+  const out = [];
+  let d = awal,
+    kerja = 0;
+  for (let i = 0; kerja < 4 && i < 14; i++, d = addDays(d, 1)) {
+    const A = ALL.filter((a) => a.tanggal === d),
+      wd = dowAg(d);
+    if (wd !== 0 && wd !== 6) {
+      out.push({ d, A });
+      kerja++;
+    } else if (A.length) out.push({ d, A });
+    else {
+      const l = out[out.length - 1];
+      if (l && l.kosong) l.d2 = d;
+      else out.push({ kosong: true, d, d2: d });
+    }
+  }
+  return out;
+}
+// agenda terdekat dari jam sekarang (panel rincian saat menu dibuka)
+const agTerdekat = (ALL) => {
+  const td = today(),
+    j = jamWib();
+  return ALL.find((a) => a.tanggal > td || (a.tanggal === td && endOf(a) > j)) || null;
+};
+// teks undangan untuk disalin (WA/email)
+const undangan = (a) =>
+  [
+    a.judul,
+    'Waktu: ' + HARI[dowAg(a.tanggal)] + ', ' + dmy(a.tanggal) + ', ' + jamAg(a) + ' WIB',
+    'Lokasi: ' + lokasiAg(a),
+    daring(a) && a.tautan ? 'Tautan rapat: ' + a.tautan : '',
+    a.mitra ? 'Mitra: ' + a.mitra : '',
+    (a.peserta || []).length ? 'Yang hadir dari tim: ' + a.peserta.map(uName).join(', ') : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+// panel rincian di kanan Jadwal (berganti saat kartu diklik, tanpa pindah halaman)
+function panelAgenda(a) {
+  if (!a) return `<aside class="agp" id="agp"><p class="note">Tidak ada agenda mendatang.</p></aside>`;
+  const k = a.konsumsi && a.konsumsi.minta ? a.konsumsi : null,
+    ps = a.peserta || [],
+    lk = daring(a) && a.tautan,
+    bolehSiap = isLay() && !a.batal && (a.layanan === 'diajukan' || a.layanan === 'diproses');
+  const ket = a.layananCatatan
+    ? esc(a.layananCatatan) +
+      (a.layananOleh
+        ? ` <span class="agpo">${esc(uPendek(a.layananOleh))}${a.layananPada ? ', ' + esc(dmyJam(a.layananPada)) : ''}</span>`
+        : '')
+    : a.layanan === 'siap' && a.layananOleh
+      ? `${labelLay(a)[1]}, ditandai ${esc(uPendek(a.layananOleh))}${a.layananPada ? ', ' + esc(dmyJam(a.layananPada)) : ''}.`
+      : '';
+  return `<aside class="agp${AG.lembar ? ' buka' : ''}" id="agp" aria-label="Rincian agenda"><button type="button" class="agpx" data-agtutup aria-label="Tutup rincian">${ikon('tutup')}</button><div class="agls">${labelAg(a)}</div><h2>${esc(a.judul)}</h2><dl class="agpr"><dt>Waktu</dt><dd class="num">${esc(HARI[dowAg(a.tanggal)] + ', ' + dmy(a.tanggal) + ', ' + jamAg(a))}</dd><dt>Lokasi</dt><dd>${esc(lokasiAg(a))}</dd><dt>Konsumsi</dt><dd>${k ? esc(k.jumlah + ' porsi' + (k.jenis ? ' ' + k.jenis : '')) + (k.siap ? ', sudah dikonfirmasi' : ', menunggu konfirmasi') : 'Tidak ada'}</dd><dt>Mitra</dt><dd>${a.mitra ? esc(a.mitra) : 'Tidak ada'}</dd></dl><div class="agph"><span>Yang hadir dari tim</span><div class="agpp">${ps.map((u) => `<span class="agpu" title="${esc(uName(u))}">${avatar(u)}${esc(uPendek(u))}</span>`).join('') || '<span class="note">Belum ada</span>'}</div></div>${ket ? `<div class="agpk">${ket}</div>` : ''}<div class="agpa">${lk ? `<a class="btn" href="${esc(a.tautan)}" target="_blank" rel="noopener">Buka tautan rapat${ikon('keluar')}</a>` : ''}${bolehSiap ? `<button class="btn${lk ? ' g' : ''}" type="button" data-agx="siap">Tandai siap</button><button class="btn g" type="button" data-agx="tolak">Tidak tersedia</button>` : ''}${isLay() && !a.batal ? '<button class="btn g" type="button" data-agx="ubah">Ubah jadwal</button>' : ''}<button class="btn g" type="button" data-agx="salin">Salin undangan</button></div>${(a.oleh === me.id || me.role === 'superadmin') && !a.batal ? '<button class="tglk tglk2 agpb" type="button" data-agx="batal">Batalkan agenda</button>' : ''}</aside>`;
+}
+// tanggal-jam singkat "02/12 15.30" (WIB)
+const dmyJam = (ts) => {
+  const d = new Date(Date.parse(ts) + 7 * 36e5).toISOString();
+  return d.slice(8, 10) + '/' + d.slice(5, 7) + ' ' + d.slice(11, 13) + '.' + d.slice(14, 16);
+};
 function vAgenda(v) {
   v.dataset.v = 'agenda';
-  const td = today(),
-    w0 = new Date(td + 'T00:00:00Z').getUTCDay(),
-    tref = w0 === 0 ? addDays(td, 1) : w0 === 6 ? addDays(td, 2) : td;
-  if (!AG.ref) AG.ref = tref;
+  const td = today();
+  if (!AG.awal) AG.awal = td;
+  if (!AG.ref) AG.ref = td;
+  if (AG.mode === 'minggu') AG.mode = 'jadwal';
+  if (AG.mode === 'daftar') AG.mode = 'hari';
   const ALL = (S.agenda || [])
     .filter((a) => !a.batal && (!AG.mine || agMine(a)))
     .sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam));
-  const req = isLay()
-    ? (S.agenda || [])
-        .filter((a) => !a.batal && (a.layanan === 'diajukan' || a.layanan === 'diproses'))
-        .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
-    : [];
-  const pill = (a) =>
-    laySum(a)
-      ? `<span class="tag ${a.layanan === 'ditolak' ? 'lo' : a.layanan === 'siap' ? 'info' : 'mid'}">Ruangan & konsumsi: ${LSTAT[a.layanan] || '-'}</span>`
-      : '';
   const chip = (a) =>
     `<button type="button" class="agc${agMine(a) ? ' agme' : ''}" data-ag="${esc(a.id)}" title="${esc(a.judul + ' · ' + a.jam + (a.selesai ? '–' + a.selesai : '') + ' · ' + tempatOf(a))}"><time>${esc(a.jam)}</time> ${esc(a.judul)}</button>`;
   let body = '',
-    label = '';
-  if (AG.mode === 'minggu') {
-    const m0 = monday(AG.ref),
-      D = [...Array(7)].map((_, k) => addDays(m0, k));
-    label = `${dmy(D[0])} – ${dmy(D[6])}`;
-    body = `<div class="wkc">${D.map((d) => {
-      const A = ALL.filter((a) => a.tanggal === d),
-        wd = new Date(d + 'T00:00:00Z').getUTCDay();
-      return `<div class="wkd${d === td ? ' istd' : ''}${wd === 0 || wd === 6 ? ' we' : ''}"><button type="button" class="wkh" data-dayv="${d}" aria-label="Lihat hari ${dmy(d)}"><b>${HARI[wd]}</b><span>${dmy(d)}</span></button>${A.map((a) => `<button type="button" class="agw${agMine(a) ? ' agme' : ''}" data-ag="${esc(a.id)}"><time>${esc(a.jam)}${a.selesai ? '–' + esc(a.selesai) : ''}</time><b>${esc(a.judul)}</b><span>${esc(tempatOf(a))} · ${(a.peserta || []).length} orang tim</span>${laySum(a) ? `<span class="lay ${a.layanan}">${LSTAT[a.layanan] || ''}</span>` : ''}</button>`).join('') || '<span class="note">–</span>'}</div>`;
-    }).join('')}</div>`;
+    label = '',
+    kini = true;
+  if (AG.mode === 'jadwal') {
+    const K = kolomJadwal(AG.awal, ALL),
+      H = K.filter((c) => !c.kosong),
+      d0 = H[0].d,
+      d1 = H[H.length - 1].d;
+    kini = AG.awal === td;
+    label = `<b>${HARI3[dowAg(d0)]} ${dmy(d0).slice(0, 5)}</b> <span>s.d. ${HARI3[dowAg(d1)]} ${dmy(d1)}</span>`;
+    let a = AG.pilih && ALL.find((x) => x.id === AG.pilih);
+    if (!a) {
+      a = agTerdekat(ALL) || ALL.find((x) => x.tanggal >= AG.awal) || null;
+      AG.pilih = a ? a.id : '';
+    }
+    const kartu = (x) =>
+      `<button type="button" class="agv${x.id === AG.pilih ? ' on' : ''}" data-agp="${esc(x.id)}" aria-pressed="${x.id === AG.pilih}"><span class="agvj num">${esc(jamAg(x))}</span><b>${esc(x.judul)}</b><span class="agvt">${esc(tempatAg(x))}, ${(x.peserta || []).length} orang tim</span><span class="agls">${labelAg(x)}</span></button>`;
+    const kolom = (c) => {
+      if (c.kosong) {
+        const dua = c.d2 !== c.d,
+          t = dua
+            ? `${HARI3[dowAg(c.d)]}–${HARI3[dowAg(c.d2)]} ${dmy(c.d).slice(0, 2)}–${dmy(c.d2).slice(0, 5)}, kosong`
+            : `${HARI3[dowAg(c.d)]} ${dmy(c.d).slice(0, 5)}, kosong`,
+          tt = dua
+            ? `${HARI[dowAg(c.d)]} ${dmy(c.d).slice(0, 5)} dan ${HARI[dowAg(c.d2)]} ${dmy(c.d2).slice(0, 5)}: tidak ada agenda`
+            : `${HARI[dowAg(c.d)]} ${dmy(c.d).slice(0, 5)}: tidak ada agenda`;
+        return `<div class="agst" title="${esc(tt)}"><span>${esc(t)}</span></div>`;
+      }
+      return `<div class="agk${c.d === td ? ' istd' : ''}"><button type="button" class="agkh" data-dayv="${c.d}" aria-label="Lihat hari ${HARI[dowAg(c.d)]} ${dmy(c.d)}"><b>${HARI[dowAg(c.d)]}</b><span class="num">${dmy(c.d).slice(0, 5)}</span></button>${c.A.map(kartu).join('') || '<p class="agkos">Tidak ada agenda</p>'}</div>`;
+    };
+    body = `<div class="agj"><section class="agjk" aria-label="Jadwal agenda"><div class="agg" style="grid-template-columns:${K.map((c) => (c.kosong ? '36px' : 'minmax(0, 1fr)')).join(' ')}">${K.map(kolom).join('')}</div></section>${panelAgenda(a)}</div>`;
   } else if (AG.mode === 'bulan') {
     const y = +AG.ref.slice(0, 4),
       mo = +AG.ref.slice(5, 7),
       first = AG.ref.slice(0, 8) + '01',
       g0 = monday(first);
-    label = `${BLNF[mo - 1]} ${y}`;
+    kini = AG.ref.slice(0, 7) === td.slice(0, 7);
+    label = `<b>${BLNF[mo - 1]} ${y}</b>`;
     const cells = [...Array(42)].map((_, k) => addDays(g0, k)),
       rows = cells[35].slice(5, 7) !== String(mo).padStart(2, '0') ? 35 : 42;
     body = `<div class="mcal"><div class="mch">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((x) => `<span>${x}</span>`).join('')}</div><div class="mcg">${cells
@@ -583,14 +714,15 @@ function vAgenda(v) {
       .map((d) => {
         const A = ALL.filter((a) => a.tanggal === d),
           inM = +d.slice(5, 7) === mo;
-        return `<div class="mcd${inM ? '' : ' out'}${d === td ? ' istd' : ''}"><button type="button" class="mcn" data-day="${d}" aria-label="Lihat minggu ${dmy(d)}">${+d.slice(8)}</button>${A.slice(0, 3).map(chip).join('')}${A.length > 3 ? `<button type="button" class="lk mcm" data-day="${d}">+${A.length - 3} lagi</button>` : ''}</div>`;
+        return `<div class="mcd${inM ? '' : ' out'}${d === td ? ' istd' : ''}"><button type="button" class="mcn" data-day="${d}" aria-label="Lihat jadwal mulai ${dmy(d)}">${+d.slice(8)}</button>${A.slice(0, 3).map(chip).join('')}${A.length > 3 ? `<button type="button" class="lk mcm" data-day="${d}">+${A.length - 3} lagi</button>` : ''}</div>`;
       })
       .join('')}</div></div>`;
   } else {
     const d = AG.ref,
-      wd = new Date(d + 'T00:00:00Z').getUTCDay(),
+      wd = dowAg(d),
       A = ALL.filter((a) => a.tanggal === d);
-    label = `${HARI[wd]}, ${dmy(d)}${d === td ? ' · hari ini' : d === addDays(td, 1) ? ' · besok' : ''}`;
+    kini = d === td;
+    label = `<b>${HARI3[wd]} ${dmy(d)}</b>${d === td ? ' <span>hari ini</span>' : d === addDays(td, 1) ? ' <span>besok</span>' : ''}`;
     const card = (a) => {
       const ps = a.peserta || [],
         lk = daring(a) && a.tautan,
@@ -609,51 +741,35 @@ function vAgenda(v) {
     };
     body = `<div class="wkd dayv${d === td ? ' istd' : ''}${wd === 0 || wd === 6 ? ' we' : ''}"><div class="wkh"><b>${HARI[wd]}</b><span>${dmy(d)} · ${A.length} agenda</span></div>${A.map(card).join('') || `<div class="empty dayempty"><p>Tidak ada agenda pada tanggal ini.</p>${d >= td ? '<button class="btn g sm" type="button" data-newag>+ Jadwal baru di tanggal ini</button>' : ''}</div>`}</div>`;
   }
-  const n =
-    AG.mode === 'daftar'
-      ? null
-      : AG.mode === 'bulan'
-        ? ALL.filter((a) => a.tanggal.slice(0, 7) === AG.ref.slice(0, 7)).length
-        : AG.mode === 'minggu'
-          ? ALL.filter((a) => a.tanggal >= monday(AG.ref) && a.tanggal <= addDays(monday(AG.ref), 6)).length
-          : null;
-  v.innerHTML = `<div class="bar agbar"><div class="seg" role="group" aria-label="Tampilan agenda">${[
-    ['minggu', 'Minggu'],
-    ['bulan', 'Bulan'],
-    ['daftar', 'Hari'],
-  ]
-    .map(([k, l]) => `<button type="button" data-am="${k}" aria-pressed="${AG.mode === k}">${l}</button>`)
-    .join(
-      '',
-    )}</div><div class="row" style="gap:6px;align-items:center"><button class="btn g sm" type="button" data-nav="-1" aria-label="Sebelumnya">‹</button><button class="btn g sm" type="button" data-nav="0">${AG.mode !== 'daftar' && (w0 === 0 || w0 === 6) ? 'Minggu depan' : 'Hari ini'}</button><button class="btn g sm" type="button" data-nav="1" aria-label="Berikutnya">›</button>${AG.mode === 'daftar' ? `<input type="date" id="agDay" class="agday" value="${esc(AG.ref)}" aria-label="Pilih tanggal">` : ''}${AG.mode === 'daftar' ? '' : `<b class="aglbl">${esc(label)}</b>`}${n != null ? `<span class="note">${n} agenda</span>` : ''}</div><label class="ck"><input type="checkbox" id="agMine" ${AG.mine ? 'checked' : ''}> Hanya agenda saya</label><span style="flex:1"></span><button class="btn y" type="button" data-newag>+ Jadwal baru</button></div>
+  // kanan kepala halaman: ‹ rentang › · Ke hari ini · Tambah agenda (mockup agenda-jadwal)
+  const geser =
+    AG.mode === 'bulan'
+      ? ['Bulan sebelumnya', 'Bulan berikutnya']
+      : ['Geser satu hari ke belakang', 'Geser satu hari ke depan'];
+  const act = $('vact');
+  act.innerHTML = `<div class="agbar"><span class="pfmg agnav" role="group" aria-label="Rentang agenda"><button type="button" data-nav="-1" aria-label="${geser[0]}">${ikon('kiri')}</button><span class="pfml num">${label}</span><button type="button" data-nav="1" aria-label="${geser[1]}">${ikon('kanan')}</button></span>${AG.mode === 'hari' ? `<input type="date" id="agDay" class="agday" value="${esc(AG.ref)}" aria-label="Pilih tanggal">` : ''}<button class="btn g" type="button" data-nav="0"${kini ? ' disabled' : ''}>${AG.mode === 'bulan' ? 'Ke bulan ini' : 'Ke hari ini'}</button><button class="btn" type="button" data-newag>${ikon('tambah')}Tambah agenda</button></div>`;
+  v.innerHTML = `<label class="ck agmine"><input type="checkbox" id="agMine" ${AG.mine ? 'checked' : ''}> Hanya agenda yang saya hadiri</label>
 ${body}
-<div class="two">${isLay() ? `<div class="panel"><h2>Permintaan ruangan & konsumsi</h2><ul class="inbox">${req.map((a) => `<li class="msg mid"><div class="mh"><span class="tag mid">${a.layanan === 'diajukan' ? 'Diajukan oleh ' + esc(uName(a.oleh)) : `${LSTAT[a.layanan]}<span class="by">Diajukan oleh ${esc(uName(a.oleh))}</span>`}</span></div>${rowsH({ judul: a.judul, rows: layRows(a) })}<div class="acts">${a.layanan === 'diajukan' ? `<button class="btn sm" type="button" data-a="lproc" data-r="${esc(a.id)}">Proses</button>` : ''}<button class="btn sm" type="button" data-a="lsiap" data-r="${esc(a.id)}">Tandai siap</button><button class="btn sm g" type="button" data-a="ltolak" data-r="${esc(a.id)}">Tidak tersedia</button></div></li>`).join('') || '<li class="empty">Tidak ada permintaan yang menunggu.</li>'}</ul></div>` : ''}
-</div>`;
-  v.onclick = (e) => {
+`;
+  const klik = (e) => {
     if (e.target.closest('[data-newag]')) {
-      newAgenda(AG.mode === 'daftar' && AG.ref >= td ? AG.ref : '');
+      newAgenda(AG.mode === 'hari' && AG.ref >= td ? AG.ref : '');
       return;
     }
     if (e.target.closest('a')) return;
-    const am = e.target.closest('[data-am]');
-    if (am) {
-      AG.mode = am.dataset.am;
-      render();
-      return;
-    }
     const wh = e.target.closest('[data-dayv]');
     if (wh) {
       AG.ref = wh.dataset.dayv;
-      AG.mode = 'daftar';
+      AG.mode = 'hari';
       render();
       return;
     }
     const nv = e.target.closest('[data-nav]');
     if (nv) {
       const k = +nv.dataset.nav;
-      if (!k) AG.ref = AG.mode === 'daftar' ? td : tref;
-      else if (AG.mode === 'daftar') AG.ref = addDays(AG.ref, k);
-      else if (AG.mode === 'minggu') AG.ref = addDays(AG.ref, 7 * k);
+      if (AG.mode === 'jadwal') AG.awal = k ? addDays(AG.awal, k) : td;
+      else if (!k) AG.ref = td;
+      else if (AG.mode === 'hari') AG.ref = addDays(AG.ref, k);
       else {
         let y = +AG.ref.slice(0, 4),
           m = +AG.ref.slice(5, 7) + k;
@@ -672,8 +788,9 @@ ${body}
     }
     const dy = e.target.closest('[data-day]');
     if (dy) {
-      AG.ref = dy.dataset.day;
-      AG.mode = 'minggu';
+      AG.awal = dy.dataset.day;
+      AG.mode = 'jadwal';
+      AG.pilih = '';
       render();
       return;
     }
@@ -682,14 +799,34 @@ ${body}
       doAct(a.dataset.a, a.dataset.r);
       return;
     }
+    // Jadwal: kartu → panel rincian berganti (HP: lembar dari bawah)
+    const p = e.target.closest('[data-agp]');
+    if (p) {
+      AG.pilih = p.dataset.agp;
+      AG.lembar = true;
+      render();
+      return;
+    }
+    if (e.target.closest('[data-agtutup]')) {
+      AG.lembar = false;
+      $('agp')?.classList.remove('buka');
+      return;
+    }
+    const x = e.target.closest('[data-agx]');
+    if (x) {
+      aksiPanel(x, aById(AG.pilih));
+      return;
+    }
     const g = e.target.closest('[data-ag]');
     if (g) viewAgenda(g.dataset.ag);
   };
+  v.onclick = klik;
+  act.onclick = klik;
   v.querySelector('#agMine').onchange = (e) => {
     AG.mine = e.target.checked;
     render();
   };
-  const dI = v.querySelector('#agDay');
+  const dI = act.querySelector('#agDay');
   if (dI)
     dI.onchange = (e) => {
       if (e.target.value) {
@@ -704,6 +841,32 @@ ${body}
       viewAgenda(c.dataset.ag);
     }
   };
+}
+// tombol di panel rincian Jadwal: Tandai siap, Ubah jadwal, Salin undangan, Batalkan (klik dua kali)
+async function aksiPanel(x, a) {
+  if (!a) return;
+  const k = x.dataset.agx;
+  if (k === 'siap' || k === 'tolak') setLay(a.id, k === 'siap' ? 'siap' : 'ditolak');
+  else if (k === 'ubah') newAgenda('', a);
+  else if (k === 'salin') {
+    const t = undangan(a);
+    try {
+      await navigator.clipboard.writeText(t);
+      toast('Undangan tersalin.');
+    } catch (e) {
+      toast('Salin manual: ' + t);
+    }
+  } else if (k === 'batal') {
+    if (!x.dataset.arm) {
+      x.dataset.arm = '1';
+      x.textContent = 'Klik lagi untuk membatalkan';
+      return;
+    }
+    a.batal = true;
+    AG.pilih = '';
+    commit('membatalkan agenda', a.judul);
+    toast('Agenda dibatalkan.');
+  }
 }
 // cara kerja agenda, ditampilkan di Pengaturan › Panduan
 function panduanAgenda() {
