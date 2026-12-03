@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="id"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&amp;family=Barlow+Semi+Condensed:wght@500;600&amp;display=swap"><meta charset="utf-8">
+
+
+<style>
+body{margin:0;background:#F3F6F9}
+a{color:#0072B5}a:hover{color:#035C91}
+button,select,input{font:inherit;cursor:pointer}
+.sb-nav:hover{background:#EAF5FD !important}
+.kc:hover{border-color:#B3C1CD !important}
+.num{font-variant-numeric:tabular-nums}
+.fl{min-height:38px;padding:0 10px;border:1px solid #D3DDE6;border-radius:6px;background:#fff;color:#1A2530}
+:focus-visible{outline:2px solid #0072B5;outline-offset:2px}
+</style><style>
+body{margin:0}
+</style><title>Tugas — Kanban</title></head><body style="margin:0">
+<div style="font-family: Barlow, system-ui, sans-serif; color: #1A2530; font-size: 15px; line-height: 1.45; display: flex; flex-wrap: wrap; min-height: 100vh; background: #F3F6F9">
+<div style="flex: 1 1 272px; max-width: 100%; background: #F5FAFE; border-right: 1px solid #DCE9F3">
+
+<div style="width: 100%; min-height: 100%; background: #F5FAFE; box-sizing: border-box; padding: 20px 16px 18px; display: flex; flex-direction: column; gap: 22px; font-family: Barlow, system-ui, sans-serif; color: #1A2530; font-size: 15px; line-height: 1.4">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<div aria-hidden="true" style="width: 36px; height: 36px; border-radius: 8px; background: #00A2E9; display: grid; place-items: center; flex: none"><svg width="18" height="18" viewBox="0 0 24 24" fill="#FFD100"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></div>
+<div style="display: flex; flex-direction: column">
+<span style="font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 600; font-size: 19px; line-height: 1.1">Dashboard SPB</span>
+<span style="font-size: 13px; color: #55636F">Direktorat Biomassa</span>
+</div>
+</div>
+
+<nav aria-label="Menu utama" style="display: flex; flex-direction: column; gap: 2px">
+
+<a href="KotakMasuk.dc.html" aria-current="false" class="sb-nav" style="display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px; border-radius: 6px; text-decoration: none; color: #1A2530; background: transparent; box-shadow: none; font-weight: 500">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#55636F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5M5.5 5h13L21 13v6H3v-6z"></path></svg>
+<span style="flex: 1">Kotak masuk</span>
+<span style="font-size: 12px; font-weight: 600; color: #FFFFFF; background: #C0362A; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 4px; display: grid; place-items: center; font-variant-numeric: tabular-nums">4</span>
+</a>
+
+<a href="Tugas.dc.html" aria-current="page" class="sb-nav" style="display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px; border-radius: 6px; text-decoration: none; color: #035C91; background: #DDF0FC; box-shadow: inset 3px 0 0 #00A2E9; font-weight: 600">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0072B5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v7h-4z"></path></svg>
+<span style="flex: 1">Tugas</span>
+
+</a>
+
+<a href="Agenda.dc.html" aria-current="false" class="sb-nav" style="display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px; border-radius: 6px; text-decoration: none; color: #1A2530; background: transparent; box-shadow: none; font-weight: 500">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#55636F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"></path></svg>
+<span style="flex: 1">Agenda</span>
+
+</a>
+
+<a href="Main.dc.html" aria-current="false" class="sb-nav" style="display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px; border-radius: 6px; text-decoration: none; color: #1A2530; background: transparent; box-shadow: none; font-weight: 500">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#55636F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"></path></svg>
+<span style="flex: 1">Portofolio</span>
+
+</a>
+
+<a href="#" aria-current="false" class="sb-nav" style="display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px; border-radius: 6px; text-decoration: none; color: #1A2530; background: transparent; box-shadow: none; font-weight: 500">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#55636F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path></svg>
+<span style="flex: 1">Pengaturan</span>
+
+</a>
+
+</nav>
+
+<section aria-label="Ringkasan minggu ini" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px"><span style="font-weight: 600; font-size: 14px; color: #1A2530">Minggu ini</span><span style="font-size: 13px; color: #55636F; font-variant-numeric: tabular-nums">M49</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+
+<a href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; text-decoration: none; color: #1A2530">
+<span style="font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 600; font-size: 21px; line-height: 1.1; color: #1A2530; font-variant-numeric: tabular-nums">5/9</span>
+<span style="font-size: 12.5px; color: #55636F">target tercapai</span>
+</a>
+
+<a href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; text-decoration: none; color: #1A2530">
+<span style="font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 600; font-size: 21px; line-height: 1.1; color: #1A2530; font-variant-numeric: tabular-nums">23</span>
+<span style="font-size: 12.5px; color: #55636F">tugas open</span>
+</a>
+
+<a href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; text-decoration: none; color: #1A2530">
+<span style="font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 600; font-size: 21px; line-height: 1.1; color: #C0362A; font-variant-numeric: tabular-nums">2</span>
+<span style="font-size: 12.5px; color: #55636F">kendala</span>
+</a>
+
+<a href="#" style="display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; text-decoration: none; color: #1A2530">
+<span style="font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 600; font-size: 21px; line-height: 1.1; color: #C0362A; font-variant-numeric: tabular-nums">1</span>
+<span style="font-size: 12.5px; color: #55636F">lewat deadline</span>
+</a>
+
+</div>
+</section>
+
+<section aria-label="Tautan penting" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px"><span style="font-weight: 600; font-size: 14px; color: #1A2530">Tautan penting</span><a href="#" style="font-size: 13px; color: #0072B5; text-decoration: none">Kelola</a></div>
+
+<a href="https://bioenergi-plnepi.bio/" style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; text-decoration: none; color: #1A2530">
+<span aria-hidden="true" style="width: 32px; height: 32px; flex: none; border-radius: 6px; background: #DDF0FC; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0072B5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-weight: 600; font-size: 14px; line-height: 1.25">Bioenergy Dashboard PLTU 2026</span>
+<span style="font-size: 12.5px; color: #55636F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">bioenergi-plnepi.bio</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8FA3B3" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M9 5h10v10M19 5 6 18"></path></svg>
+</a>
+
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; text-decoration: none; color: #1A2530">
+<span aria-hidden="true" style="width: 32px; height: 32px; flex: none; border-radius: 6px; background: #D6F0DF; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#116B39" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-weight: 600; font-size: 14px; line-height: 1.25">Dashboard Kontrak Biomassa</span>
+<span style="font-size: 12.5px; color: #55636F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">SharePoint, folder Bu Anita</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8FA3B3" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M9 5h10v10M19 5 6 18"></path></svg>
+</a>
+
+<a href="https://yogadwiw-lgtm.github.io/kalkulator-trisakti/" style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; text-decoration: none; color: #1A2530">
+<span aria-hidden="true" style="width: 32px; height: 32px; flex: none; border-radius: 6px; background: #FFF1BF; display: grid; place-items: center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8A5200" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 7h6M9 12h1M14 12h1M9 16h1M14 16h1"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<span style="font-weight: 600; font-size: 14px; line-height: 1.25">Kalkulator Tarif Trucking</span>
+<span style="font-size: 12.5px; color: #55636F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">yogadwiw-lgtm.github.io</span>
+</span>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8FA3B3" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M9 5h10v10M19 5 6 18"></path></svg>
+</a>
+
+</section>
+
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 6px 0; border-top: 1px solid #DCE9F3">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 50%; background: #DDF0FC; color: #035C91; font-weight: 600; font-size: 14px; display: grid; place-items: center">AK</span>
+<span style="flex: 1; display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 14px; color: #1A2530">Akhmad Kunio</span><span style="font-size: 12.5px; color: #55636F">Manager Renstra Bio</span></span>
+<button type="button" aria-label="Menu akun: ganti password atau keluar" style="width: 36px; height: 36px; border: 1px solid #DCE9F3; border-radius: 6px; background: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="#55636F" aria-hidden="true"><circle cx="12" cy="5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="19" r="1.8"></circle></svg></button>
+</div>
+</div>
+
+</div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 32px; justify-content: flex-end; box-sizing: border-box; width: 100%; background: #FFFFFF; border-bottom: 1px solid #DDE5EC; font-family: Barlow, system-ui, sans-serif; color: #1A2530; font-size: 15px">
+<span style="color: #55636F; font-size: 14px">Kamis, 3 Desember 2026</span>
+<label style="display: flex; align-items: center; gap: 8px">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Portofolio</span>
+<select style="font: inherit; font-weight: 500; min-height: 40px; padding: 0 12px; border: 1px solid #D3DDE6; border-radius: 6px; background: #FFFFFF; color: #1A2530"><option>Semua portofolio</option><option>Biomassa</option><option>Bio-Charcoal</option><option>Waste Management</option><option>Biogas / BioCNG</option><option>De-dieselization</option><option>Bio-Hydrogen / Green Ammonia</option><option>Pendukung</option></select>
+</label>
+<button type="button" aria-label="Ganti ke tema gelap" style="width: 40px; height: 40px; border: 1px solid #D3DDE6; border-radius: 6px; background: #FFFFFF; display: grid; place-items: center; cursor: pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1A2530" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></button>
+<div role="group" aria-label="Bahasa" style="display: flex; padding: 3px; gap: 2px; border-radius: 6px; background: #E4EBF1">
+<button type="button" aria-pressed="true" style="border: 0; min-height: 34px; padding: 0 10px; border-radius: 4px; background: #FFFFFF; color: #1A2530; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; box-shadow: 0 1px 2px rgba(28, 36, 34, 0.12)">ID</button>
+<button type="button" aria-pressed="false" style="border: 0; min-height: 34px; padding: 0 10px; border-radius: 4px; background: transparent; color: #55636F; font: inherit; font-size: 14px; cursor: pointer">EN</button>
+</div>
+</header>
+
+<main style="padding: 26px 32px 48px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box; width: 100%">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 600; font-size: 32px; line-height: 1.1">Tugas</h1>
+<div role="tablist" aria-label="Tampilan tugas" style="display: flex; padding: 3px; gap: 2px; border-radius: 8px; background: #E4EBF1">
+<button role="tab" aria-selected="true" type="button" style="border: 0; min-height: 36px; padding: 0 16px; border-radius: 6px; background: #FFFFFF; color: #1A2530; font-weight: 600; box-shadow: 0 1px 2px rgba(28, 36, 34, 0.12)">Kanban</button>
+<button role="tab" aria-selected="false" type="button" style="border: 0; min-height: 36px; padding: 0 16px; border-radius: 6px; background: transparent; color: #55636F; font-weight: 500">Riwayat</button>
+<button role="tab" aria-selected="false" type="button" style="border: 0; min-height: 36px; padding: 0 16px; border-radius: 6px; background: transparent; color: #55636F; font-weight: 500">Beban kerja</button>
+</div>
+</div>
+<div style="margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid #D3DDE6; background: #FFFFFF; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A2530" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"></path></svg>Bahan rakor</button>
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 6px; border: 0; background: #0072B5; color: #FFFFFF; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tambah tugas</button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 14px; padding: 10px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 10px">
+<label style="display: flex; gap: 8px; align-items: center"><span style="color: #55636F">Target</span><select class="fl"><option>Target minggu ini</option><option>Semua</option><option>Tanpa target</option></select></label>
+<label style="display: flex; gap: 8px; align-items: center"><span style="color: #55636F">PIC</span><select class="fl"><option>Semua orang</option><option>Isna</option><option>Tutuko</option></select></label>
+<label style="display: flex; gap: 8px; align-items: center"><span style="color: #55636F">Dari</span><input type="date" class="fl" value="2026-11-30" style=""></label>
+<label style="display: flex; gap: 8px; align-items: center"><span style="color: #55636F">Sampai</span><input type="date" class="fl" value="2026-12-04" style=""></label>
+<label style="display: flex; gap: 8px; align-items: center; margin-left: auto"><input type="checkbox" checked="" style="width: 18px; height: 18px; accent-color: rgb(0, 114, 181);"> Kendala dan lewat deadline paling atas</label>
+</div>
+
+<div style="overflow-x: auto">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(240px, 1fr)); gap: 14px; align-items: start">
+
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: #E9EFF4">
+<div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #98A6B3"></span>
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Belum dimulai</h2>
+<span class="num" style="font-size: 13px; font-weight: 600; color: #3E4A55; background: #FFFFFF; padding: 0 7px; border-radius: 4px">3</span>
+<span style="margin-left: auto; font-size: 12.5px; color: #55636F"></span>
+</div>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">1.4-05</span>
+
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Rekap kebutuhan lahan jembatan timbang</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #DDF0FC; color: #035C91; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">IS</span>Isna</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>08/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">2.1-02</span>
+
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Kontak pemasok cangkang untuk uji karbonisasi</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFEBC7; color: #8A5200; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">TU</span>Tutuko</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>09/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">7.1-04</span>
+
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Rapikan daftar ruangan lantai 5</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #EBE3F7; color: #5B3E91; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">FI</span>Fikri</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>07/12</span>
+</div>
+</a>
+
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: #E9EFF4">
+<div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #0072B5"></span>
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">On progress</h2>
+<span class="num" style="font-size: 13px; font-weight: 600; color: #3E4A55; background: #FFFFFF; padding: 0 7px; border-radius: 4px">5</span>
+<span style="margin-left: auto; font-size: 12.5px; color: #55636F"></span>
+</div>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #F0B3A8; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">1.3-07</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">1.3/M49</span>
+<span style="margin-left: auto; padding: 0 6px; border-radius: 4px; background: #1A2530; color: #FFFFFF; font-weight: 600">Prioritas</span>
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><svg role="img" aria-label="Kendala" width="14" height="14" viewBox="0 0 24 24" fill="#C0362A" style="flex: none; margin-top: 2px"><path d="M5 2h2v20H5zM8 3h11l-2.5 4.5L19 12H8z"></path></svg><span>Survei lokasi TUKS Sampit</span></div>
+<div style="font-size: 13px; color: #A82A1E; background: #FDE1DC; padding: 5px 8px; border-radius: 5px">Menunggu jadwal dari Pelindo</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #DDF0FC; color: #035C91; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">IS</span>Isna</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #C0362A; font-weight: 600"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>lewat 2 hari</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #F0B3A8; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">4.2-06</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">4.2/M49</span>
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><svg role="img" aria-label="Kendala" width="14" height="14" viewBox="0 0 24 24" fill="#C0362A" style="flex: none; margin-top: 2px"><path d="M5 2h2v20H5zM8 3h11l-2.5 4.5L19 12H8z"></path></svg><span>Skenario pengumpulan kotoran terpusat vs tersebar</span></div>
+<div style="font-size: 13px; color: #A82A1E; background: #FDE1DC; padding: 5px 8px; border-radius: 5px">Data kandang kelompok 3 belum diterima</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFEBC7; color: #8A5200; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">TU</span>Tutuko</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>04/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">1.3-08</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">1.3/M49</span>
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Draf berita acara survei</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #DDF0FC; color: #035C91; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">IS</span>Isna</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>04/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">1.4-03</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">1.4/M49</span>
+<span style="margin-left: auto; padding: 0 6px; border-radius: 4px; background: #1A2530; color: #FFFFFF; font-weight: 600">Prioritas</span>
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Lengkapi TVV KKP hub</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #D6F0DF; color: #116B39; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">AK</span>Akhmad K.</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>04/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">6.1-03</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">6.1/M49</span>
+<span style="margin-left: auto; padding: 0 6px; border-radius: 4px; background: #1A2530; color: #FFFFFF; font-weight: 600">Prioritas</span>
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Draf nota dinas usulan harga Bio-H2</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #D6F0DF; color: #116B39; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">AK</span>Akhmad K.</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>04/12</span>
+</div>
+</a>
+
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: #E9EFF4">
+<div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #E09A12"></span>
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Menunggu review</h2>
+<span class="num" style="font-size: 13px; font-weight: 600; color: #3E4A55; background: #FFFFFF; padding: 0 7px; border-radius: 4px">2</span>
+<span style="margin-left: auto; font-size: 12.5px; color: #55636F">dinilai Manager</span>
+</div>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">1.3-09</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">1.3/M49</span>
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Kajian biaya sewa lahan stockpile</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFEBC7; color: #8A5200; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">TU</span>Tutuko</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>ditutup 03/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">6.1-02</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">6.1/M49</span>
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Banding harga H2 abu-abu dan biru</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFEBC7; color: #8A5200; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">TU</span>Tutuko</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>ditutup 03/12</span>
+</div>
+</a>
+
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: #E9EFF4">
+<div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 2px; background: #1A7A43"></span>
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Selesai</h2>
+<span class="num" style="font-size: 13px; font-weight: 600; color: #3E4A55; background: #FFFFFF; padding: 0 7px; border-radius: 4px">12</span>
+<span style="margin-left: auto; font-size: 12.5px; color: #55636F">30/11 – 04/12</span>
+</div>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">1.4-04</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">1.4/M49</span>
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Kapasitas jembatan timbang 3 PLTU</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #DDF0FC; color: #035C91; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">IS</span>Isna</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>oke 02/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">4.2-05</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">4.2/M49</span>
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Data populasi sapi per kelompok peternak</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFEBC7; color: #8A5200; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">TU</span>Tutuko</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>oke 02/12</span>
+</div>
+</a>
+
+<a href="#" class="kc" style="display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; background: #FFFFFF; border: 1px solid #DDE5EC; border-radius: 8px; color: #1A2530; text-decoration: none">
+<div style="display: flex; gap: 6px; align-items: center; font-size: 12.5px" class="num">
+<span style="color: #55636F">1.5-03</span>
+<span style="padding: 0 6px; border-radius: 4px; background: #DDF0FC; color: #035C91; font-weight: 600">1.5/M49</span>
+
+</div>
+<div style="display: flex; gap: 6px; font-weight: 600; line-height: 1.3"><span>Undangan rapat Kemendes PDT</span></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: #FFEBC7; color: #8A5200; font-size: 10.5px; font-weight: 600; display: grid; place-items: center">TU</span>Tutuko</span>
+<span class="num" style="display: flex; align-items: center; gap: 5px; color: #55636F; font-weight: 400"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>oke 03/12</span>
+</div>
+</a>
+
+</section>
+
+</div>
+</div>
+</main>
+</div>
+</div>
+
+
+</body></html>
