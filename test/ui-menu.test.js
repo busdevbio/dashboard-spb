@@ -144,7 +144,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   // Aturan & hak akses
   await p.goto(BASE + '/dashboard.html#akses'); await p.waitForSelector('.gold');
   const ak = await viewTxt(p);
-  ok('Aturan: tiga aturan emas sesuai spec', /Satu tugas, satu PIC, satu deadline/.test(ak) && /Ada kendala\? Tandai 🚩/.test(ak) && /Selesai atau tidak bisa\? Tutup dengan catatan, Manager menilai/.test(ak));
+  ok('Aturan: tiga aturan emas sesuai spec', /Satu tugas, satu PIC, satu deadline/.test(ak) && /Ada kendala\? Tandai kendala/.test(ak) && /Selesai atau tidak bisa\? Tutup dengan catatan, Manager menilai/.test(ak));
 
   console.log('Isna (anggota)');
   const q = await login('isna');

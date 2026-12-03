@@ -401,7 +401,7 @@ function allMsgs0() {
         c: ld > 3 ? 'lo' : 'mid',
         sg,
         d: t.tenggat,
-        teks: `${c} ${t.judul} lewat deadline ${dmy(t.tenggat)}. Geser deadline, tandai 🚩 kendala, atau tutup tugasnya.`,
+        teks: `${c} ${t.judul} lewat deadline ${dmy(t.tenggat)}. Geser deadline, tandai kendala, atau tutup tugasnya.`,
         act: buka,
       });
     // deadline 3 hari ke depan → PIC
@@ -721,7 +721,7 @@ function asgPanel() {
     .filter((t) => t.dibuatOleh === me.id || t.ditugaskanOleh === me.id)
     .sort((a, b) => !isOpen(a) - !isOpen(b) || (a.tenggat || '9').localeCompare(b.tenggat || '9'))
     .slice(0, 8);
-  return `<div class="panel"><h2>Penugasan dari Anda</h2><ul class="att">${L.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${kolName(kolomOf(t))}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}${isLate(t) ? ' · <span class="bad">lewat ' + lateDays(t) + ' hari</span>' : ''}${adaKendala(t) ? ' · 🚩' : ''}</span></button></li>`).join('') || '<li><p class="empty">Belum ada tugas yang Anda berikan.</p></li>'}</ul></div>`;
+  return `<div class="panel"><h2>Penugasan dari Anda</h2><ul class="att">${L.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${kolName(kolomOf(t))}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}${isLate(t) ? ' · <span class="bad">lewat ' + lateDays(t) + ' hari</span>' : ''}${adaKendala(t) ? ' · ' + bendera() : ''}</span></button></li>`).join('') || '<li><p class="empty">Belum ada tugas yang Anda berikan.</p></li>'}</ul></div>`;
 }
 const rowsH = (m) =>
   `${m.judul ? `<p class="mt">${esc(m.judul)}</p>` : ''}<dl class="mrows">${m.rows
@@ -730,7 +730,7 @@ const rowsH = (m) =>
     .join('')}</dl>`;
 const GOLD = [
   ['Satu tugas, satu PIC, satu deadline', 'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.'],
-  ['Ada kendala? Tandai 🚩 dan tulis butuh bantuan apa', 'Tulis juga dari siapa bantuannya, supaya bisa dibantu.'],
+  ['Ada kendala? Tandai kendala dan tulis butuh bantuan apa', 'Tulis juga dari siapa bantuannya, supaya bisa dibantu.'],
   [
     'Selesai atau tidak bisa? Tutup dengan catatan, Manager menilai',
     'Lampirkan link hasil bila ada. Manager memberi ✓ Sudah oke atau ↩ Belum oke dengan catatan.',

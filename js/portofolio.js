@@ -83,7 +83,7 @@ const urutTugasTarget = (a, b) =>
 function labelTarget(x) {
   const st = statusTarget(x);
   if (st === 'tercapai')
-    return `<span class="tgs tercapai" title="Tercapai ${esc(dmy(tglWIB(x.evalPada)))}">Tercapai ${dmyy(tglWIB(x.evalPada))}</span>`;
+    return `<span class="tgs tercapai" title="Tercapai ${esc(dmy(tglWIB(x.evalPada)))}"><span class="tgw">Tercapai</span> ${dmyy(tglWIB(x.evalPada))}</span>`;
   if (st === 'dibawa') {
     const baru = dibawaKe(x);
     return `<span class="tgs dibawa">Dibawa${baru ? ' ke ' + esc(mgLabel(baru.minggu)) : ''}</span>`;
@@ -185,7 +185,7 @@ function pfPapan(W, TT, m, luar) {
 <div class="ppr"><b class="num">${nOk}/${TT.length}</b><span>tugas untuk target sudah oke</span><b class="num${N.kd ? ' bad' : ''}">${N.kd}</b><span>${N.kd ? '<button type="button" class="ppln" data-ken="kendala">kendala aktif</button>' : 'kendala aktif'}</span>${m < mi ? `<b class="num">${A.p}</b><span>perlu keputusan</span>` : `<b class="num">${sisaHariKerja(m)}</b><span>hari kerja tersisa</span>`}</div>`
     : `<p class="ppkos">${m < mi ? 'Tidak ada target ' + esc(mgLabel(m)) : 'Belum ada target ' + (m === mi ? 'minggu ini' : esc(mgLabel(m)))}</p>`;
   return `<section class="papan" aria-label="Papan minggu ${esc(mgLabel(m))}"><div class="ppk">${kiri}${luar ? `<button type="button" class="ppln pplu" data-luar>${luar} tugas open di luar target</button>` : ''}</div>
-<div class="pph">${hari}<div class="ppd blm"><div class="ppdh"><b>Belum</b><span class="num">${blm.length} target</span></div>${blm.map((x) => keping(x, 'blm')).join('')}</div></div></section>`;
+<div class="pph">${hari}<div class="ppd blm"><div class="ppdh"><b>Belum</b><span class="num">${blm.length} target</span></div>${blm.map((x) => keping(x, 'blm')).join('')}</div></div>${W.length ? `<p class="pprh num">${nOk} dari ${TT.length} tugas oke. ${N.kd} kendala, ${m < mi ? A.p + ' perlu keputusan' : 'sisa ' + sisaHariKerja(m) + ' hari kerja'}.</p>` : ''}</section>`;
 }
 
 // ---- tampilan Minggu ini ----
