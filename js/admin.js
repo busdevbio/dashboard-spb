@@ -867,7 +867,7 @@ const PANDUAN = [
     [
       'Target mingguan per program: hasil yang ingin dicapai minggu ini dan progres tugasnya. Target tercapai otomatis saat semua tugasnya oke, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.',
       'Target = hasil yang ingin dicapai satu program dalam satu minggu (Senin–Jumat), dengan definisi "Selesai bila". Tugas dikaitkan ke target lewat form tugas.',
-      'Label "Tercapai" diikuti tanggal target tercapai (DD/MM/YYYY).',
+      'Label "Tercapai" diikuti tanggal target tercapai (DD/MM/YY).',
       'Gambaran portofolio untuk VP dan Direksi: target minggu ini, milestone, dan hal yang perlu perhatian atau keputusan.',
     ],
     () => panduanTarget(),

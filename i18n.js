@@ -475,7 +475,7 @@
     'Panduan': 'Guide',
     'Tema & data': 'Theme & data',
     'Bahan rakor & laporan mingguan': 'Meeting brief & weekly report',
-    'Label "Tercapai" diikuti tanggal target tercapai (DD/MM/YYYY).':
+    'Label "Tercapai" diikuti tanggal target tercapai (DD/MM/YY).':
       'The "Achieved" label is followed by the date the target was achieved (DD/MM/YYYY).',
     'Tema terang (bawaan) atau gelap dipilih lewat tombol bulan/matahari di bilah atas dan disimpan di browser ini. Di HP, menu, pilihan portofolio, tema, dan bahasa dibuka lewat tombol ☰.':
       'Choose the light (default) or dark theme with the moon/sun button in the top bar; the choice is saved in this browser. On a phone, the menu, portfolio choice, theme and language open from the ☰ button.',
@@ -1478,7 +1478,7 @@
       '$1 achieved · $2 carried over · $3 not achieved · $4 need a decision',
     ],
     [/^Tercapai (\d\d\/\d\d\/\d{4})$/, 'Achieved $1'],
-    [/^Tercapai (\d\d\/\d\d)$/, 'Achieved $1'],
+    [/^Tercapai (\d\d\/\d\d\/\d\d)$/, 'Achieved $1'],
     [/^Dibawa (\d+)×$/, 'Carried over $1×'],
     [/^(\d+) kendala$/, '$1 blocked'],
     [/^(\d+)\/(\d+) tercapai$/, '$1/$2 achieved'],

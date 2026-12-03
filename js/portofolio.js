@@ -83,7 +83,7 @@ const urutTugasTarget = (a, b) =>
 function labelTarget(x) {
   const st = statusTarget(x);
   if (st === 'tercapai')
-    return `<span class="tgs tercapai" title="Tercapai ${esc(dmy(tglWIB(x.evalPada)))}">Tercapai ${dmy(tglWIB(x.evalPada)).slice(0, 5)}</span>`;
+    return `<span class="tgs tercapai" title="Tercapai ${esc(dmy(tglWIB(x.evalPada)))}">Tercapai ${dmyy(tglWIB(x.evalPada))}</span>`;
   if (st === 'dibawa') {
     const baru = dibawaKe(x);
     return `<span class="tgs dibawa">Dibawa${baru ? ' ke ' + esc(mgLabel(baru.minggu)) : ''}</span>`;
