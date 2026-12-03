@@ -60,7 +60,7 @@ function stTugasTarget(t) {
   if (t.review === 'menunggu') return 'Menunggu review';
   return hasilName(t.hasilTutup) + (t.review === 'ok' ? ' · oke' : '');
 }
-// urutan: 🚩/lewat deadline → open (deadline terdekat) → menunggu review → selesai
+// urutan: kendala/lewat deadline → open (deadline terdekat) → menunggu review → selesai
 const rankTugasTarget = (t) => (isOpen(t) ? (adaKendala(t) || isLate(t) ? 0 : 1) : t.review === 'menunggu' ? 2 : 3);
 const urutTugasTarget = (a, b) =>
   rankTugasTarget(a) - rankTugasTarget(b) ||
@@ -93,10 +93,10 @@ function tcardT(x) {
         : '';
   const rows = T.map(
     (t) =>
-      `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code tgkd">${esc(tcode(t))}</td><td class="tj">${adaKendala(t) ? '🚩 ' : ''}<b>${esc(t.judul)}</b></td><td class="tpic">${esc(uName(t.pic))}</td><td class="nw tdl${isLate(t) ? ' bad' : ''}">${dmy(t.tenggat)}${isLate(t) ? ' · lewat ' + lateDays(t) + ' hari' : ''}</td><td class="nw tst">${esc(stTugasTarget(t))}</td></tr>`,
+      `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code tgkd">${esc(tcode(t))}</td><td class="tj">${adaKendala(t) ? BENDERA + ' ' : ''}<b>${esc(t.judul)}</b></td><td class="tpic">${esc(uName(t.pic))}</td><td class="nw tdl${isLate(t) ? ' bad' : ''}">${dmy(t.tenggat)}${isLate(t) ? ' · lewat ' + lateDays(t) + ' hari' : ''}</td><td class="nw tst">${esc(stTugasTarget(t))}</td></tr>`,
   ).join('');
   // kanan: progres + aksi Manager
-  let kanan = `<span class="tgpr"><span class="pb"><i style="width:${T.length ? ((nOk / T.length) * 100).toFixed(1) : 0}%"></i></span><b>${nOk}/${T.length} tugas oke</b>${kd ? ` <span class="bad">· 🚩 ${kd}</span>` : ''}</span>`;
+  let kanan = `<span class="tgpr"><span class="pb"><i style="width:${T.length ? ((nOk / T.length) * 100).toFixed(1) : 0}%"></i></span><b>${nOk}/${T.length} tugas oke</b>${kd ? ` <span class="bad">· ${BENDERA} ${kd}</span>` : ''}</span>`;
   kanan += labelTarget(x);
   if (st === 'tercapai') {
     if (x.otomatis) kanan += '<small class="note">otomatis: semua tugas oke</small>';
@@ -137,7 +137,7 @@ function pfProgres(W, TT, m) {
     kd = TT.filter(adaKendala).length;
   if (!W.length)
     return `<div class="panel pfpr"><p class="pfpr1"><b>${m < mi ? 'Tidak ada target pada minggu ini' : 'Belum ada target ' + (m === mi ? 'minggu ini' : mgLabel(m))}</b></p></div>`;
-  const tugas = `Tugas untuk target: ${nOk} dari ${TT.length} oke · 🚩 ${kd} kendala${m === mi ? ' · sisa ' + sisaHariKerja(m) + ' hari kerja' : ''}`,
+  const tugas = `Tugas untuk target: ${nOk} dari ${TT.length} oke · ${kd} kendala${m === mi ? ' · sisa ' + sisaHariKerja(m) + ' hari kerja' : ''}`,
     lalu =
       m < mi
         ? `<p class="note pfpr2">${nTc} tercapai · ${n('dibawa')} dibawa · ${n('tidak_tercapai')} tidak tercapai · ${W.filter((x) => !x.hasil).length} perlu keputusan</p>`
@@ -524,7 +524,7 @@ function openTargetRinci(ids) {
         return `<section class="tgd"><p><span class="code">${esc(kodeTarget(x))}</span> ${labelTarget(x) || `<span class="tgs ${st}">${stgName(st)}</span>`}${x.milestone ? ' <span class="msk" title="Milestone">◆</span>' : ''}${x.kaliDibawa ? ` <span class="tgb">dibawa ${x.kaliDibawa}×</span>` : ''} <span class="note">${esc(gLabel(gById(x.prog) || { nama: '' }))} · ${mgRentang(x.minggu)} · PIC ${esc(uName(x.pic))}</span></p>
 <p class="tgsas">${esc(x.sasaran)}</p><p class="note"><b>Selesai bila:</b> ${esc(x.selesaiBila)}</p>
 ${x.hasil === 'tercapai' ? `<p class="note">${x.otomatis ? 'Tercapai otomatis: semua tugas oke' : 'Ditandai tercapai oleh ' + esc(uName(x.evalOleh))} · ${esc(wib(x.evalPada))}</p>` : ''}${x.hasil && x.hasil !== 'tercapai' ? `<p><b>Hasil:</b> ${stgName(x.hasil)}${x.catatanEval ? ' — ' + esc(x.catatanEval) : ''} <span class="note">(${esc(uName(x.evalOleh))}, ${esc(wib(x.evalPada))})</span></p>` : ''}${baru ? `<p class="note">Dibawa ke ${esc(kodeTarget(baru))}</p>` : ''}${x.asal && tgById(x.asal) ? `<p class="note">Dibawa dari ${esc(kodeTarget(tgById(x.asal)))}</p>` : ''}
-${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${dmy(t.tenggat)} · ${esc(stTugasTarget(t))}${adaKendala(t) ? ' · 🚩' : ''}</span></button></li>`).join('')}</ul>` : '<p class="note">Belum ada tugas untuk target ini.</p>'}
+${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${dmy(t.tenggat)} · ${esc(stTugasTarget(t))}${adaKendala(t) ? ' · ' + BENDERA : ''}</span></button></li>`).join('')}</ul>` : '<p class="note">Belum ada tugas untuk target ini.</p>'}
 <div class="row"><button type="button" class="btn g sm" data-lihat="${esc(x.id)}">Lihat di Minggu ini</button>${mgr && !x.hasil ? `<button type="button" class="btn sm" data-rok="${esc(x.id)}">Tandai tercapai</button><button type="button" class="btn g sm" data-ubh="${esc(x.id)}">Ubah target</button>` : ''}${mgr && x.hasil === 'tercapai' ? `<button type="button" class="btn g sm" data-rbatal="${esc(x.id)}">Batalkan tercapai</button>` : ''}${mgr && bisaPutus(x) ? `<button type="button" class="btn g sm" data-rput="${esc(x.id)}">Putuskan…</button>` : ''}</div></section>`;
       },
     ).join('')}<div class="row act"><button class="btn g" type="button" data-close>Tutup</button></div></div>`,

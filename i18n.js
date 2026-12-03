@@ -80,7 +80,6 @@
     // ---- target mingguan langkah 3: Ringkasan eksekutif, tab Tugas, Kotak masuk, sidebar, rakor, laporan, aturan ----
     'Target minggu ini': "This week's targets",
     'tercapai': 'achieved',
-    'Kendala 🚩': 'Blockers 🚩',
     'Progres target minggu ini': "This week's target progress",
     'Peta program': 'Program map',
     'Open': 'Open',
@@ -204,7 +203,7 @@
     'Satu tugas, satu PIC, satu deadline': 'One task, one PIC, one deadline',
     'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.':
       'Deadlines may be moved when needed; the original deadline stays on record.',
-    'Ada kendala? Tandai 🚩 dan tulis butuh bantuan apa': 'Stuck? Flag 🚩 and write what help you need',
+    'Ada kendala? Tandai dan tulis butuh bantuan apa': 'Stuck? Flag it and write what help you need',
     'Tulis juga dari siapa bantuannya, supaya bisa dibantu.': 'Also write who should help, so someone can.',
     'Selesai atau tidak bisa? Tutup dengan catatan, Manager menilai':
       "Done or can't be done? Close it with a note; the Manager reviews",
@@ -239,7 +238,6 @@
     'Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.':
       'A task counts as done once it is closed and the Manager marks it Approved.',
     'tugas open': 'open tasks',
-    '🚩 kendala': '🚩 blockers',
     'lewat deadline': 'past deadline',
     'Belum ada milestone terjadwal': 'No milestone scheduled yet',
     'Selesai & oke 7 hari terakhir': 'Done & approved, last 7 days',
@@ -280,14 +278,14 @@
       'Creates tasks for themselves (they are the PIC automatically).',
     'Menggeser deadline bila perlu; setiap pergeseran tercatat dan deadline awal tetap disimpan.':
       'Moves deadlines when needed; every change is recorded and the original deadline is kept.',
-    'Menandai 🚩 kendala beserta bantuan yang dibutuhkan.': 'Flags 🚩 blockers with the help needed.',
+    'Menandai kendala beserta bantuan yang dibutuhkan.': 'Flags blockers with the help needed.',
     'Menutup tugas: Selesai atau Tidak bisa diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.':
       "Closes tasks: Done or Couldn't be done, always with a note (what was achieved or the reason). Attaches a result link if there is one.",
     'Mengajukan pengalihan PIC ke Manager bila perlu.': 'Asks the Manager to reassign the PIC when needed.',
-    'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala 🚩.':
-      "Does not assign tasks to colleagues. Need a colleague's help? Write it in the 🚩 blocker.",
+    'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala.':
+      "Does not assign tasks to colleagues. Need a colleague's help? Write it in the blocker.",
     'Mengubah judul, program, mulai, deadline, catatan, link': 'Change title, program, start, deadline, notes, link',
-    'Menandai dan menghapus kendala 🚩': 'Flag and clear 🚩 blockers',
+    'Menandai dan menghapus kendala': 'Flag and clear blockers',
     'Menutup tugas (Selesai / Tidak bisa)': "Close tasks (Done / Couldn't)",
     'Menilai tugas yang ditutup (✓ / ↩)': 'Review closed tasks (✓ / ↩)',
     'Lewat deadline lebih dari 3 hari, atau kendala lebih dari 5 hari kerja':
@@ -357,14 +355,13 @@
     '↗ Buka link file': '↗ Open file link',
     '↗ Link hasil': '↗ Result link',
     'Ubah / teratasi': 'Edit / resolved',
-    '🚩 Kendala': '🚩 Blocker',
     'Tutup tugas': 'Close task',
     'Menunggu review Manager': 'Awaiting Manager review',
     'Apa kendalanya dan butuh bantuan siapa?': 'What is the blocker and whose help is needed?',
     'Kendala teratasi': 'Blocker resolved',
     'Kendala teratasi.': 'Blocker resolved.',
     'Kendala wajib diisi.': 'The blocker must be filled in.',
-    'Kendala tersimpan 🚩': 'Blocker saved 🚩',
+    'Kendala tersimpan': 'Blocker saved',
     'Hasil': 'Result',
     '(opsional)': '(optional)',
     '(wajib: alasan tidak bisa diselesaikan)': '(required: why it could not be completed)',
@@ -393,7 +390,7 @@
     'Deadline harus sama dengan atau setelah tanggal mulai.': 'The deadline must be on or after the start date.',
     'Link harus diawali https://': 'Links must start with https://',
     'Tampilkan yang sudah ditutup': 'Show closed tasks',
-    '🚩 garis merah putus-putus: ada kendala': '🚩 dashed red line: has a blocker',
+    'garis merah putus-putus: ada kendala': 'dashed red line: has a blocker',
     'Bingkai merah: lewat deadline': 'Red frame: past deadline',
     'Garis tipis: deadline awal': 'Thin line: original deadline',
     'Geser batang untuk memindahkan jadwal, tarik ujung kiri atau kanan untuk mengubah tanggal mulai atau deadline (tercatat di riwayat). Klik batang untuk membuka rincian.':
@@ -1434,9 +1431,9 @@
     [/^(\d+)\/(\d+) target tercapai$/, '$1/$2 targets achieved'],
     [/^(\d+) tugas open di luar target$/, '$1 open tasks outside targets'],
     [
-      /^Tugas untuk target: (\d+) dari (\d+) oke · 🚩 (\d+) kendala(?: · sisa (\d+) hari kerja)?$/,
+      /^Tugas untuk target: (\d+) dari (\d+) oke · (\d+) kendala(?: · sisa (\d+) hari kerja)?$/,
       (m, a, b, k, h) =>
-        `Tasks for targets: ${a} of ${b} approved · 🚩 ${k} blockers` + (h ? ` · ${h} working days left` : ''),
+        `Tasks for targets: ${a} of ${b} approved · ${k} blockers` + (h ? ` · ${h} working days left` : ''),
     ],
     [
       /^(\d+) tercapai · (\d+) dibawa · (\d+) tidak tercapai · (\d+) perlu keputusan$/,
@@ -1471,7 +1468,10 @@
       'Deadline is outside target week $1 (Friday $2). You can still save.',
     ],
     [/^Milestone ◆ tercapai (\d+) dari (\d+)/, 'Milestones ◆ met $1 of $2'],
-    [/^(\d+) program · (\d+) tugas open · 🚩 (\d+) · lewat (\d+)$/, '$1 programs · $2 open tasks · 🚩 $3 · overdue $4'],
+    [
+      /^(\d+) program · (\d+) tugas open · kendala (\d+) · lewat (\d+)$/,
+      '$1 programs · $2 open tasks · blockers $3 · overdue $4',
+    ],
     [/ — tidak ada aktivitas sejak (\S+)$/, ' — no activity since $1'],
     [/^Target (M\d+.*)$/, 'Target $1'],
     [/^Hapus tugas (\d+\.\d+-\d+)$/, 'Delete task $1'],
@@ -1488,7 +1488,7 @@
     [/ · lewat (\d+) hari$/, ' · $1 days past'],
     [/^lewat (\d+) hari$/, '$1 days past'],
     [/^sejak (\S+)$/, 'since $1'],
-    [/^(\d+) tugas ada kendala 🚩$/, '$1 tasks have a blocker 🚩'],
+    [/^(\d+) tugas ada kendala$/, '$1 tasks have a blocker'],
     [/^(\d+) tugas lewat deadline$/, '$1 tasks past deadline'],
     [
       /^Ditutup minggu ini: (\d+) selesai · (\d+) tidak bisa diselesaikan\.$/,
@@ -1514,8 +1514,8 @@
       ': the Manager reviews closed tasks within 1 working day.',
     ],
     [
-      /^: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala 🚩\.$/,
-      ': team members close finished tasks, move deadlines that need it, and flag 🚩 blockers.',
+      /^: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala\.$/,
+      ': team members close finished tasks, move deadlines that need it, and flag blockers.',
     ],
     [
       /^: dibuka dari Bahan rakor; bahas hanya kendala, lewat deadline, dan keputusan yang dibutuhkan\.$/,
@@ -1572,7 +1572,7 @@
       /: (\d+) tugas lewat deadline\. Cek apakah perlu dibantu atau dialihkan\./,
       ': $1 tasks past deadline. Check whether they need help or reassignment.',
     ],
-    [/: (\d+) tugas ada kendala 🚩\./, ': $1 tasks have a blocker 🚩.'],
+    [/: (\d+) tugas ada kendala\./, ': $1 tasks have a blocker.'],
     [/^(\d+) tugas open belum punya PIC\.$/, '$1 open tasks have no PIC.'],
     [/^Lewat · /, 'Overdue · '],
     [/^Menunggu (\d+\.\d+-\d+)$/, 'Waiting for $1'],

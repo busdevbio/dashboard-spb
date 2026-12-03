@@ -5,6 +5,9 @@ const esc = (s) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
+// ikon bendera kendala (pengganti emoji 🚩): SVG garis 1,8 px, warna --block lewat .ikb; dibaca "Kendala" oleh pembaca layar
+const BENDERA =
+  '<svg class="ikb" viewBox="0 0 24 24" role="img" aria-label="Kendala" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></svg>';
 const today = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const dd = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);

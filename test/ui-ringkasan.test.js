@@ -86,8 +86,9 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   ok(`Portofolio: ${A.tc} dari ${A.y} target tercapai`, pf.includes(`${A.tc} dari ${A.y} target tercapai`), pf);
   const idx = (await p.innerText('#idx')).replace(/\s+/g, ' ');
   ok(
-    'sidebar: "Target minggu ini x/y tercapai" lalu "Tugas open n · 🚩 n · lewat n"',
-    new RegExp(`^Target minggu ini ${A.tc}/${A.y} tercapai Tugas open \\d+ · 🚩 \\d+ · lewat \\d+`).test(idx) &&
+    'sidebar: "Target minggu ini x/y tercapai" lalu "Tugas open n · (ikon kendala) n · lewat n"',
+    new RegExp(`^Target minggu ini ${A.tc}/${A.y} tercapai Tugas open \\d+ · \\d+ · lewat \\d+`).test(idx) &&
+      !!(await p.$('#idx .ikb')) &&
       !/Milestone/.test(idx),
     idx,
   );
@@ -103,9 +104,9 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   );
   const kp = await p.$$eval('.kpis .kp', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ')));
   ok(
-    'empat kotak: Kendala 🚩 (n · x > 5 hari kerja) · Lewat deadline (n · x > 3 hari) · Progres target x/y · Arahan',
+    'empat kotak: Kendala (ikon) (n · x > 5 hari kerja) · Lewat deadline (n · x > 3 hari) · Progres target x/y · Arahan',
     kp.length === 4 &&
-      /^Kendala 🚩 \d+ · \d+ > 5 hari kerja/.test(kp[0]) &&
+      /^Kendala \d+ · \d+ > 5 hari kerja/.test(kp[0]) &&
       /^Lewat deadline \d+ · \d+ > 3 hari/.test(kp[1]) &&
       kp[2].includes(`Progres target minggu ini ${A.tc} / ${A.y} tercapai`) &&
       kp[2].includes(`dibawa ${AL.d} · tidak ${AL.t} · perlu keputusan ${AL.p}`) &&
@@ -136,9 +137,10 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     [peta, harus],
   );
   ok(
-    'Peta program: kolom Program · Target minggu ini · Open · 🚩 · Lewat · Aktivitas terakhir; status target',
+    'Peta program: kolom Program · Target minggu ini · Open · (ikon kendala) · Lewat · Aktivitas terakhir; status target',
     (await p.$$eval('.ppt-t thead th', (L) => L.map((e) => e.textContent).join('|'))) ===
-      'Program|Target minggu ini|Open|🚩|Lewat|Aktivitas terakhir' &&
+      'Program|Target minggu ini|Open||Lewat|Aktivitas terakhir' &&
+      !!(await p.$('.ppt-t thead th .ikb')) &&
       /Tercapai/.test(await p.textContent('.ppt-t')) &&
       /Berjalan/.test(await p.textContent('.ppt-t')),
   );

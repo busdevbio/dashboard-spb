@@ -14,7 +14,7 @@ function rakorData() {
     return {
       g,
       n: P.length,
-      // angka fakta (tanpa RAG): open · 🚩 · lewat deadline
+      // angka fakta (tanpa RAG): open · kendala · lewat deadline
       nOpen: O.length,
       nKd: O.filter(adaKendala).length,
       nLt: O.filter(isLate).length,
@@ -122,10 +122,10 @@ function rakor() {
   tgSec('Target minggu ini (' + mgLabel(R.mi) + ')', `${R.AI.tc} dari ${R.AI.y} target tercapai`, R.tgI, (x) => {
     const A = tugasTarget(x.id),
       k = A.filter(adaKendala).length;
-    return `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — PIC ${uName(x.pic)}; ${A.filter(selesaiOk).length}/${A.length} tugas oke${k ? '; 🚩 ' + k : ''}${x.kaliDibawa ? '; dibawa ' + x.kaliDibawa + '×' : ''}; ${x.hasil === 'tercapai' ? hasilTargetTeks(x) : 'belum tercapai'}`;
+    return `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — PIC ${uName(x.pic)}; ${A.filter(selesaiOk).length}/${A.length} tugas oke${k ? '; kendala ' + k : ''}${x.kaliDibawa ? '; dibawa ' + x.kaliDibawa + '×' : ''}; ${x.hasil === 'tercapai' ? hasilTargetTeks(x) : 'belum tercapai'}`;
   });
   R.grp.forEach((x) => {
-    const st = `${x.n} program · ${x.nOpen} tugas open · 🚩 ${x.nKd} · lewat ${x.nLt}`;
+    const st = `${x.n} program · ${x.nOpen} tugas open · kendala ${x.nKd} · lewat ${x.nLt}`;
     const sec = [
       [
         'Selesai & oke 7 hari terakhir',
@@ -135,7 +135,7 @@ function rakor() {
         ),
       ],
       [
-        '🚩 Kendala',
+        'Kendala',
         x.kd.map(
           (t) =>
             `${tcode(t)} ${t.judul} — ${pic(t)}; sejak ${dmy(tglWIB(t.terhambatSejak))}${isLate(t) ? '; lewat deadline ' + lateDays(t) + ' hari' : ''}; ${t.alasan}`,
@@ -259,7 +259,7 @@ function lapSlides(uids, from, to) {
     return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span>${team ? esc(uName(t.pic)) + ' · ' : ''}ditutup ${dmy(tglTutup(t))} · ${lt ? 'telat ' + lt + ' hari dari deadline awal' : 'tepat waktu'}</span></td><td class="nw">${hasilName(t.hasilTutup)}<br><span class="${t.review === 'ok' ? '' : 'bad'}">${t.review === 'ok' ? 'Sudah oke' : 'Menunggu review'}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td></tr>`;
   };
   const probRow = (t) =>
-    `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${team ? '<br><span>' + esc(uName(t.pic)) + '</span>' : ''}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}${isLate(t) ? '<br>lewat ' + lateDays(t) + ' hari' : ''}</td><td class="kes">${adaKendala(t) ? '🚩 ' + esc(t.alasan) + '<br><span>sejak ' + dmy(tglWIB(t.terhambatSejak)) + '</span>' : '–'}</td></tr>`;
+    `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${team ? '<br><span>' + esc(uName(t.pic)) + '</span>' : ''}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}${isLate(t) ? '<br>lewat ' + lateDays(t) + ' hari' : ''}</td><td class="kes">${adaKendala(t) ? BENDERA + ' ' + esc(t.alasan) + '<br><span>sejak ' + dmy(tglWIB(t.terhambatSejak)) + '</span>' : '–'}</td></tr>`;
   const planRow = (t) =>
     `<tr><td class="nw">${esc(tcode(t))}</td><td>${esc(t.judul)}${t.prioritas === 'tinggi' ? ' <em>★</em>' : ''}</td>${team ? `<td>${esc(uName(t.pic))}</td>` : ''}<td class="nw">${dmy(t.mulai)}</td><td class="nw">${dmy(t.tenggat)}</td></tr>`;
   const kartu = (l, v, c) => `<div class="skpi${c && v ? ' ' + c : ''}"><span>${l}</span><b>${v}</b></div>`;
@@ -273,10 +273,10 @@ function lapSlides(uids, from, to) {
   // 1. ringkasan
   S0(
     `Ringkasan · ${nm}`,
-    `<p class="stg"><b>Target tercapai ${AW.tc} dari ${AW.y}</b> · ${esc(mgLabel(senin(from)))}${team ? '' : ' (target dengan PIC ' + esc(D[0].u.nama) + ')'}${AW.y && AW.tc < AW.y ? ` · ${AW.p} belum tercapai${AW.d ? ' · ' + AW.d + ' dibawa' : ''}${AW.t ? ' · ' + AW.t + ' tidak tercapai' : ''}` : ''}</p><div class="skpis">${kartu('Tugas open', sum('open'))}${kartu('Ditutup minggu ini', sum('tutup'))}${kartu('🚩 Kendala', sum('kd'), 'bad')}${kartu('Lewat deadline', sum('late'), 'bad')}</div><p class="ssub">Ditutup minggu ini: ${sum('sel')} selesai · ${sum('tb')} tidak bisa diselesaikan.</p>${
+    `<p class="stg"><b>Target tercapai ${AW.tc} dari ${AW.y}</b> · ${esc(mgLabel(senin(from)))}${team ? '' : ' (target dengan PIC ' + esc(D[0].u.nama) + ')'}${AW.y && AW.tc < AW.y ? ` · ${AW.p} belum tercapai${AW.d ? ' · ' + AW.d + ' dibawa' : ''}${AW.t ? ' · ' + AW.t + ' tidak tercapai' : ''}` : ''}</p><div class="skpis">${kartu('Tugas open', sum('open'))}${kartu('Ditutup minggu ini', sum('tutup'))}${kartu('Kendala', sum('kd'), 'bad')}${kartu('Lewat deadline', sum('late'), 'bad')}</div><p class="ssub">Ditutup minggu ini: ${sum('sel')} selesai · ${sum('tb')} tidak bisa diselesaikan.</p>${
       team
         ? tbl(
-            ['Anggota', 'Open', 'Ditutup (Selesai / Tidak bisa)', '🚩', 'Lewat deadline'],
+            ['Anggota', 'Open', 'Ditutup (Selesai / Tidak bisa)', 'Kendala', 'Lewat deadline'],
             D.map(
               (x) =>
                 `<tr><td><b>${esc(x.u.nama)}</b></td><td class="c">${x.open.length}</td><td class="c">${x.tutup.length} (${x.sel.length} / ${x.tb.length})</td><td class="c ${x.kd.length ? 'bad' : ''}">${x.kd.length}</td><td class="c ${x.late.length ? 'bad' : ''}">${x.late.length}</td></tr>`,
@@ -459,7 +459,7 @@ function vTim(v) {
   R.filter((r) => r.lt >= 2).forEach((r) =>
     ins.push(`<b>${esc(r.u.nama)}</b>: ${r.lt} tugas lewat deadline. Cek apakah perlu dibantu atau dialihkan.`),
   );
-  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} tugas ada kendala 🚩.`));
+  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} tugas ada kendala.`));
   R.filter((r) => r.heat.every((x) => x === 0)).forEach((r) =>
     ins.push(`<b>${esc(r.u.nama)}</b> belum punya tugas open 2 minggu ke depan, bisa menerima tugas baru.`),
   );
@@ -474,7 +474,7 @@ ${
         .join('')}</ul></div>`
     : ''
 }
-<div class="panel scroll" style="margin-bottom:14px"><h2>Tugas open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Tugas open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">🚩 Kendala</th><th class="c" title="Persentase tugas open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Tugas ditutup dan sudah oke per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
+<div class="panel scroll" style="margin-bottom:14px"><h2>Tugas open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Tugas open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">${BENDERA} Kendala</th><th class="c" title="Persentase tugas open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Tugas ditutup dan sudah oke per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
     (
       r,
     ) => `<tr class="rw" data-pic="${esc(r.u.id)}" tabindex="0"><td><b>${esc(r.u.nama)}</b><br><span class="note">${esc(r.u.jabatan || roleName(r.u.role))}</span></td>

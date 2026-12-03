@@ -232,14 +232,14 @@ function card(t) {
       ? `<a class="cb" href="${esc(lk)}" target="_blank" rel="noopener" title="Buka link di tab baru">↗ Link</a>`
       : '',
     open && can.kendala(t)
-      ? `<button type="button" class="cb${kd ? ' on' : ''}" data-kd title="${kd ? 'Ubah kendala' : 'Tandai kendala'}" aria-label="${kd ? 'Ubah kendala' : 'Tandai kendala'}">🚩</button>`
+      ? `<button type="button" class="cb${kd ? ' on' : ''}" data-kd title="${kd ? 'Ubah kendala' : 'Tandai kendala'}" aria-label="${kd ? 'Ubah kendala' : 'Tandai kendala'}">${BENDERA}</button>`
       : '',
     open && can.tutup(t) ? '<button type="button" class="cb" data-tutup>Tutup</button>' : '',
     k === 'menunggu_review' && can.review()
       ? '<button type="button" class="cb ok" data-rv="ok" title="Sudah oke">✓</button><button type="button" class="cb" data-rv="back" title="Belum oke">↩</button>'
       : '',
   ].join('');
-  return `<article class="cd${kd ? ' kend' : ''}${late ? ' late' : ''}" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(tcode(t) + ' ' + t.judul)}"><div class="ct"><span class="code">${esc(tcode(t))}</span><span class="mp" style="--c:${esc(colorOf(t.subgrup))}">${esc(g ? g.nama : '')}</span>${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}${open ? '' : `<span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span>`}</div><h3>${esc(t.judul)}</h3>${kd ? `<p class="kdl">🚩 ${esc(t.alasan)} · sejak ${tglPendek(tglWIB(t.terhambatSejak))}</p>` : ''}${open && t.reviewCatatan ? `<p class="rvl">↩ ${esc(t.reviewCatatan)}</p>` : ''}<div class="cf">${
+  return `<article class="cd${kd ? ' kend' : ''}${late ? ' late' : ''}" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(tcode(t) + ' ' + t.judul)}"><div class="ct"><span class="code">${esc(tcode(t))}</span><span class="mp" style="--c:${esc(colorOf(t.subgrup))}">${esc(g ? g.nama : '')}</span>${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}${open ? '' : `<span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span>`}</div><h3>${esc(t.judul)}</h3>${kd ? `<p class="kdl">${BENDERA} ${esc(t.alasan)} · sejak ${tglPendek(tglWIB(t.terhambatSejak))}</p>` : ''}${open && t.reviewCatatan ? `<p class="rvl">↩ ${esc(t.reviewCatatan)}</p>` : ''}<div class="cf">${
     !tgLabel(t)
       ? `<span class="who">${esc(uName(t.pic))} · ${tg}</span>`
       : btn
@@ -284,7 +284,7 @@ function drawTasks() {
   if (TF.layout === 'daftar') {
     const baris = (t) => {
       const x = t.target && tgById(t.target);
-      return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b></td><td>${esc(gById(t.subgrup)?.nama || '')}</td><td class="nw">${x ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>` : '<span class="note">–</span>'}</td><td>${esc(uName(t.pic))}</td><td class="nw">${dmy(t.mulai)}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c">${adaKendala(t) ? `<span title="${esc(t.alasan)}">🚩</span>` : ''}</td><td class="nw">${kolName(kolomOf(t))}${isOpen(t) ? '' : ' · ' + hasilName(t.hasilTutup)}</td></tr>`;
+      return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b></td><td>${esc(gById(t.subgrup)?.nama || '')}</td><td class="nw">${x ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>` : '<span class="note">–</span>'}</td><td>${esc(uName(t.pic))}</td><td class="nw">${dmy(t.mulai)}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c">${adaKendala(t) ? `<span title="${esc(t.alasan)}">${BENDERA}</span>` : ''}</td><td class="nw">${kolName(kolomOf(t))}${isOpen(t) ? '' : ' · ' + hasilName(t.hasilTutup)}</td></tr>`;
     };
     const urut = (a, b) =>
       tcode(a).localeCompare(tcode(b), undefined, { numeric: true }) ||
@@ -302,7 +302,7 @@ function drawTasks() {
       }).join('');
     } else rows = [...L].sort(urut).map(baris).join('');
     $('tbody').innerHTML =
-      `<div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>Program</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">🚩</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
+      `<div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>Program</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${BENDERA}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
     return;
   }
   const d14 = addDays(today(), -14),
@@ -315,7 +315,7 @@ function drawTasks() {
         k === 'belum_dimulai' || k === 'on_progress' ? urutTugas : urutTutup,
       ),
       nk = k === 'on_progress' ? it.filter(adaKendala).length : 0;
-    return `<div class="col" data-kol="${k}"><div class="ch"><i class="dot k-${k}"></i><b>${l}</b><span class="n"${k === 'selesai' && !(R.dari || R.sampai) ? ' title="Selesai 14 hari terakhir"' : ''}>${it.length}${nk ? ' · 🚩 ' + nk : ''}</span></div><div class="cl">${it.map(card).join('') || '<p class="empty">Kosong</p>'}${k === 'selesai' && lama ? `<button type="button" class="lk oldd" data-hist>${lama} tugas ditutup lebih dari 14 hari lalu · lihat Riwayat</button>` : ''}</div></div>`;
+    return `<div class="col" data-kol="${k}"><div class="ch"><i class="dot k-${k}"></i><b>${l}</b><span class="n"${k === 'selesai' && !(R.dari || R.sampai) ? ' title="Selesai 14 hari terakhir"' : ''}>${it.length}${nk ? ' · ' + BENDERA + ' ' + nk : ''}</span></div><div class="cl">${it.map(card).join('') || '<p class="empty">Kosong</p>'}${k === 'selesai' && lama ? `<button type="button" class="lk oldd" data-hist>${lama} tugas ditutup lebih dari 14 hari lalu · lihat Riwayat</button>` : ''}</div></div>`;
   }).join('')}</div>`;
 }
 async function copySum() {
@@ -458,10 +458,10 @@ ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (b
 <div class="row ckrow"><label class="ck"><input type="checkbox" id="fP" ${d.pri ? 'checked' : ''} ${dis}> Prioritas</label></div>
 <label for="fC">Catatan (opsional)<textarea id="fC" maxlength="4000" ${dis}>${esc(d.catatan)}</textarea></label>
 <label for="fL">Link file (opsional)<input id="fL" type="url" maxlength="400" placeholder="https://..." value="${esc(d.tautan)}" ${dis}></label>${t && linkOk(t.tautan) ? `<p class="note"><a href="${esc(t.tautan)}" target="_blank" rel="noopener">↗ Buka link file</a></p>` : ''}
-${t && open && adaKendala(t) ? `<p class="kdl">🚩 ${esc(t.alasan)} · sejak ${dmy(tglWIB(t.terhambatSejak))} ${can.kendala(t) ? '<button type="button" class="lk" id="fKd">Ubah / teratasi</button>' : ''}</p>` : ''}${t && open && t.reviewCatatan ? `<p class="rvl">↩ Catatan Manager: ${esc(t.reviewCatatan)}</p>` : ''}
+${t && open && adaKendala(t) ? `<p class="kdl">${BENDERA} ${esc(t.alasan)} · sejak ${dmy(tglWIB(t.terhambatSejak))} ${can.kendala(t) ? '<button type="button" class="lk" id="fKd">Ubah / teratasi</button>' : ''}</p>` : ''}${t && open && t.reviewCatatan ? `<p class="rvl">↩ Catatan Manager: ${esc(t.reviewCatatan)}</p>` : ''}
 ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatPada))} — terakhir diubah ${esc(uName(t.diubahOleh))} · ${esc(wib(t.diubahPada))}</p>` : ''}
 <p class="note bad fmsg" id="fM" role="alert"></p>
-<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? '<button class="btn g" type="button" id="fKd2">🚩 Kendala</button>' : ''}${t && can.tutup(t) ? '<button class="btn d" type="button" id="fTutup">Tutup tugas</button>' : ''}`}</div></form>`,
+<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? '<button class="btn g" type="button" id="fKd2">${BENDERA} Kendala</button>' : ''}${t && can.tutup(t) ? '<button class="btn d" type="button" id="fTutup">Tutup tugas</button>' : ''}`}</div></form>`,
     (b) => {
       const q = (s) => b.querySelector(s),
         fJ = q('#fJ'),
@@ -605,7 +605,7 @@ function openKendala(id) {
           b.querySelector('.fmsg').textContent = 'Kendala wajib diisi.';
           return;
         }
-        aksiTugas(b, 'set_kendala', { p_id: t.id, p_kendala: x }, 'mencatat kendala', t.judul, 'Kendala tersimpan 🚩');
+        aksiTugas(b, 'set_kendala', { p_id: t.id, p_kendala: x }, 'mencatat kendala', t.judul, 'Kendala tersimpan');
       };
       b.querySelector('#kOk')?.addEventListener('click', () =>
         aksiTugas(b, 'hapus_kendala', { p_id: t.id }, 'kendala teratasi', t.judul, 'Kendala teratasi.'),

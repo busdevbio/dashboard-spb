@@ -115,7 +115,7 @@ function vStrategis(v) {
             const st = statusTarget(x);
             return `<button type="button" class="pptg" data-tg="${esc(x.id)}"><span class="tgs ${st}">${esc(stgName(st))}</span>${x.milestone ? '<span class="msk" title="Milestone">◆</span>' : ''}<span class="pps">${esc(x.sasaran)}</span></button>`;
           }).join('') || '<span class="note">–</span>'
-        }</td><td class="c" data-l="Open">${o.length}</td><td class="c${nk ? ' bad' : ''}" data-l="🚩">${nk}</td><td class="c${nl ? ' bad' : ''}" data-l="Lewat">${nl}</td><td class="nw ppa" data-l="Aktivitas">${ak ? dmy(ak) : '–'}${isDiam(s.id) ? ' <span class="warnc" title="Program diam">⚠</span>' : ''}</td></tr>`;
+        }</td><td class="c" data-l="Open">${o.length}</td><td class="c${nk ? ' bad' : ''}" data-l="Kendala">${nk}</td><td class="c${nl ? ' bad' : ''}" data-l="Lewat">${nl}</td><td class="nw ppa" data-l="Aktivitas">${ak ? dmy(ak) : '–'}${isDiam(s.id) ? ' <span class="warnc" title="Program diam">⚠</span>' : ''}</td></tr>`;
       })
       .join('');
     return rows ? `<tr class="pmg"><th colspan="6" style="--c:${esc(g.warna)}">${esc(gLabel(g))}</th></tr>${rows}` : '';
@@ -139,7 +139,7 @@ function vStrategis(v) {
     .sort((a, b) => b.d.localeCompare(a.d))
     .slice(0, 8);
   v.innerHTML = `${tops().some((g) => can.arahan(g.id)) && !staff(me) ? '<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn y" type="button" data-arahan>+ Beri arahan</button><button class="btn" type="button" data-asg>+ Beri tugas</button><button class="btn g" type="button" data-cmp>+ Kirim pesan</button><button class="btn g" type="button" data-rakor>Bahan rakor</button></div>' : ''}<p class="headline">${esc(head)}</p>
-<div class="kpis k4"><div class="kp${kd.length ? ' alert' : ''}"><span>Kendala 🚩</span><b>${kd.length}<small> · ${kd5} &gt; 5 hari kerja</small></b></div><div class="kp${lt.length ? ' alert' : ''}"><span>Lewat deadline</span><b>${lt.length}<small> · ${lt3} &gt; 3 hari</small></b></div><div class="kp"><span>Progres target minggu ini</span><b>${A.tc}<small> / ${A.y} tercapai</small></b>${AL.y ? `<small class="note">minggu lalu: dibawa ${AL.d} · tidak ${AL.t} · perlu keputusan ${AL.p}</small>` : ''}</div><div class="kp"><span>Arahan belum ditindaklanjuti</span><b>${N.length}</b>${old ? `<small class="note">tertua ${dd(old, td)} hari</small>` : ''}</div></div>
+<div class="kpis k4"><div class="kp${kd.length ? ' alert' : ''}"><span>Kendala ${BENDERA}</span><b>${kd.length}<small> · ${kd5} &gt; 5 hari kerja</small></b></div><div class="kp${lt.length ? ' alert' : ''}"><span>Lewat deadline</span><b>${lt.length}<small> · ${lt3} &gt; 3 hari</small></b></div><div class="kp"><span>Progres target minggu ini</span><b>${A.tc}<small> / ${A.y} tercapai</small></b>${AL.y ? `<small class="note">minggu lalu: dibawa ${AL.d} · tidak ${AL.t} · perlu keputusan ${AL.p}</small>` : ''}</div><div class="kp"><span>Arahan belum ditindaklanjuti</span><b>${N.length}</b>${old ? `<small class="note">tertua ${dd(old, td)} hari</small>` : ''}</div></div>
 <div class="two"><div class="stackv"><div class="panel"><h2>Perlu perhatian atau keputusan</h2><ul class="att">${
     att
       .slice(0, RS_MAKS)
@@ -149,7 +149,7 @@ function vStrategis(v) {
       )
       .join('') || '<li><p class="empty">Tidak ada yang perlu perhatian.</p></li>'
   }</ul>${att.length > RS_MAKS ? `<p class="rsall"><button type="button" class="lk" data-pf>Lihat semua di Portofolio (${att.length - RS_MAKS} lainnya)</button></p>` : ''}</div>
-<div class="panel"><h2>Peta program</h2>${peta ? `<div class="scroll"><table class="ppt-t"><thead><tr><th>Program</th><th>Target minggu ini</th><th class="c">Open</th><th class="c" title="Kendala">🚩</th><th class="c">Lewat</th><th>Aktivitas terakhir</th></tr></thead><tbody>${peta}</tbody></table></div>` : '<p class="empty">Belum ada program dengan target minggu ini atau tugas open.</p>'}</div></div>
+<div class="panel"><h2>Peta program</h2>${peta ? `<div class="scroll"><table class="ppt-t"><thead><tr><th>Program</th><th>Target minggu ini</th><th class="c">Open</th><th class="c" title="Kendala">${BENDERA}</th><th class="c">Lewat</th><th>Aktivitas terakhir</th></tr></thead><tbody>${peta}</tbody></table></div>` : '<p class="empty">Belum ada program dengan target minggu ini atau tugas open.</p>'}</div></div>
 <div class="stackv">${me.role === 'pimpinan' ? asgPanel() : ''}<div class="panel"><h2>Milestone ◆ 90 hari ke depan</h2><ul class="mls">${up.map((x) => `<li><time>${dmy(jumatOf(x.minggu))}</time><span><b>${esc(x.sasaran)}</b><span class="note"><button type="button" class="lk" data-tg="${esc(x.id)}">${esc(kodeTarget(x))}</button> · ${esc(gById(x.prog)?.nama || '')} · ${esc(stgName(statusTarget(x)))}</span></span></li>`).join('') || '<li class="empty">Tidak ada milestone 90 hari ke depan.</li>'}</ul></div>
 <div class="panel"><h2>Capaian 30 hari</h2><ul class="mls">${got.map((x) => x.h).join('') || '<li class="empty">Belum ada milestone tercapai atau tugas prioritas oke dalam 30 hari terakhir.</li>'}</ul></div></div></div>`;
   v.onclick = (e) => {
@@ -659,11 +659,11 @@ function vAkses(v) {
       [
         'Membuat tugas untuk dirinya sendiri (PIC otomatis dirinya), dikaitkan ke target mingguan bila ada.',
         'Menggeser deadline bila perlu; setiap pergeseran tercatat dan deadline awal tetap disimpan.',
-        'Menandai 🚩 kendala beserta bantuan yang dibutuhkan.',
+        'Menandai kendala beserta bantuan yang dibutuhkan.',
         'Menutup tugas: Selesai atau Tidak bisa diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.',
         'Mengajukan pengalihan PIC ke Manager bila perlu.',
       ],
-      'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala 🚩.',
+      'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala.',
     ],
     [
       'Viewer',
@@ -680,7 +680,7 @@ function vAkses(v) {
     ['Mengubah judul, program, mulai, deadline, catatan, link', Y, N, G('Tugas yang ia berikan'), G('Tugasnya'), N],
     ['Mengalihkan PIC', Y, N, G('Tugas yang ia berikan'), G('Ajukan ke Manager'), N],
     [
-      'Menandai dan menghapus kendala 🚩',
+      'Menandai dan menghapus kendala',
       G('Semua tugas'),
       G('Semua tugas'),
       G('Tugas yang ia berikan'),
@@ -755,7 +755,7 @@ ${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>
   ).join('')}</tbody></table></div></div>
 <div class="panel"><h2>Aturan target mingguan</h2><ul class="howto"><li><b>Hanya Manager</b> yang membuat, mengubah, menghapus, menandai tercapai, dan memutuskan target. VP dan anggota melihat; anggota mengaitkan tugasnya ke target.</li><li><b>Satu target = satu program, satu minggu</b> (Senin–Jumat), dengan sasaran (hasil, bukan aktivitas), <b>Selesai bila</b>, dan PIC. Direncanakan paling jauh 8 minggu ke depan.</li><li><b>Tercapai kapan saja</b>: otomatis saat semua tugas untuk target itu ditutup dan dinilai oke, atau ditandai Manager. Tercapai otomatis kembali berjalan bila ada tugas baru atau tugasnya dibuka lagi.</li><li><b>Keputusan akhir minggu</b> (mulai Jumat, hanya untuk target yang belum tercapai): <b>Bawa ke minggu depan</b> (target baru, tugas open ikut pindah, hitungan dibawa n× bertambah) atau <b>Tidak tercapai</b> (catatan wajib). Target minggu lalu yang belum diputuskan muncul di Kotak masuk Manager sampai diputuskan.</li><li><b>◆ Milestone</b> = target penting, boleh sampai 52 minggu ke depan. Centang milestone di tugas tidak dipakai lagi.</li><li>Tugas tanpa target tetap boleh (rutin, administrasi). Target tidak diberi angka penilaian; yang ditampilkan hanya fakta: tercapai x dari y, dibawa n×.</li></ul></div>
 <div class="panel"><h2>Siapa memutuskan apa</h2><div class="scroll"><table><thead><tr><th>Kejadian</th><th>Yang memutuskan</th><th>Batas waktu</th></tr></thead><tbody>${A.map((a) => `<tr><td>${a[0]}</td><td>${a[1]}</td><td class="nw">${a[2]}</td></tr>`).join('')}</tbody></table></div></div></div>
-<div class="stackv"><div class="panel"><h2>Ritme kerja</h2><ul class="howto"><li><b>Setiap pagi</b>: buka Kotak masuk, tangani butir dari atas sampai bersih.</li><li><b>Setiap hari</b>: Manager menilai tugas yang ditutup paling lambat 1 hari kerja.</li><li><b>Jumat</b>: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala 🚩. Manager memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.</li><li><b>Senin, rakor mingguan</b>: dibuka dari Bahan rakor; mulai dari hasil target minggu lalu, lalu target minggu ini, kendala, lewat deadline, dan keputusan yang dibutuhkan. Manager memutuskan target minggu lalu yang belum diputuskan dan memastikan setiap portofolio wajib target punya target minggu ini.</li><li><b>Akhir bulan</b>: Ringkasan eksekutif dan Riwayat dibahas bersama VP.</li><li><b>Awal kuartal</b>: Manager menetapkan target milestone ◆ (boleh sampai 52 minggu ke depan).</li></ul></div>
+<div class="stackv"><div class="panel"><h2>Ritme kerja</h2><ul class="howto"><li><b>Setiap pagi</b>: buka Kotak masuk, tangani butir dari atas sampai bersih.</li><li><b>Setiap hari</b>: Manager menilai tugas yang ditutup paling lambat 1 hari kerja.</li><li><b>Jumat</b>: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala. Manager memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.</li><li><b>Senin, rakor mingguan</b>: dibuka dari Bahan rakor; mulai dari hasil target minggu lalu, lalu target minggu ini, kendala, lewat deadline, dan keputusan yang dibutuhkan. Manager memutuskan target minggu lalu yang belum diputuskan dan memastikan setiap portofolio wajib target punya target minggu ini.</li><li><b>Akhir bulan</b>: Ringkasan eksekutif dan Riwayat dibahas bersama VP.</li><li><b>Awal kuartal</b>: Manager menetapkan target milestone ◆ (boleh sampai 52 minggu ke depan).</li></ul></div>
 <div class="panel"><h2>Tim saat ini</h2><div class="scroll"><table><thead><tr><th>Nama</th><th>Role</th></tr></thead><tbody>${P}</tbody></table></div></div>
 <details class="panel"><summary>Catatan teknis untuk pengembang</summary><ul class="howto"><li><b>Database:</b> Supabase (PostgreSQL). Tabel utama: pengguna, portofolio, program, target_mingguan (+ target_riwayat), tugas (+ tugas_riwayat, tugas_riwayat_tenggat, tugas_dilihat), permintaan, arahan, agenda (+ agenda_peserta, agenda_ruangan, ruangan), pesan (+ pesan_penerima, pesan_balasan), tautan, pengaturan, log_aktivitas. View siap pakai: v_tugas, v_target. Semua aksi tugas lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala, tutup_tugas, review_tugas) dan target lewat tambah_target, ubah_target, hapus_target, tandai_tercapai, batal_tercapai, putuskan_target (hanya is_manager()); rinciannya di docs/STRUKTUR-DATA.md.</li><li><b>Login:</b> username + password lewat Supabase Auth (password di-hash di server). Supabase mewajibkan alamat email, jadi setiap akun diberi alamat internal otomatis username@domain-unit yang tidak dipakai untuk mengirim email. Akun dibuat dan direset lewat Edge Function admin-pengguna.</li><li><b>Hak akses dan aturan main</b> (PIC terkunci, target mingguan, rebaseline, dan penilaian hanya Manager, catatan wajib saat menutup tugas dan saat dikembalikan, tidak ada hapus tugas) diperiksa di database lewat RLS, trigger, dan fungsi RPC.</li><li><b>Sinkron:</b> setiap perubahan langsung disimpan; perubahan orang lain masuk otomatis lewat Realtime.</li><li><b>Bot WA (tahap berikutnya):</b> kolom pengguna.no_wa sudah disiapkan; bot memanggil fungsi RPC yang sama dengan sumber = wa.</li></ul></details></div></div>`;
   v.querySelector('#cfS')?.addEventListener('click', () => {

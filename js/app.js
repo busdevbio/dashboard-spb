@@ -223,13 +223,13 @@ function renderChrome() {
   $('need').className = 'need' + (n && !vw ? ' on' : '');
   {
     // angka fakta (tanpa RAG): target minggu ini x/y tercapai (angkaTarget, sama dengan Portofolio & Ringkasan),
-    // lalu tugas open · 🚩 kendala · lewat deadline
+    // lalu tugas open · kendala (ikon bendera) · lewat deadline
     const T = S.tasks.filter((t) => inScope(t) && isOpen(t)),
       A = angkaTarget(targetMg(mingguIni())),
       kd = T.filter(adaKendala).length,
       lt = T.filter(isLate).length;
     $('idx').innerHTML =
-      `<span>Target minggu ini</span><div class="icnt"><b>${A.tc}/${A.y}</b><small>tercapai</small></div><small class="note idxt">Tugas open <b>${T.length}</b> · 🚩 <b class="${kd ? 'lo' : ''}">${kd}</b> · lewat <b class="${lt ? 'lo' : ''}">${lt}</b></small><small class="note">${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
+      `<span>Target minggu ini</span><div class="icnt"><b>${A.tc}/${A.y}</b><small>tercapai</small></div><small class="note idxt">Tugas open <b>${T.length}</b> · ${BENDERA} <b class="${kd ? 'lo' : ''}">${kd}</b> · lewat <b class="${lt ? 'lo' : ''}">${lt}</b></small><small class="note">${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
     $('idx').onclick = () => {
       PF.mode = 'minggu';
       PF.minggu = mingguIni();

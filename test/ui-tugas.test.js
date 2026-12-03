@@ -62,8 +62,8 @@ async function rpc(uid, q, p) {
   ok('mulai besok → Belum dimulai ("Terjadwal")', (await kol(p, 'belum_dimulai')).includes('Susun TOR pengadaan') && /Terjadwal/.test(await kol(p, 'belum_dimulai')));
   ok('mulai hari ini → On progress', (await kol(p, 'on_progress')).includes('Rekap realisasi'));
   ok('kartu tertutup menampilkan label hasil (Selesai / Tidak bisa)', /Selesai/.test(await kol(p, 'menunggu_review')) && /Tidak bisa/.test(await kol(p, 'selesai')));
-  ok('kartu kendala: 🚩 + teks + garis merah', (await p.$$('.cd.kend')).length === 1 && /🚩 Mitra belum mengirim/.test(await kol(p, 'on_progress')));
-  ok('header On progress menghitung 🚩', /🚩 1/.test(await p.textContent('[data-kol=on_progress] .ch')));
+  ok('kartu kendala: ikon bendera + teks + garis merah', (await p.$$('.cd.kend')).length === 1 && !!(await p.$('.cd.kend .kdl .ikb')) && /Mitra belum mengirim/.test(await kol(p, 'on_progress')));
+  ok('header On progress menghitung kendala (ikon bendera)', /·  1/.test(await p.textContent('[data-kol=on_progress] .ch')) && !!(await p.$('[data-kol=on_progress] .ch .ikb')));
   ok('lewat deadline: tanggal merah', (await p.$$('.cd.late .due.bad')).length >= 1);
   const lk = await p.$(`[data-id="${a1}"] a.cb`);
   ok('link https tampil sebagai ↗ dan dibuka di tab baru', lk && (await lk.textContent()).includes('↗') && (await lk.getAttribute('target')) === '_blank');
@@ -101,9 +101,9 @@ async function rpc(uid, q, p) {
   await p.click('#kF button[type=submit]'); await p.waitForTimeout(200);
   ok('kendala kosong ditolak', /wajib/.test(await p.textContent('#kF .fmsg')));
   await p.fill('#kT', 'Data realisasi dari pemasok belum lengkap, butuh bantuan Pak Tutuko'); await p.click('#kF button[type=submit]'); await p.waitForSelector('#kF', { state: 'detached' });
-  ok('kendala dari kartu → 🚩 tampil', /🚩 Data realisasi/.test(await p.textContent(`[data-id="${n1.id}"]`)));
+  ok('kendala dari kartu → ikon bendera tampil', /Data realisasi/.test(await p.textContent(`[data-id="${n1.id}"] .kdl`)) && !!(await p.$(`[data-id="${n1.id}"] .kdl .ikb`)));
   await p.click(`[data-id="${n1.id}"] [data-kd]`); await p.waitForSelector('#kOk'); await p.click('#kOk'); await p.waitForSelector('#kF', { state: 'detached' });
-  ok('"Kendala teratasi" menghapus 🚩', !(await p.textContent(`[data-id="${n1.id}"]`)).includes('🚩 Data'));
+  ok('"Kendala teratasi" menghapus ikon bendera', !(await p.$(`[data-id="${n1.id}"] .kdl`)) && !(await p.textContent(`[data-id="${n1.id}"]`)).includes('Data realisasi'));
   const rw = (await sql('select aksi,sumber from tugas_riwayat where tugas_id=$1 order by pada', [n1.id])).map(r => r.aksi + '/' + r.sumber);
   ok('kendala diisi & teratasi tercatat di riwayat (sumber web)', rw.includes('kendala_diisi/web') && rw.includes('kendala_teratasi/web'), rw);
 
@@ -175,7 +175,7 @@ async function rpc(uid, q, p) {
   await p.click('#trng [data-rq=""]'); await p.waitForTimeout(200);
   // Daftar
   await p.click('#subnav [data-sl=daftar]'); await p.waitForSelector('#tbody table');
-  ok('Daftar: Kode · Judul · Program · Target · PIC · Mulai · Deadline · ★ · 🚩 · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent))).join('|') === 'Kode|Judul|Program|Target|PIC|Mulai|Deadline|★|🚩|Kolom');
+  ok('Daftar: Kode · Judul · Program · Target · PIC · Mulai · Deadline · ★ · (ikon kendala) · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent))).join('|') === 'Kode|Judul|Program|Target|PIC|Mulai|Deadline|★||Kolom' && !!(await p.$('#tbody th .ikb')));
   // Timeline disembunyikan (target langkah 3): rute lama diarahkan ke Portofolio › Peta target
   await p.goto(BASE + '/dashboard.html#timeline'); await p.waitForTimeout(400);
   ok('rute lama #timeline → Portofolio › Peta target', /#program$/.test(p.url()) && (await p.$eval('#subnav [aria-pressed=true]', e => e.textContent)) === 'Peta target');
