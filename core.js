@@ -46,14 +46,15 @@ const ROLES = [
   ['pimpinan', 'Pimpinan (lihat + arahan)'],
   ['viewer', 'Viewer'],
 ];
+// warna penanda portofolio (spec tampilan §1): [warna, nama, warna di tema gelap bila berbeda]
 const COLORS = [
-  ['#1f6fd1', 'Biru'],
-  ['#c9701c', 'Oranye'],
-  ['#0f8b8d', 'Hijau toska'],
-  ['#7a4fc0', 'Ungu'],
-  ['#b03a6e', 'Magenta'],
-  ['#1d8a55', 'Hijau'],
-  ['#6b7a8c', 'Abu-abu'],
+  ['#1a7a43', 'Hijau'],
+  ['#3d3a36', 'Arang', '#8c8780'],
+  ['#8a6a2e', 'Cokelat'],
+  ['#0e8a8a', 'Toska'],
+  ['#c46a10', 'Oranye'],
+  ['#2f6fdb', 'Biru'],
+  ['#6b7570', 'Abu-abu'],
 ];
 const roleName = (k) => (ROLES.find((r) => r[0] === k) || ROLES[2])[1];
 const srcName = (k) => (SRC.find((s) => s[0] === k) || SRC[4])[1];
@@ -66,7 +67,7 @@ let S = null,
   lockUntil = 0,
   nF = 'belum';
 // tgt: '' semua · 'mi' target minggu ini · 'none' tanpa target · id target; kel: Daftar dikelompokkan per target
-let TF = { q: '', pic: '', prog: '', tgt: '', kel: false, mine: false, pri: false, layout: 'papan' };
+let TF = { q: '', pic: '', prog: '', tgt: '', ken: '', kel: false, mine: false, pri: false, layout: 'papan' };
 let TL = { done: false, col: new Set(), first: true },
   TLC = null,
   drag = null;
@@ -99,6 +100,45 @@ const ini = (id) => {
         .toUpperCase()
     : '–';
 };
+// ---- tampilan bersama (spec tampilan §1, §3) ----
+// avatar inisial: 2 huruf dari nama (satu kata → 2 huruf pertama); warna dari urutan id pengguna:
+// av1 biru · av2 hijau · av3 amber · av4 ungu · av5 abu (gaya di style.css, kedua tema)
+const inisial2 = (nama) => {
+  const w = String(nama || '')
+    .split(/\s+/)
+    .filter((x) => /^[A-Za-z]/.test(x));
+  return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '–').slice(0, 2)).toUpperCase();
+};
+const avWarna = (id) => {
+  const i = S.users
+    .map((u) => u.id)
+    .sort()
+    .indexOf(id);
+  return 'av' + ((Math.max(0, i) % 5) + 1);
+};
+const avatar = (id, kelas = '') =>
+  `<span class="av ${avWarna(id)}${kelas ? ' ' + kelas : ''}" aria-hidden="true">${esc(inisial2(uById(id)?.nama))}</span>`;
+// ikon SVG garis 1,8 px (bukan emoji). d = isi atribut path
+const IKON = {
+  kotak: 'M3 13h5l2 3h4l2-3h5M5.5 5h13L21 13v6H3v-6z',
+  tugas: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v7h-4z',
+  agenda: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
+  portofolio: 'M4 20V11M10 20V5M16 20v-6M21 20H3',
+  atur: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
+  bulan: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  matahari:
+    'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  keluar: 'M9 5h10v10M19 5 6 18',
+  tambah: 'M12 5v14M5 12h14',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  tutup: 'M6 6l12 12M18 6 6 18',
+};
+const ikon = (n, kelas = '') =>
+  `<svg class="ico${kelas ? ' ' + kelas : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[n]}"/></svg>`;
+// bendera kendala (pengganti emoji 🚩): merah, dengan label untuk pembaca layar
+const bendera = (label = 'Kendala') =>
+  `<svg class="flag" role="img" aria-label="${esc(label)}" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h2v20H5zM8 3h11l-2.5 4.5L19 12H8z"/></svg>`;
+
 const tops = () => S.groups.filter((g) => !g.parent && !g.arsip).sort((a, b) => a.urut - b.urut);
 // urutan program: kolom urut (diatur Manager di Pengaturan › Portofolio & program), lalu kode
 const subs = (p) =>
@@ -112,10 +152,10 @@ const topId = (id) => {
   const g = gById(id);
   return g ? g.parent || g.id : '';
 };
-const colorOf = (id) => {
-  const g = gById(topId(id));
-  return g ? g.warna : '#6b7a8c';
-};
+// warna portofolio sesuai tema aktif (warna_gelap bila ada dan tema gelap)
+const warnaPf = (g) =>
+  !g ? '#6b7570' : window.temaAktif && temaAktif() === 'gelap' && g.warnaGelap ? g.warnaGelap : g.warna;
+const colorOf = (id) => warnaPf(gById(topId(id)));
 const tcode = (t) => {
   const s = gById(t.subgrup);
   return (s ? s.kode : '?') + '-' + (t.no || 0);

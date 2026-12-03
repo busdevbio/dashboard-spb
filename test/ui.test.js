@@ -54,7 +54,7 @@ const BASE = 'http://localhost:8790';
   await p.goto(BASE + '/dashboard.html#akses'); await p.waitForSelector('#lkA');
   await p.fill('#lkN', 'Dashboard Kontrak Biomassa'); await p.fill('#lkU', 'https://contoh.sharepoint.com/kontrak'); await p.click('#lkA'); await p.waitForTimeout(700);
   ok('tautan penting ditambah dari dashboard', (await sql('select * from tautan')).length === 3);
-  await p.click('#outBtn'); await p.waitForURL(/index\.html/);
+  await p.click('#meBtn'); await p.click('#outBtn'); await p.waitForURL(/index\.html/);
   ok('keluar kembali ke halaman masuk', true);
 
   console.log('Isna (login pertama)');

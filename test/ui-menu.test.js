@@ -112,7 +112,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   ok('Portofolio: tanpa teks RAG (Delay/At risk/On track/Status program)', !/\bDelay\b|At risk|On track|Status program/.test(pf), pf.slice(0, 300));
   ok('Portofolio: keadaan kosong untuk Manager (Buat target pertama minggu ini)', /Buat target pertama minggu ini/.test(pf) && !!(await p.$('[data-tadd]')));
   const idx = await p.textContent('#idx');
-  ok('sidebar: Target minggu ini x/y tercapai, lalu Tugas open · 🚩 · lewat, tanpa RAG', /^Target minggu ini\d+\/\d+tercapaiTugas open \d+ · 🚩 \d+ · lewat \d+/.test(idx) && !/Delay|At risk|On track|Status program/.test(idx), idx);
+  ok('sidebar: Minggu ini Mnn, 4 kotak (target x/y tercapai · tugas open · kendala · lewat deadline), tanpa RAG', /^Minggu iniM\d\d\d+\/\d+target tercapai\d+tugas open\d+kendala\d+lewat deadline$/.test(idx) && !/Delay|At risk|On track|Status program/.test(idx), idx);
   await p.goto(BASE + '/dashboard.html#strategis'); await p.waitForSelector('.kpis');
   const rs = await viewTxt(p);
   ok('Ringkasan eksekutif: tanpa RAG; target, milestone ◆ 90 hari, capaian; tanpa "menunggu prasyarat"', !/Program delay|At risk|On track/.test(rs) && /Target M\d\d: /.test(rs) && /Milestone ◆ 90 hari/.test(rs) && /Capaian 30 hari/.test(rs) && !/prasyarat/.test(rs));
@@ -185,11 +185,12 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   const pdn = await p.textContent('#view');
   ok('Pengaturan › Panduan berisi keterangan menu yang dipindah', /Target mingguan per program: hasil/.test(pdn) && /Cara|Tim yang hadir mendapat pengingat/.test(pdn) && /Peta target/.test(pdn) && /Tiga aturan emas/.test(pdn) && /Panduan/.test(await p.textContent('#subnav')), pdn.slice(0, 200));
   await p.screenshot({ path: SHOT + '/7_panduan.png' });
-  ok('tema bawaan gelap', (await p.getAttribute('html', 'data-tema')) === 'gelap');
+  ok('tema bawaan terang (latar #F3F6F9)', (await p.getAttribute('html', 'data-tema')) === 'terang' && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(243, 246, 249)');
   await p.click('#temaBtn'); await p.waitForTimeout(150);
-  ok('tombol tema → terang, tersimpan di browser', (await p.getAttribute('html', 'data-tema')) === 'terang' && (await p.evaluate(() => localStorage.getItem('spbTema'))) === 'terang');
+  ok('tombol tema → gelap, tersimpan di browser', (await p.getAttribute('html', 'data-tema')) === 'gelap' && (await p.evaluate(() => localStorage.getItem('spbTema'))) === 'gelap');
   await p.reload(); await p.waitForSelector('#app:not([hidden])');
-  ok('tema terang tetap setelah muat ulang', (await p.getAttribute('html', 'data-tema')) === 'terang' && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(243, 246, 250)');
+  ok('tema gelap tetap setelah muat ulang (latar #0F1820)', (await p.getAttribute('html', 'data-tema')) === 'gelap' && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(15, 24, 32)');
+  await p.click('#temaBtn'); await p.waitForTimeout(150);
   await p.goto(BASE + '/dashboard.html#kotak'); await p.waitForSelector('[data-new]'); await p.click('[data-new]'); await p.waitForSelector('#ov:not([hidden]) #tF');
   const dlgW = await p.evaluate(() => { const d = getComputedStyle(document.getElementById('mBox')), b = getComputedStyle(document.body); return [d.backgroundColor, b.backgroundColor, d.borderTopWidth, getComputedStyle(document.getElementById('ov')).backgroundColor]; });
   ok('pop-up terang: permukaan beda dari latar halaman, bergaris tepi, latar belakang diredupkan', dlgW[0] !== dlgW[1] && dlgW[2] === '1px' && /rgba\(/.test(dlgW[3]), dlgW);

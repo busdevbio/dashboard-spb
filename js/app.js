@@ -123,14 +123,17 @@ const progs = () => {
 const fmt1 = (x) => (x == null ? '–' : String(x).replace('.', ','));
 let _ids = null,
   _ping = false;
+// ikon menu sidebar per bagian (IKON di core.js)
+const NAVIKON = { kotak: 'kotak', tugas: 'tugas', agenda: 'agenda', program: 'portofolio', atur: 'atur' };
 const LICO = {
-  chart:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
-  calc: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  folder:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
-  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  chart: ikon('portofolio').replace(IKON.portofolio, 'M4 20V10M10 20V4M16 20v-7M21 20H3'),
+  doc: ikon('portofolio').replace(IKON.portofolio, 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'),
+  calc: ikon('portofolio').replace(IKON.portofolio, 'M6 3h12v18H6zM9 7h6M9 12h1M14 12h1M9 16h1M14 16h1'),
+  folder: ikon('portofolio').replace(IKON.portofolio, 'M3 6h6l2 2h10v11H3z'),
+  link: ikon('portofolio').replace(
+    IKON.portofolio,
+    'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
+  ),
 };
 const licon = (x) => {
   const t = (x.nama + ' ' + x.url).toLowerCase();
@@ -152,16 +155,24 @@ const lhost = (u) => {
     return '';
   }
 };
+// tautan penting (spec tampilan §4): kotak per tautan, ikon dalam kotak 32 px berwarna bergilir biru/hijau/amber
+const LWARNA = ['c1', 'c3', 'c2'];
 function drawLinks() {
   const L = (S.tautan || []).filter((x) => /^https:\/\//i.test(x.url || ''));
-  $('lnk').innerHTML = `<span>Tautan penting</span>${
-    L.map((x) => {
-      const [ic, cl] = licon(x);
-      return `<a href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.nama + (x.ket ? ' · ' + x.ket : ''))}"><b class="lic ${cl}">${LICO[ic]}</b><span class="lt"><strong>${esc(x.nama)}</strong><small>${esc(x.ket || lhost(x.url))}</small></span><i class="lgo" aria-hidden="true">↗</i></a>`;
+  $('lnk').innerHTML = `<div class="sdh"><span>Tautan penting</span>${
+    me.role === 'superadmin' ? '<a href="#akses" class="lk" data-lnkset>Kelola</a>' : ''
+  }</div>${
+    L.map((x, i) => {
+      const [ic] = licon(x);
+      return `<a href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.nama + (x.ket ? ' · ' + x.ket : ''))}"><b class="lic ${LWARNA[i % 3]}">${LICO[ic]}</b><span class="lt"><strong>${esc(x.nama)}</strong><small>${esc(x.ket || lhost(x.url))}</small></span><svg class="lgo" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10v10M19 5 6 18"/></svg></a>`;
     }).join('') || '<small class="note">Belum ada tautan.</small>'
-  }${me.role === 'superadmin' ? '<button type="button" class="lk" data-lnkset>Kelola tautan</button>' : ''}`;
+  }`;
   $('lnk').onclick = (e) => {
-    if (e.target.closest('[data-lnkset]')) go('akses');
+    if (e.target.closest('[data-lnkset]')) {
+      e.preventDefault();
+      tutupSide();
+      go('akses');
+    }
   };
 }
 function renderChrome() {
@@ -175,21 +186,27 @@ function renderChrome() {
   _ids = _cur;
   _ping = false;
   const nAcc = _L.filter((m) => kindOf(m) === 'acc').length,
-    nAct = _L.filter((m) => kindOf(m) === 'act').length,
-    nInf = _L.length - nAcc - nAct;
+    nAct = _L.filter((m) => kindOf(m) === 'act').length;
   const n = nAcc + nAct,
     d = new Date(Date.now() + 7 * 36e5),
     cs = secOf(view);
+  const nb = n && me.role !== 'viewer' ? n : 0;
   $('nav').innerHTML = SECT.filter((sc) => kidsOf(sc).length)
     .map(
       (sc) =>
-        `<button type="button" data-sec="${sc[0]}" aria-current="${cs === sc ? 'page' : 'false'}">${esc(secLabel(sc))}${sc[0] === 'kotak' && n && me.role !== 'viewer' ? `<span class="nb">${n}</span>` : ''}</button>`,
+        `<button type="button" data-sec="${sc[0]}" aria-current="${cs === sc ? 'page' : 'false'}">${ikon(NAVIKON[sc[0]])}<span>${esc(secLabel(sc))}</span>${sc[0] === 'kotak' && nb ? `<span class="nb">${nb}</span>` : ''}</button>`,
     )
     .join('');
+  // HP: bilah atas berisi ☰ · judul menu · Kotak masuk + badge
+  $('tbIn').hidden = !SECT[0][2](me).some((k) => VIEWS[k][1](me));
+  $('tbNb').hidden = !nb;
+  $('tbNb').textContent = nb;
   drawSub();
   drawLinks();
+  $('whoAv').innerHTML = avatar(me.id);
   $('who').textContent = me.nama;
-  $('whoRole').textContent =
+  $('whoRole').textContent = me.jabatan || roleName(me.role);
+  $('whoRole').title =
     roleName(me.role) +
     (me.grup && me.grup.length && me.role !== 'superadmin'
       ? ' · ' +
@@ -198,7 +215,8 @@ function renderChrome() {
           .filter(Boolean)
           .join(', ')
       : '');
-  $('tdate').textContent = HARI[d.getUTCDay()] + ', ' + dmy(today());
+  $('tdate').textContent =
+    HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BLNF[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
   const so = $('scope');
   so.innerHTML =
     '<option value="">Semua portofolio</option>' +
@@ -214,13 +232,6 @@ function renderChrome() {
       .join('');
   if (scope && !gById(scope)) scope = '';
   so.value = scope;
-  const vw = me.role === 'viewer';
-  $('need').textContent = vw
-    ? 'Mode baca: Viewer'
-    : [nAcc ? nAcc + ' persetujuan' : '', nAct ? nAct + ' tindakan' : '', nInf ? nInf + ' notifikasi' : '']
-        .filter(Boolean)
-        .join(' · ') || 'Semua beres';
-  $('need').className = 'need' + (n && !vw ? ' on' : '');
   {
     // angka fakta (tanpa RAG): target minggu ini x/y tercapai (angkaTarget, sama dengan Portofolio & Ringkasan),
     // lalu tugas open · 🚩 kendala · lewat deadline
@@ -228,17 +239,19 @@ function renderChrome() {
       A = angkaTarget(targetMg(mingguIni())),
       kd = T.filter(adaKendala).length,
       lt = T.filter(isLate).length;
+    const mi = mingguIni(),
+      kotak = (k, b, l, merah) =>
+        `<button type="button" data-idx="${k}"><b class="${merah && b ? 'lo' : ''}">${b}</b><span>${l}</span></button>`;
     $('idx').innerHTML =
-      `<span>Target minggu ini</span><div class="icnt"><b>${A.tc}/${A.y}</b><small>tercapai</small></div><small class="note idxt">Tugas open <b>${T.length}</b> · 🚩 <b class="${kd ? 'lo' : ''}">${kd}</b> · lewat <b class="${lt ? 'lo' : ''}">${lt}</b></small><small class="note">${scope ? esc(gLabel(gById(scope))) : 'semua portofolio'}</small>`;
-    $('idx').onclick = () => {
-      PF.mode = 'minggu';
-      PF.minggu = mingguIni();
-      go('program');
-    };
-    $('idx').setAttribute('role', 'button');
-    $('idx').tabIndex = 0;
+      `<div class="sdh"><span>Minggu ini</span><span class="num" title="${esc(scope ? gLabel(gById(scope)) : 'Semua portofolio')}">${mgLabel(mi)}</span></div><div class="idxg">` +
+      kotak('target', A.tc + '/' + A.y, 'target tercapai') +
+      kotak('open', T.length, 'tugas open') +
+      kotak('kendala', kd, 'kendala', true) +
+      kotak('lewat', lt, 'lewat deadline', true) +
+      '</div>';
   }
   $('vt').textContent = cs ? secLabel(cs) : '';
+  $('tbTitle').textContent = $('vt').textContent;
 }
 // rute lama #timeline (sub-tab Timeline disembunyikan) → Portofolio › Peta target
 function alihTimeline() {
@@ -284,12 +297,12 @@ document.querySelectorAll('[data-lang]').forEach((b) => {
     if (b.dataset.lang !== (window.LANG || 'id')) setLang(b.dataset.lang);
   };
 });
-// tombol tema: ikon menunjukkan tema tujuan (☀ = pindah ke terang, ☾ = pindah ke gelap)
+// tombol tema: ikon menunjukkan tema tujuan (matahari = pindah ke terang, bulan = pindah ke gelap)
 function drawTema() {
   const b = $('temaBtn'),
     gelap = temaAktif() !== 'terang',
-    l = gelap ? 'Tema terang' : 'Tema gelap';
-  b.textContent = gelap ? '☀' : '☾';
+    l = gelap ? 'Ganti ke tema terang' : 'Ganti ke tema gelap';
+  b.innerHTML = ikon(gelap ? 'matahari' : 'bulan');
   b.title = l;
   b.setAttribute('aria-label', l);
 }
@@ -297,13 +310,83 @@ drawTema();
 $('temaBtn').onclick = () => {
   setTema(temaAktif() === 'terang' ? 'gelap' : 'terang');
   drawTema();
+  render(); // warna portofolio (warna_gelap) mengikuti tema
 };
-$('need').onclick = () => {
-  if (me && me.role !== 'viewer') go('kotak');
+// kotak "Minggu ini" di sidebar → daftar terkait (angka sama dengan Portofolio, spec target §8)
+$('idx').onclick = (e) => {
+  const b = e.target.closest('[data-idx]');
+  if (!b) return;
+  tutupSide();
+  const k = b.dataset.idx;
+  if (k === 'target') {
+    PF.mode = 'minggu';
+    PF.minggu = mingguIni();
+    pfSimpan();
+    go('program');
+    return;
+  }
+  TF.ken = k === 'kendala' || k === 'lewat' ? k : '';
+  if (okView('tugas')) {
+    if (view === 'tugas') drawTasks();
+    else go('tugas');
+  }
+};
+// menu akun (⋮): Ganti password · Keluar
+function tutupMe() {
+  $('meMenu').hidden = true;
+  $('meBtn').setAttribute('aria-expanded', 'false');
+}
+$('meBtn').onclick = (e) => {
+  e.stopPropagation();
+  const buka = $('meMenu').hidden;
+  $('meMenu').hidden = !buka;
+  $('meBtn').setAttribute('aria-expanded', String(buka));
+  if (buka) $('meMenu').querySelector('button').focus();
+};
+document.addEventListener('click', (e) => {
+  if (!$('meMenu').hidden && !e.target.closest('#meMenu')) tutupMe();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('meMenu').hidden) {
+    tutupMe();
+    $('meBtn').focus();
+  } else if (document.body.classList.contains('sideon')) tutupSide();
+});
+// HP (≤ 900 px): sidebar menjadi menu yang dibuka dari ☰; tanggal, portofolio, tema & bahasa pindah ke dalamnya
+const MQ_HP = window.matchMedia('(max-width: 900px)');
+function tutupSide() {
+  if (!document.body.classList.contains('sideon')) return;
+  document.body.classList.remove('sideon', 'lock');
+  $('sideOv').hidden = true;
+  $('menuBtn').setAttribute('aria-expanded', 'false');
+}
+function aturHp() {
+  const t = $('tbTools');
+  if (MQ_HP.matches) $('sideTools').appendChild(t);
+  else $('tbIn').before(t);
+  if (!MQ_HP.matches) tutupSide();
+}
+MQ_HP.addEventListener('change', aturHp);
+aturHp();
+$('menuBtn').onclick = () => {
+  document.body.classList.add('sideon', 'lock');
+  $('sideOv').hidden = false;
+  $('menuBtn').setAttribute('aria-expanded', 'true');
+  $('sideX').focus();
+};
+$('sideX').onclick = $('sideOv').onclick = () => {
+  tutupSide();
+  $('menuBtn').focus();
+};
+$('tbIn').onclick = (e) => {
+  e.preventDefault();
+  go('kotak');
 };
 $('nav').onclick = (e) => {
   const b = e.target.closest('[data-sec]');
   if (!b) return;
+  tutupSide();
   const sc = SECT.find((x) => x[0] === b.dataset.sec),
     k = kidsOf(sc);
   // VP & viewer: Portofolio dibuka di Ringkasan eksekutif bila belum pernah memilih tab lain
@@ -397,7 +480,11 @@ $('outBtn').onclick = () => {
   }
   logout();
 };
-$('pwBtn').onclick = () => changePw(false);
+$('pwBtn').onclick = () => {
+  tutupMe();
+  tutupSide();
+  changePw(false);
+};
 // ---- mulai: halaman dashboard hanya untuk yang sudah login ----
 DB.busy = () => !$('ov').hidden || !!drag;
 DB.onApply = () => {

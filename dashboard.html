@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
     <script src="tema.js"></script>
@@ -16,33 +16,57 @@
   <body>
     <noscript>Dashboard membutuhkan JavaScript.</noscript>
     <div id="app" hidden class="shell">
-      <aside class="side">
-        <div class="brand"><b>Dashboard SPB</b></div>
+      <aside class="side" id="side" aria-label="Menu samping">
+        <div class="brand">
+          <span class="logo" aria-hidden="true"
+            ><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg></span
+          ><span class="brandt"><b>Dashboard SPB</b><small>Direktorat Biomassa</small></span>
+          <button type="button" class="sidex" id="sideX" aria-label="Tutup menu">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <div class="sidetools" id="sideTools"></div>
         <nav id="nav" aria-label="Menu utama"></nav>
-        <div class="idx" id="idx"></div>
-        <nav class="lnk" id="lnk" aria-label="Tautan penting"></nav>
+        <section class="idx" id="idx" aria-label="Ringkasan minggu ini"></section>
+        <section class="lnk" id="lnk" aria-label="Tautan penting"></section>
         <div class="mebox">
-          <b id="who"></b><span id="whoRole"></span>
-          <div class="row">
-            <button class="btn sm g" type="button" id="pwBtn">Ganti password</button
-            ><button class="btn sm g" type="button" id="outBtn">Keluar</button>
+          <span id="whoAv"></span>
+          <span class="mei"><b id="who"></b><span id="whoRole"></span></span>
+          <button
+            type="button"
+            class="mebtn"
+            id="meBtn"
+            aria-label="Menu akun: ganti password atau keluar"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="5" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="12" cy="19" r="1.8" />
+            </svg>
+          </button>
+          <div class="memenu" id="meMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="pwBtn">Ganti password</button
+            ><button type="button" role="menuitem" id="outBtn">Keluar</button>
           </div>
         </div>
       </aside>
+      <div class="sideov" id="sideOv" hidden></div>
       <div class="mainc">
         <header class="topbar">
-          <span class="tdate" id="tdate"></span
-          ><select id="scope" aria-label="Pilih grup atau program"></select
-          ><button
-            type="button"
-            class="need"
-            id="need"
-            style="background: none; border: 0; font: inherit; cursor: pointer"
-          ></button>
-          <button type="button" class="tema" id="temaBtn"></button>
-          <div class="lang seg" role="group" aria-label="Bahasa">
-            <button type="button" data-lang="id">ID</button><button type="button" data-lang="en">EN</button>
+          <button type="button" class="menub" id="menuBtn" aria-label="Buka menu" aria-expanded="false">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button
+          ><span class="tbt" id="tbTitle"></span>
+          <div class="tbtools" id="tbTools">
+            <span class="tdate" id="tdate"></span
+            ><select id="scope" aria-label="Pilih grup atau program"></select
+            ><button type="button" class="tema" id="temaBtn"></button>
+            <div class="lang seg" role="group" aria-label="Bahasa">
+              <button type="button" data-lang="id">ID</button><button type="button" data-lang="en">EN</button>
+            </div>
           </div>
+          <a class="tbin" id="tbIn" href="#kotak">Kotak masuk<span class="nb" id="tbNb" hidden></span></a>
         </header>
         <main class="wrapm">
           <h1 class="vt" id="vt"></h1>

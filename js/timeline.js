@@ -70,7 +70,7 @@ function vTimeline(v) {
   let rows = '',
     unsched = 0;
   G.forEach((g) => {
-    rows += `<div class="trw g" style="--c:${esc(g.warna)}"><div class="tll"><span class="tt">${esc(gLabel(g))}</span></div><div class="tlr" style="width:${W}px"></div></div>`;
+    rows += `<div class="trw g" style="--c:${esc(warnaPf(g))}"><div class="tll"><span class="tt">${esc(gLabel(g))}</span></div><div class="tlr" style="width:${W}px"></div></div>`;
     subs(g.id)
       .filter((s) => !scope || scope === s.id || scope === g.id)
       .forEach((s) => {

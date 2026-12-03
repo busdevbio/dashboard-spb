@@ -166,7 +166,7 @@ function pfMinggu(G, W) {
       return '';
     }
     const diam = ps.filter((s) => isDiam(s.id) && !Wg.some((x) => x.prog === s.id));
-    return `<section class="pg pfs"><div class="pgh" style="--c:${esc(g.warna)}"><h2>${esc(gLabel(g))}</h2><span class="pfn">${Wg.filter((x) => x.hasil === 'tercapai').length}/${Wg.length} target tercapai</span></div>
+    return `<section class="pg pfs"><div class="pgh" style="--c:${esc(warnaPf(g))}"><h2>${esc(gLabel(g))}</h2><span class="pfn">${Wg.filter((x) => x.hasil === 'tercapai').length}/${Wg.length} target tercapai</span></div>
 <div class="tgc">${Wg.map(tcardT).join('')}</div>
 ${diam.length ? `<p class="pfl"><span class="warnc">⚠ Program diam: ${diam.map((s) => `<span title="${esc(gLabel(s))}">${esc(s.kode)}</span>`).join(', ')}</span></p>` : ''}</section>`;
   }).join('');
@@ -214,7 +214,7 @@ function pfPeta(G) {
     const ps = pfProgs(g).filter((s) => T.some((x) => x.prog === s.id));
     if (!ps.length) return '';
     return (
-      `<tr class="pmg"><th colspan="${W.length + 1}" style="--c:${esc(g.warna)}">${esc(gLabel(g))}</th></tr>` +
+      `<tr class="pmg"><th colspan="${W.length + 1}" style="--c:${esc(warnaPf(g))}">${esc(gLabel(g))}</th></tr>` +
       ps
         .map(
           (s) =>
