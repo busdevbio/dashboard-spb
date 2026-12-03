@@ -235,19 +235,17 @@ function renderChrome() {
   {
     // angka fakta (tanpa RAG): target minggu ini x/y tercapai (angkaTarget, sama dengan Portofolio & Ringkasan),
     // lalu tugas open · 🚩 kendala · lewat deadline
-    const T = S.tasks.filter((t) => inScope(t) && isOpen(t)),
-      A = angkaTarget(targetMg(mingguIni())),
-      kd = T.filter(adaKendala).length,
-      lt = T.filter(isLate).length;
+    const N = angkaTugas(),
+      A = angkaTarget(targetMg(mingguIni()));
     const mi = mingguIni(),
       kotak = (k, b, l, merah) =>
         `<button type="button" data-idx="${k}"><b class="${merah && b ? 'lo' : ''}">${b}</b><span>${l}</span></button>`;
     $('idx').innerHTML =
       `<div class="sdh"><span>Minggu ini</span><span class="num" title="${esc(scope ? gLabel(gById(scope)) : 'Semua portofolio')}">${mgLabel(mi)}</span></div><div class="idxg">` +
       kotak('target', A.tc + '/' + A.y, 'target tercapai') +
-      kotak('open', T.length, 'tugas open') +
-      kotak('kendala', kd, 'kendala', true) +
-      kotak('lewat', lt, 'lewat deadline', true) +
+      kotak('open', N.open, 'tugas open') +
+      kotak('kendala', N.kd, 'kendala', true) +
+      kotak('lewat', N.lt, 'lewat deadline', true) +
       '</div>';
   }
   $('vt').textContent = cs ? secLabel(cs) : '';
@@ -274,6 +272,9 @@ function render() {
     if (cs) LASTV[cs[0]] = view;
   }
   renderChrome();
+  // tombol di kanan kepala halaman (sejajar tab), diisi ulang oleh view yang memakainya
+  $('vact').innerHTML = '';
+  $('vact').onclick = null;
   ({
     agenda: vAgenda,
     kotak: vKotak,
