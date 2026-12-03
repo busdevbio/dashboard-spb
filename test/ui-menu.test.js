@@ -68,31 +68,32 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
     await p.waitForURL(/dashboard\.html/); await p.waitForSelector('#app:not([hidden])');
     return p;
   };
-  const tab = async (p, k) => { await p.click(`[data-kb=${k}]`); await p.waitForTimeout(250); return p.textContent('#view .inbox, #view .dig, #view .empty').catch(() => ''); };
+  // Kotak masuk (spec tampilan §7): panel 1 = Perlu keputusan/tindakan Anda (dulu tab Persetujuan + Perlu tindakan), panel 2 = Info
+  const tab = async (p, k) => { await p.waitForSelector('.kmg'); return p.textContent(k === 'info' ? '#view .kmp:nth-of-type(2)' : '#view .kmp:nth-of-type(1)').catch(() => ''); };
   const viewTxt = async (p) => p.textContent('#view');
 
   console.log('Kotak masuk Manager');
   let p = await login('akhmad.kunio');
-  await p.goto(BASE + '/dashboard.html#kotak'); await p.waitForSelector('[data-kb=acc]');
+  await p.goto(BASE + '/dashboard.html#kotak'); await p.waitForSelector('.kmg');
+  ok('Kotak masuk: panel Perlu keputusan Anda + Info, kanan Agenda hari ini + Deadline sampai Jumat', (await p.$$eval('#view h2', x => x.map(e => e.textContent))).join('|') === 'Perlu keputusan Anda|Info|Agenda hari ini|Deadline sampai Jumat');
+  ok('subjudul jumlah yang menunggu keputusan', /^\d+ hal menunggu keputusan Anda, yang paling lama di atas\.$/.test(await p.textContent('#vsub')));
   let acc = await tab(p, 'acc');
   ok('Persetujuan: tugas yang ditutup menunggu review (Selesai & Tidak bisa)', /Update risk register/.test(acc) && /Pemetaan sumber sekam/.test(acc));
-  ok('review tertunda > 1 hari kerja ditandai', /Review tertunda · \d+ hari kerja[\s\S]*Update risk register/.test(acc), acc.slice(0, 300));
+  ok('review tertunda > 1 hari kerja ditandai', /Review tertunda \d+ hari kerja[\s\S]*Update risk register/.test(acc), acc.slice(0, 300));
   ok('tombol ✓ Sudah oke / ↩ Belum oke, tanpa "Terima semua"', (await p.$$('[data-a=rvok]')).length === 2 && (await p.$$('[data-a=rvback]')).length === 2 && !/Terima semua/.test(await viewTxt(p)));
   await p.screenshot({ path: SHOT + '/1_kotak_manager.png' });
   let act = await tab(p, 'act');
-  ok('Eskalasi: lewat deadline > 3 hari', /Eskalasi · lewat deadline 5 hari[\s\S]*Kajian harga keekonomian/.test(act), act.slice(0, 300));
-  ok('Eskalasi: kendala > 5 hari kerja', /Eskalasi · kendala \d+ hari kerja[\s\S]*Draft MoU offtaker/.test(act));
+  ok('Eskalasi: lewat deadline > 3 hari', /Eskalasi, lewat deadline 5 hari[\s\S]*Kajian harga keekonomian/.test(act), act.slice(0, 300));
+  ok('Eskalasi: kendala > 5 hari kerja', /Eskalasi, kendala \d+ hari kerja[\s\S]*Draft MoU offtaker/.test(act));
   ok('lewat deadline 2 hari tidak dieskalasi ke Manager', !/Rekap realisasi vs komitmen/.test(act));
   ok('arahan belum jadi tugas tampil dengan "Jadikan tugas"', /Bandingkan harga Bio-H2/.test(act) && (await p.$$('[data-a=nmk]')).length === 1);
   // ↩ dari Kotak masuk
-  await p.click('[data-kb=acc]'); await p.waitForTimeout(200);
   await p.click(`[data-a=rvback][data-r="${tRv2}"]`); await p.waitForSelector('#rF');
   await p.fill('#rC', 'Pakai data Dinas Pertanian provinsi sebagai pengganti'); await p.click('#rF [data-k=belum_oke]'); await p.waitForSelector('#rF', { state: 'detached' });
   ok('↩ dari Kotak masuk → tugas kembali open dengan catatan', (await sql('select keadaan,review_catatan from tugas where id=$1', [tRv2]))[0].keadaan === 'open');
   await p.click(`[data-a=rvok][data-r="${tRv1}"]`); await p.waitForSelector('#rF'); await p.click('#rF [data-k=ok]'); await p.waitForSelector('#rF', { state: 'detached' });
   ok('✓ dari Kotak masuk → sudah oke', (await sql('select review from tugas where id=$1', [tRv1]))[0].review === 'ok');
   // Arahan → Jadikan tugas: prioritas ya, tanpa tag
-  await p.click('[data-kb=act]'); await p.waitForTimeout(200);
   await p.click('[data-a=nmk]'); await p.waitForSelector('#tF');
   ok('Arahan → Jadikan tugas: prioritas tercentang, program ditebak (6.1), tanpa input tag', (await p.isChecked('#fP')) && (await p.inputValue('#fS')) === 's61' && !/#|Tag/.test(await p.textContent('#tF')), await p.inputValue('#fS'));
   await p.click('#tF button[type=submit]'); await p.waitForSelector('#tF', { state: 'detached' });
@@ -118,8 +119,8 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   ok('Ringkasan eksekutif: tanpa RAG; target, milestone ◆ 90 hari, capaian; tanpa "menunggu prasyarat"', !/Program delay|At risk|On track/.test(rs) && /Target M\d\d: /.test(rs) && /Milestone ◆ 90 hari/.test(rs) && /Capaian 30 hari/.test(rs) && !/prasyarat/.test(rs));
 
   // Bahan rakor
-  await p.goto(BASE + '/dashboard.html#kotak'); await p.waitForSelector('[data-rakor]');
-  await p.click('[data-rakor]'); await p.waitForSelector('#rkBody');
+  await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('#tcopy');
+  await p.click('#tcopy'); await p.waitForSelector('#rkBody');
   const rk = await p.textContent('#rkBody');
   ok('Bahan rakor per portofolio: Selesai & oke 7 hari · 🚩 Kendala · Lewat deadline · Deadline 7 hari', /Selesai & oke 7 hari terakhir/.test(rk) && /🚩 Kendala/.test(rk) && /Lewat deadline/.test(rk) && /Deadline 7 hari ke depan/.test(rk));
   ok('Bahan rakor: Keputusan dibutuhkan (review) · Arahan · Agenda 7 hari', /Keputusan dibutuhkan/.test(rk) && /Arahan belum ditindaklanjuti/.test(rk) && /Rakor mingguan Bidang SPB Bio/.test(rk));
@@ -128,7 +129,6 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   await p.click('#mBox [data-close]');
 
   // Laporan mingguan
-  await p.click('[data-new]').catch(() => {}); await p.keyboard.press('Escape');
   await p.evaluate(() => openLap()); await p.waitForSelector('#lpV .sl');
   const nSl = (await p.$$('#lpV .sl')).length;
   ok('Laporan mingguan maks. 4 slide (orang)', nSl === 4, nSl);
@@ -148,14 +148,14 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
 
   console.log('Isna (anggota)');
   const q = await login('isna');
-  await q.goto(BASE + '/dashboard.html#kotak'); await q.waitForSelector('[data-kb=act]');
+  await q.goto(BASE + '/dashboard.html#kotak'); await q.waitForSelector('.kmg');
   const qa = await tab(q, 'act');
   ok('PIC: Lewat deadline ≤ 3 hari', /Lewat deadline 2 hari[\s\S]*Rekap realisasi/.test(qa), qa.slice(0, 200));
   const qi = await tab(q, 'info');
-  ok('PIC: Tugas baru dari Manager (info, tanpa tombol Terima)', /Tugas baru diberikan/.test(qi) && /Tolong siapkan rekap harga|Rekap realisasi/.test(qi) && !(await q.$('[data-a=tterima]')));
-  ok('PIC: Sudah oke', /Sudah oke[\s\S]*(Notulen rakor|Update risk register)/.test(qi));
-  ok('PIC: Deadline 3 hari ke depan', /Deadline 3 hari ke depan[\s\S]*Susun TOR/.test(qi));
-  ok('panel kanan "Tugas saya" tanpa skor kinerja', /Tugas saya/.test(await viewTxt(q)) && !/Kinerja saya|Nilai minggu|Skor/.test(await viewTxt(q)));
+  ok('PIC: Tugas baru dari Manager (info, tanpa tombol Terima)', /Tugas baru dari Akhmad Kunio: /.test(qi) && /Tolong siapkan rekap harga|Rekap realisasi/.test(qi) && !(await q.$('[data-a=tterima]')));
+  ok('PIC: Sudah oke', /(Notulen rakor|Update risk register)[^.]*dinilai sudah oke/.test(qi));
+  ok('PIC: Deadline dekat (3 hari ke depan)', /Deadline dekat: [\s\S]*Susun TOR/.test(qi));
+  ok('anggota: judul panel "Perlu tindakan Anda"; tanpa panel Tugas saya / skor kinerja', /Perlu tindakan Anda/.test(await viewTxt(q)) && !/Tugas saya|Kinerja saya|Nilai minggu|Skor/.test(await viewTxt(q)));
   // ajukan pengalihan PIC
   await q.goto(BASE + '/dashboard.html#tugas'); await q.waitForSelector('.board');
   await q.click(`[data-id="${tLate2}"] h3`); await q.waitForSelector('#fAlih'); await q.click('#fAlih'); await q.waitForSelector('#aF');
@@ -163,20 +163,21 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   ok('permintaan pengalihan PIC tersimpan', (await sql("select * from permintaan where jenis='pic' and status='menunggu'")).length === 1);
 
   console.log('Manager memutus pengalihan PIC; Tutuko & VP');
-  await p.goto(BASE + '/dashboard.html#kotak'); await p.reload(); await p.waitForSelector('[data-kb=acc]');
+  await p.goto(BASE + '/dashboard.html#kotak'); await p.reload(); await p.waitForSelector('.kmg');
   await tab(p, 'acc');
   await p.click('[data-a=rok]'); await p.waitForTimeout(1200);
   ok('pengalihan PIC disetujui → PIC berubah lewat RPC, permintaan disetujui', (await sql('select pic_id from tugas where id=$1', [tLate2]))[0].pic_id === tut && (await sql("select status from permintaan where jenis='pic'"))[0].status === 'disetujui');
   const r = await login('tutuko');
-  await r.goto(BASE + '/dashboard.html#kotak'); await r.waitForSelector('[data-kb=act]');
+  await r.goto(BASE + '/dashboard.html#kotak'); await r.waitForSelector('.kmg');
   const ra = await tab(r, 'act');
-  ok('PIC: ↩ Dikembalikan + catatan Manager', /↩ Dikembalikan[\s\S]*Pakai data Dinas Pertanian/.test(ra), ra.slice(0, 200));
+  ok('PIC: ↩ Dikembalikan + catatan Manager', /Dikembalikan[\s\S]*Pakai data Dinas Pertanian/.test(ra), ra.slice(0, 200));
   const vpP = await login('anita.puspitasari');
-  await vpP.goto(BASE + '/dashboard.html#kotak'); await vpP.waitForSelector('[data-kb=info]');
-  ok('pemberi tugas (VP): Judul tugas diubah', /Judul tugas diubah[\s\S]*Siapkan bahan paparan Bio-H2 untuk rapat Direksi/.test(await tab(vpP, 'info')));
+  await vpP.goto(BASE + '/dashboard.html#kotak'); await vpP.waitForSelector('.kmg');
+  ok('pemberi tugas (VP): Judul tugas diubah', /mengubah judul[\s\S]*Siapkan bahan paparan Bio-H2 untuk rapat Direksi/.test(await tab(vpP, 'info')));
 
   console.log('Tampilan: tanpa teks keterangan, Panduan, pop-up, tema terang/gelap');
-  ok('tidak ada subjudul keterangan di bawah judul menu', !(await p.$('#vsub')) && !(await p.$('.vsub')));
+  await p.goto(BASE + '/dashboard.html#program'); await p.waitForTimeout(300);
+  ok('tidak ada subjudul keterangan di bawah judul menu (selain jumlah di Kotak masuk)', await p.$eval('#vsub', e => e.hidden && !e.textContent));
   await p.goto(BASE + '/dashboard.html#agenda'); await p.waitForTimeout(300);
   ok('Agenda tanpa panel Cara kerja dan catatan keterangan', !/Cara kerja|Semua agenda tim tampil/.test(await p.textContent('#view')));
   await p.goto(BASE + '/dashboard.html#program'); await p.waitForTimeout(300);
@@ -191,13 +192,13 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   await p.reload(); await p.waitForSelector('#app:not([hidden])');
   ok('tema gelap tetap setelah muat ulang (latar #0F1820)', (await p.getAttribute('html', 'data-tema')) === 'gelap' && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(15, 24, 32)');
   await p.click('#temaBtn'); await p.waitForTimeout(150);
-  await p.goto(BASE + '/dashboard.html#kotak'); await p.waitForSelector('[data-new]'); await p.click('[data-new]'); await p.waitForSelector('#ov:not([hidden]) #tF');
+  await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('#tadd'); await p.click('#tadd'); await p.waitForSelector('#ov:not([hidden]) #tF');
   const dlgW = await p.evaluate(() => { const d = getComputedStyle(document.getElementById('mBox')), b = getComputedStyle(document.body); return [d.backgroundColor, b.backgroundColor, d.borderTopWidth, getComputedStyle(document.getElementById('ov')).backgroundColor]; });
   ok('pop-up terang: permukaan beda dari latar halaman, bergaris tepi, latar belakang diredupkan', dlgW[0] !== dlgW[1] && dlgW[2] === '1px' && /rgba\(/.test(dlgW[3]), dlgW);
   await p.screenshot({ path: SHOT + '/8_popup_terang.png' });
   await p.click('#tF [data-close]');
   await p.click('#temaBtn'); await p.waitForTimeout(150);
-  await p.click('[data-new]'); await p.waitForSelector('#ov:not([hidden]) #tF');
+  await p.click('#tadd'); await p.waitForSelector('#ov:not([hidden]) #tF');
   const dlgG = await p.evaluate(() => [getComputedStyle(document.getElementById('mBox')).backgroundColor, getComputedStyle(document.body).backgroundColor]);
   ok('pop-up gelap: permukaan beda dari latar halaman', dlgG[0] !== dlgG[1], dlgG);
   await p.screenshot({ path: SHOT + '/9_popup_gelap.png' });
@@ -211,7 +212,6 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
       await pg.goto(BASE + '/dashboard.html#' + v); await pg.waitForTimeout(350);
       const tx = (await pg.textContent('main')).replace(/\s+/g, ' ');
       const m = tx.match(RE); if (m) hit.push(v + ': …' + tx.slice(Math.max(0, m.index - 60), m.index + 40) + '…');
-      for (const k of ['acc', 'act', 'info']) if (v === 'kotak') { await pg.click(`[data-kb=${k}]`).catch(() => {}); await pg.waitForTimeout(150); const t2 = await pg.textContent('main'); const m2 = t2.match(RE); if (m2) hit.push('kotak/' + k + ': …' + t2.slice(Math.max(0, m2.index - 60), m2.index + 40)); }
     }
     return hit;
   };

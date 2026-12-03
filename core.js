@@ -69,7 +69,19 @@ let S = null,
   lockUntil = 0,
   nF = 'belum';
 // tgt: '' semua · 'mi' target minggu ini · 'none' tanpa target · id target; kel: Daftar dikelompokkan per target
-let TF = { q: '', pic: '', prog: '', tgt: '', ken: '', kel: false, mine: false, pri: false, layout: 'papan' };
+let TF = {
+  q: '',
+  pic: '',
+  prog: '',
+  tgt: '',
+  ken: '',
+  kel: false,
+  mine: false,
+  pri: false,
+  atas: true,
+  lain: false,
+  layout: 'papan',
+};
 let TL = { done: false, col: new Set(), first: true },
   TLC = null,
   drag = null;
@@ -146,6 +158,14 @@ const IKON = {
   kanan: 'm9 6 6 6-6 6',
   ubah: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16v.5',
+  saring: 'M4 6h16M7 12h10M10 18h4',
+  dok: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  jam: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2',
+  arahan: 'M4 12h3l9-6v12l-9-6M7 12v6h3',
+  cek: 'M5 12l4 4 10-10',
+  alih: 'M4 8h13l-3-3M20 16H7l3 3',
+  pesan: 'M4 5h16v11H9l-5 4z',
+  ruang: 'M4 20V6l8-3 8 3v14M9 20v-5h6v5',
 };
 const ikon = (n, kelas = '') =>
   `<svg class="ico${kelas ? ' ' + kelas : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[n]}"/></svg>`;

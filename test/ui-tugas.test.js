@@ -57,17 +57,15 @@ async function rpc(uid, q, p) {
   console.log('Isna (anggota)');
   let p = await login('isna');
   await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('.board.b4');
-  ok('Kanban 4 kolom: Belum dimulai · On progress · Menunggu review · Selesai', (await p.$$eval('.board.b4 .col .ch b', x => x.map(e => e.textContent))).join('|') === 'Belum dimulai|On progress|Menunggu review|Selesai');
+  ok('Kanban 4 kolom: Belum dimulai · On progress · Menunggu review · Selesai', (await p.$$eval('.board.b4 .col .ch h2', x => x.map(e => e.textContent))).join('|') === 'Belum dimulai|On progress|Menunggu review|Selesai');
   ok('sub-tab: Kanban · Daftar · Riwayat (Timeline disembunyikan; Beban kerja hanya Manager/VP)', (await p.$$eval('#subnav button', x => x.map(e => e.textContent))).join('|') === 'Kanban|Daftar|Riwayat');
-  ok('mulai besok → Belum dimulai ("Terjadwal")', (await kol(p, 'belum_dimulai')).includes('Susun TOR pengadaan') && /Terjadwal/.test(await kol(p, 'belum_dimulai')));
+  ok('mulai besok → Belum dimulai (tanggal mulai di tooltip deadline)', (await kol(p, 'belum_dimulai')).includes('Susun TOR pengadaan') && /mulai \d\d\/\d\d\/\d{4}/.test(await p.$eval(`[data-kol=belum_dimulai] .due`, e => e.title)));
   ok('mulai hari ini → On progress', (await kol(p, 'on_progress')).includes('Rekap realisasi'));
-  ok('kartu tertutup menampilkan label hasil (Selesai / Tidak bisa)', /Selesai/.test(await kol(p, 'menunggu_review')) && /Tidak bisa/.test(await kol(p, 'selesai')));
-  ok('kartu kendala: 🚩 + teks + garis merah', (await p.$$('.cd.kend')).length === 1 && /🚩 Mitra belum mengirim/.test(await kol(p, 'on_progress')));
-  ok('header On progress menghitung 🚩', /🚩 1/.test(await p.textContent('[data-kol=on_progress] .ch')));
-  ok('lewat deadline: tanggal merah', (await p.$$('.cd.late .due.bad')).length >= 1);
-  const lk = await p.$(`[data-id="${a1}"] a.cb`);
-  ok('link https tampil sebagai ↗ dan dibuka di tab baru', lk && (await lk.textContent()).includes('↗') && (await lk.getAttribute('target')) === '_blank');
-  ok('★ prioritas di kartu; ◆ milestone tugas tidak tampil lagi (milestone = target ◆)', !!(await p.$(`[data-id="${a1}"] .star`)) && !(await p.$(`[data-id="${a2}"] .msk`)));
+  ok('kartu tertutup: "ditutup dd/mm" (menunggu review), "tidak bisa dd/mm" (selesai)', /ditutup \d\d\/\d\d/.test(await kol(p, 'menunggu_review')) && /tidak bisa \d\d\/\d\d/.test(await kol(p, 'selesai')));
+  ok('kartu kendala: ikon bendera + kotak teks kendala + garis merah', !!(await p.$('[data-kol=on_progress] .cd.kend h3 svg.flag')) && /Mitra belum mengirim/.test(await p.textContent('[data-kol=on_progress] .cd .kdl')));
+  ok('lewat deadline: "lewat n hari" merah, kartu bergaris merah', !!(await p.$('.cd.kend .due.bad')) && /lewat \d+ hari/.test(await p.textContent('.cd.kend .due.bad')));
+  ok('kartu tanpa tombol (spec tampilan §7): aksi lewat form tugas', (await p.$$('.cd button, .cd a')).length === 0);
+  ok('label Prioritas di kartu; ◆ milestone tugas tidak tampil lagi (milestone = target ◆)', /Prioritas/.test(await p.textContent(`[data-id="${a1}"] .cpri`)) && !(await p.$(`[data-id="${a2}"] .msk`)));
   ok('anggota tidak melihat tombol ✓/↩ review', (await p.$$('[data-rv]')).length === 0);
   const txt = await p.textContent('#view');
   ok('tidak ada sisa tag, checklist, toleransi, perpanjangan, durasi, inisiatif di tab Tugas', !/Tag populer|#[a-z]|checklist|toleransi|Perpanjangan|durasi|inisiatif|Sembunyikan selesai/i.test(txt), txt.match(/Tag populer|#[a-z]+|checklist|toleransi|Perpanjangan|durasi|inisiatif|Sembunyikan selesai/i));
@@ -96,14 +94,14 @@ async function rpc(uid, q, p) {
   const n30 = (await sql("select * from tugas where judul like 'Kajian kelayakan hub%'"))[0];
   ok('tugas 30 hari tersimpan tanpa persetujuan Manager', n30 && n30.keadaan === 'open' && n30.durasi_status !== 'menunggu', n30);
 
-  // kendala dari kartu
-  await p.click(`[data-id="${n1.id}"] [data-kd]`); await p.waitForSelector('#kF');
+  // kendala dari form tugas (klik kartu → Kendala)
+  await p.click(`[data-id="${n1.id}"] h3`); await p.waitForSelector('#tF'); await p.click('#fKd2'); await p.waitForSelector('#kF');
   await p.click('#kF button[type=submit]'); await p.waitForTimeout(200);
   ok('kendala kosong ditolak', /wajib/.test(await p.textContent('#kF .fmsg')));
   await p.fill('#kT', 'Data realisasi dari pemasok belum lengkap, butuh bantuan Pak Tutuko'); await p.click('#kF button[type=submit]'); await p.waitForSelector('#kF', { state: 'detached' });
-  ok('kendala dari kartu → 🚩 tampil', /🚩 Data realisasi/.test(await p.textContent(`[data-id="${n1.id}"]`)));
-  await p.click(`[data-id="${n1.id}"] [data-kd]`); await p.waitForSelector('#kOk'); await p.click('#kOk'); await p.waitForSelector('#kF', { state: 'detached' });
-  ok('"Kendala teratasi" menghapus 🚩', !(await p.textContent(`[data-id="${n1.id}"]`)).includes('🚩 Data'));
+  ok('kendala dari form → bendera + teks kendala di kartu', /Data realisasi/.test(await p.textContent(`[data-id="${n1.id}"] .kdl`)) && !!(await p.$(`[data-id="${n1.id}"] svg.flag`)));
+  await p.click(`[data-id="${n1.id}"] h3`); await p.waitForSelector('#tF'); await p.click((await p.$('#fKd2')) ? '#fKd2' : '#fKd'); await p.waitForSelector('#kOk'); await p.click('#kOk'); await p.waitForSelector('#kF', { state: 'detached' });
+  ok('"Kendala teratasi" menghapus bendera', !(await p.$(`[data-id="${n1.id}"] .kdl`)));
   const rw = (await sql('select aksi,sumber from tugas_riwayat where tugas_id=$1 order by pada', [n1.id])).map(r => r.aksi + '/' + r.sumber);
   ok('kendala diisi & teratasi tercatat di riwayat (sumber web)', rw.includes('kendala_diisi/web') && rw.includes('kendala_teratasi/web'), rw);
 
@@ -118,7 +116,7 @@ async function rpc(uid, q, p) {
   await p.click('#tF [data-close]');
 
   // tutup tugas
-  await p.click(`[data-id="${a1}"] [data-tutup]`); await p.waitForSelector('#xF');
+  await p.click(`[data-id="${a1}"] h3`); await p.waitForSelector('#tF'); await p.click('#fTutup'); await p.waitForSelector('#xF');
   await p.check('input[name=xH][value=tidak_bisa]'); await p.click('#xF button[type=submit]'); await p.waitForTimeout(200);
   ok('Tutup "Tidak bisa" tanpa catatan → ditolak (web)', /wajib/.test(await p.textContent('#xF .fmsg')) && (await row(a1)).keadaan === 'open');
   await p.check('input[name=xH][value=selesai]'); await p.click('#xF button[type=submit]'); await p.waitForTimeout(200);
@@ -143,17 +141,19 @@ async function rpc(uid, q, p) {
   await sql('update tugas set mulai=$2 where id=$1', [a3, td]);
   await p.reload(); await p.waitForSelector('.board.b4');
   ok('tugas Belum dimulai pindah sendiri ke On progress saat tanggal mulai tiba', (await kol(p, 'on_progress')).includes('Susun TOR pengadaan'));
-  ok('Manager melihat tombol ✓/↩ di kolom Menunggu review', (await p.$$('[data-kol=menunggu_review] [data-rv]')).length >= 2);
+  await p.click(`[data-id="${a1}"] h3`); await p.waitForSelector('#tF');
+  ok('Manager melihat tombol ✓/↩ di form tugas yang menunggu review', (await p.$$('#tF [data-fr]')).length === 2);
+  await p.click('#tF [data-close]');
   await p.screenshot({ path: SHOT + '/1_kanban.png' });
-  await p.click(`[data-id="${a1}"] [data-rv=back]`); await p.waitForSelector('#rF');
+  await p.click(`[data-id="${a1}"] h3`); await p.waitForSelector('#tF'); await p.click('#tF [data-fr=back]'); await p.waitForSelector('#rF');
   await p.fill('#rC', 'Tambahkan rincian per PLTU dan pemasok yang belum memenuhi komitmen');
   await p.screenshot({ path: SHOT + '/4_review_manager.png' });
   await p.fill('#rC', '');
   await p.click('#rF [data-k=belum_oke]'); await p.waitForTimeout(200);
   ok('↩ tanpa catatan → ditolak', /wajib/.test(await p.textContent('#rF .fmsg')) && (await row(a1)).review === 'menunggu');
   await p.fill('#rC', 'Tambahkan rincian per PLTU'); await p.click('#rF [data-k=belum_oke]'); await p.waitForSelector('#rF', { state: 'detached' });
-  ok('↩ dengan catatan → kembali open, ↩ tampil di kartu', (await row(a1)).keadaan === 'open' && /↩ Tambahkan rincian per PLTU/.test(await p.textContent(`[data-id="${a1}"]`)));
-  await p.click(`[data-id="${a5}"] [data-rv=ok]`); await p.waitForSelector('#rF'); await p.click('#rF [data-k=ok]'); await p.waitForSelector('#rF', { state: 'detached' });
+  ok('↩ dengan catatan → kembali open, catatan tampil di kartu', (await row(a1)).keadaan === 'open' && /Dikembalikan: Tambahkan rincian per PLTU/.test(await p.textContent(`[data-id="${a1}"]`)));
+  await p.click(`[data-id="${a5}"] h3`); await p.waitForSelector('#tF'); await p.click('#tF [data-fr=ok]'); await p.waitForSelector('#rF'); await p.click('#rF [data-k=ok]'); await p.waitForSelector('#rF', { state: 'detached' });
   ok('✓ → kolom Selesai, review ok', (await kol(p, 'selesai')).includes('Update risk register') && (await row(a5)).review === 'ok');
   await p.click('#tadd'); await p.waitForSelector('#tF');
   ok('Manager: form tanpa centang Milestone (milestone = target ◆), ada dropdown Untuk target', !(await p.$('#fMs')) && !!(await p.$('#fTg')));
@@ -170,9 +170,20 @@ async function rpc(uid, q, p) {
   await p.click('#tadd'); await p.waitForSelector('#tF');
   await p.click('#tF [data-close]');
   // rentang Kanban
-  await p.click('#trng [data-rq="minggu"]'); await p.waitForTimeout(200);
-  ok('Kanban: filter rentang Minggu ini', /rentang/.test(await p.textContent('#tinfo')) && (await p.inputValue('#trng [data-rg=dari]')) !== '');
-  await p.click('#trng [data-rq=""]'); await p.waitForTimeout(200);
+  const isi = async (k, v) => { await p.fill(`#trng [data-rg=${k}]`, v); await p.dispatchEvent(`#trng [data-rg=${k}]`, 'change'); await p.waitForTimeout(150); };
+  await isi('dari', td); await isi('sampai', add(4));
+  const dm = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+  ok('Kanban: rentang Dari–Sampai → keterangan kolom Selesai dd/mm – dd/mm', (await p.textContent('[data-kol=selesai] .chx')) === dm(td) + ' – ' + dm(add(4)));
+  await isi('dari', ''); await isi('sampai', '');
+  ok('Kanban tanpa rentang: Selesai = 14 hari terakhir', (await p.textContent('[data-kol=selesai] .chx')) === '14 hari terakhir');
+  // bar saringan: Saringan lain membuka cari/program/prioritas; centang "paling atas" bawaan aktif
+  ok('bar saringan: Saringan lain tertutup, centang paling atas aktif', (await p.$eval('#tfl2', e => e.hidden)) && (await p.isChecked('#tatas')));
+  await p.click('#tlain'); await p.waitForTimeout(100);
+  ok('Saringan lain dibuka → cari, program, prioritas', !(await p.$eval('#tfl2', e => e.hidden)) && (await p.isVisible('#tq')));
+  await p.click('#tlain'); await p.selectOption('#tpic', 'saya'); await p.waitForTimeout(150);
+  const pics = await p.$$eval('.cd .who', x => x.map(e => e.title));
+  ok('PIC "Saya" = hanya tugas saya', pics.every(n => n === 'Akhmad Kunio'), pics);
+  await p.selectOption('#tpic', ''); await p.waitForTimeout(150);
   // Daftar
   await p.click('#subnav [data-sl=daftar]'); await p.waitForSelector('#tbody table');
   ok('Daftar: Kode · Judul · Program · Target · PIC · Mulai · Deadline · ★ · 🚩 · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent))).join('|') === 'Kode|Judul|Program|Target|PIC|Mulai|Deadline|★|🚩|Kolom');
@@ -189,7 +200,7 @@ async function rpc(uid, q, p) {
   // EN
   await p.evaluate(() => localStorage.setItem('spbLang', 'en')); await p.goto(BASE + '/dashboard.html#tugas'); await p.reload(); await p.waitForSelector('#subnav [data-sl=papan]'); await p.click('#subnav [data-sl=papan]'); await p.waitForSelector('.board.b4');
   const en = await p.textContent('#view');
-  ok('EN: teks tab Tugas diterjemahkan', /Not started/.test(en) && /Awaiting review/.test(en) && /Close/.test(en) && !/Tutup|Belum dimulai|Menunggu review|Prioritas saja|Semua program/.test(en), en.match(/Tutup|Belum dimulai|Menunggu review|Prioritas saja|Semua program/));
+  ok('EN: teks tab Tugas diterjemahkan', /Not started/.test(en) && /Awaiting review/.test(en) && /Blockers and overdue on top/.test(en) && !/Tutup|Belum dimulai|Menunggu review|Prioritas saja|Semua program|Semua orang|dinilai Manager/.test(en), en.match(/Tutup|Belum dimulai|Menunggu review|Prioritas saja|Semua program|Semua orang|dinilai Manager/));
   ok('tidak ada galat JavaScript', errs.length === 0, errs);
   await browser.close(); srv.kill(); await pool.end();
   console.log(`\n${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);

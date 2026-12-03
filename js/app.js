@@ -275,6 +275,9 @@ function render() {
   // tombol di kanan kepala halaman (sejajar tab), diisi ulang oleh view yang memakainya
   $('vact').innerHTML = '';
   $('vact').onclick = null;
+  // subjudul di bawah judul menu (dipakai Kotak masuk: jumlah yang menunggu keputusan)
+  $('vsub').textContent = '';
+  $('vsub').hidden = true;
   ({
     agenda: vAgenda,
     kotak: vKotak,

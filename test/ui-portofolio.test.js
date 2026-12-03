@@ -214,7 +214,7 @@ const BASE = 'http://localhost:8794';
   await p.selectOption('#scope', 'g7'); await p.waitForTimeout(300);
   ok('dropdown bilah atas (7 Pendukung): hanya portofolio 7 (target 7.2), baris kecil 2 tugas di luar target', (await p.$$('.pfs')).length === 1 && /^Pendukung/.test(await p.textContent('.pgh')) && /^2 tugas open di luar target$/.test((await p.textContent('.pplu')).trim()));
   await p.click('[data-luar]'); await p.waitForSelector('#ttgt');
-  ok('tab Tugas tersaring portofolio + Tanpa target', /Tanpa target/.test(await p.textContent('#ttgt')) && /2 tugas/.test(await p.textContent('#tinfo')));
+  ok('tab Tugas tersaring portofolio + Tanpa target', (await p.inputValue('#ttgt')) === 'none' && (await p.$$('.board .cd')).length === 2);
   await p.click('#ttgt');
   await p.selectOption('#scope', '');
   await p.close();
