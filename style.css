@@ -80,6 +80,12 @@
   --pm-plan-bg: #ffffff;
   --pm-pk-bg: #3e4a55;
   --pm-pk-line: #1a2530;
+  /* Kanban (spec tampilan §7) */
+  --kol-todo: #98a6b3;
+  --kol-rev: #e09a12;
+  --kol-badge: #ffffff;
+  --kd-line: #f0b3a8;
+  --raised-hover: #b3c1cd;
   --bad: #c0362a; /* teks kendala lepas, angka kendala */
   --badge-red: #c0362a;
   --ok-bar: #1a7a43;
@@ -173,6 +179,10 @@
   --pm-plan-bg: transparent;
   --pm-pk-bg: #5e7183;
   --pm-pk-line: #c3d1dc;
+  --kol-todo: #6f8394;
+  --kol-badge: #0f1820;
+  --kd-line: #7a3329;
+  --raised-hover: #4a6378;
   --bad: #ff7a6b;
   --badge-red: #d93a3f;
   --ok-bar: #3fb56e;
@@ -1041,18 +1051,6 @@ details.more[open] {
 .tag .by::before {
   content: ' · ';
 }
-details.panel.dd {
-  padding: 6px 16px;
-}
-details.panel.dd > summary {
-  min-height: 48px;
-}
-details.panel.dd > summary h2 {
-  margin: 0;
-}
-details.panel.dd[open] > summary {
-  margin-bottom: 6px;
-}
 .tag.na {
   background: var(--soft);
   color: var(--ink2);
@@ -1222,6 +1220,8 @@ details.panel.dd[open] > summary {
   display: grid;
   grid-template-columns: 272px minmax(0, 1fr);
   min-height: 100vh;
+  /* kolom sidebar tetap berlatar --side sampai bawah halaman yang panjang (sidebar sendiri sticky 100vh) */
+  background: var(--side);
 }
 .side {
   background: var(--side);
@@ -1603,6 +1603,8 @@ details.panel.dd[open] > summary {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background: var(--bg);
+  box-shadow: -1px 0 0 var(--side-line);
 }
 .topbar {
   position: sticky;
@@ -1700,6 +1702,10 @@ details.panel.dd[open] > summary {
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    background: var(--bg);
+  }
+  .mainc {
+    box-shadow: none;
   }
   /* sidebar = laci dari kiri, dibuka lewat ☰ */
   .side {
@@ -2039,34 +2045,6 @@ details.panel.dd[open] > summary {
   font-size: 13px;
   color: var(--ink2);
 }
-.dig .dg {
-  border-top: 1px solid var(--line);
-  padding: 10px 0 6px;
-}
-.dig .dg:first-child {
-  border-top: 0;
-}
-.dig .h3 {
-  margin: 0 0 6px;
-}
-.dig ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.dig li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13.5px;
-  align-items: baseline;
-}
-.dig li .lk {
-  white-space: nowrap;
-}
 @media (max-width: 860px) {
   .gold {
     grid-template-columns: minmax(0, 1fr);
@@ -2080,11 +2058,6 @@ details.panel.dd[open] > summary {
 }
 .hintf code {
   font-size: 12px;
-}
-.dga {
-  display: inline-flex;
-  gap: 10px;
-  white-space: nowrap;
 }
 .msg {
   color: var(--ink);
@@ -2124,134 +2097,702 @@ details.panel.dd[open] > summary {
     margin-bottom: 5px;
   }
 }
-.kin5 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-  margin-top: 10px;
+
+/* Kotak masuk (spec tampilan §7, mockup kotak-masuk): kiri "Perlu keputusan Anda" + Info, kanan Agenda hari ini
+   + Deadline sampai Jumat (+ Pesan terkirim) */
+.vt:has(+ .vsub:not([hidden])) {
+  margin-bottom: 4px;
 }
-.kin5 button {
-  font: inherit;
-  text-align: left;
-  background: var(--soft);
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 8px 10px;
+.vsub {
+  margin: 0 0 20px;
+  color: var(--ink2);
+}
+.vsub[hidden] {
+  display: none;
+}
+.kmg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+.kml {
+  flex: 999 1 560px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+.kmside {
+  flex: 1 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel.kmp {
+  padding: 0;
+  overflow: hidden;
+}
+.kmph {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.kmph h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.kmbad {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--badge-red);
+  padding: 0 7px;
+  border-radius: 4px;
+}
+.kmall {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--action);
+  font: 500 15px var(--font);
+  padding: 8px 0;
   cursor: pointer;
+}
+.kmall:hover {
+  color: var(--action-hover);
+}
+.kml0 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.kml0 > li + li {
+  border-top: 1px solid var(--line-soft);
+}
+.kml0 > li.empty {
+  padding: 16px 20px;
+}
+.kmi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: flex-start;
+  padding: 16px 20px;
+}
+.kmik {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+.kmik .ico,
+.kmik .flag {
+  width: 18px;
+  height: 18px;
+}
+.kmik.pur,
+.kmj.pur {
+  background: var(--pur-bg);
+  color: var(--pur-ink);
+}
+.kmik.wait,
+.kmj.wait {
+  background: var(--wait-bg);
+  color: var(--wait-ink);
+}
+.kmik.run,
+.kmj.run {
+  background: var(--run-bg);
+  color: var(--run-ink);
+}
+.kmik.teal,
+.kmj.teal {
+  background: var(--teal-bg);
+  color: var(--teal-ink);
+}
+.kmik.bad,
+.kmj.bad {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+.kmb {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.kmm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.kmj {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 4px;
+}
+.kmw {
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.kmt {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink2);
+  font: 400 13px var(--font);
+  cursor: pointer;
+  opacity: 0;
+}
+.kmi:hover .kmt,
+.kmi:focus-within .kmt,
+.kmz0 .kmt {
+  opacity: 1;
+}
+.kmt:hover {
+  color: var(--action);
+}
+.kmh {
+  font: 600 16px/1.45 var(--font);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.kmh {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+button.kmh:hover {
+  color: var(--action);
+}
+.kmk {
+  font-size: 14px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.kmb .mrows {
+  margin: 2px 0 0;
+}
+.kmc {
+  font-size: 14px;
+  padding: 8px 12px;
+  margin-top: 6px;
+  background: var(--bg);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.kmc a {
+  font-weight: 500;
+  text-decoration: none;
+}
+.kma {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  align-self: center;
+}
+.kma .btn {
+  padding: 0 14px;
+}
+.kmz0 {
+  border-top: 1px solid var(--line-soft);
+}
+.kmz0 > summary {
+  padding: 12px 20px;
+  font-size: 14px;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.kmn {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 20px;
+  font-size: 14px;
+}
+.kmd {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+.kmd.ok {
+  background: var(--ok-bar);
+}
+.kmd.run {
+  background: var(--action);
+}
+.kmd.bad {
+  background: var(--bad);
+}
+.kmx {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+button.kmx {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+button.kmx:hover {
+  color: var(--action);
+}
+.kmz {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.kmz .ico {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+.kmz:hover {
   color: var(--ink);
 }
-.kin5 button:hover {
-  border-color: var(--line);
+.panel.kmr {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.kin5 span {
-  font-size: 12px;
+.panel.kmr h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.kag {
+  display: flex;
+  gap: 12px;
+  font-size: 14px;
+}
+.kagj {
+  flex: none;
+  width: 52px;
+  font-weight: 600;
+  padding: 4px 0;
+  text-align: center;
+  border-radius: 6px;
+  background: var(--bg);
+  align-self: stretch;
+  max-height: none;
+}
+.kag:not(.now) .kagj {
+  align-self: stretch;
+}
+.kag.now .kagj {
+  background: var(--active-bg);
+}
+.kagt {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 600 14px var(--font);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.kagt:hover {
+  color: var(--action);
+}
+.kagk {
   color: var(--ink2);
-  font-weight: 600;
 }
-.kin5 b {
-  font-size: 24px;
+.kagl {
+  display: inline-block;
+  margin-top: 4px;
   font-weight: 600;
-  line-height: 1.1;
+  text-decoration: none;
 }
-.kin5 b.bad {
-  color: var(--block);
+.kdl2 {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 10px;
+  font-size: 14px;
+  align-items: center;
+}
+.kdl2 > button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 400 14px var(--font);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.kdl2 > button:hover {
+  color: var(--action);
+}
+.kdl2 .lb {
+  font-size: 13px;
+  padding: 1px 7px;
+}
+.kdd {
+  color: var(--ink2);
+}
+@media (max-width: 600px) {
+  .kmi {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .kmb {
+    flex-basis: 200px;
+  }
+  .kma {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+  .kmt {
+    opacity: 1;
+  }
 }
 
 /* ==== Tugas: Kanban, kartu, form, pop-up ==== */
+/* kanan kepala halaman: Bahan rakor + Tambah tugas */
+.tgact {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+/* bar saringan (mockup tugas-kanban): satu panel --card */
+.tfl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  font-size: 14px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+.tfl .rng {
+  display: contents;
+}
+.tfl .fi {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font: 400 14px var(--font);
+  color: var(--ink);
+}
+.tfl .fi > span {
+  color: var(--ink2);
+}
+.tfl select,
+.tfl input[type='date'],
+.tfl input[type='search'] {
+  width: auto;
+  min-height: 38px;
+  padding: 0 10px;
+  font: 400 14px var(--font);
+}
+#ttgt {
+  width: 150px;
+}
+#tpic {
+  width: 124px;
+}
+.tfl input[type='date'] {
+  width: 134px;
+}
+.tfl .ck {
+  font-size: 14px;
+  font-weight: 400;
+  min-height: 38px;
+}
+.tfl .tatas {
+  margin-left: auto;
+}
+.tlain {
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 0 9px;
+  min-height: 38px;
+  min-width: 38px;
+  color: var(--ink2);
+  font: 500 14px var(--font);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.tlain:hover,
+.tlain[aria-expanded='true'] {
+  color: var(--action);
+  border-color: var(--action);
+}
+.tlain .ico {
+  width: 18px;
+  height: 18px;
+}
+.tln {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--run-bg);
+  color: var(--run-ink);
+}
+.tfl2 {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.tfl2[hidden] {
+  display: none;
+}
+.tfl2 input[type='search'] {
+  flex: 0 1 300px;
+}
+.tinfo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin: -6px 0 14px;
+}
+.tinfo[hidden] {
+  display: none;
+}
+/* papan Kanban: 4 kolom --col (gelap: garis --col-line), kartu --raised */
 .board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 14px;
+  align-items: start;
+  overflow-x: auto;
 }
 .col {
-  background: var(--soft);
+  background: var(--col);
+  border: 1px solid var(--col-line);
   border-radius: 10px;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 220px;
+  min-width: 0;
 }
 .ch {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px;
-  font-size: 14px;
+  padding: 2px 4px 4px;
+}
+.ch h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
 }
 .ch .n {
-  margin-left: auto;
+  font-size: 13px;
   font-weight: 600;
+  color: var(--ink3);
+  background: var(--kol-badge);
+  padding: 0 7px;
+  border-radius: 4px;
+}
+.ch .chx {
+  margin-left: auto;
+  font-size: 12.5px;
   color: var(--ink2);
-  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.cl {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  border-radius: 10px;
-  min-height: 60px;
+.kdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
 }
-.cl.over {
-  outline: 2px dashed var(--run);
-  outline-offset: 2px;
+.k-belum_dimulai {
+  background: var(--kol-todo);
+}
+.k-on_progress {
+  background: var(--action);
+}
+.k-menunggu_review {
+  background: var(--kol-rev);
+}
+.k-selesai {
+  background: var(--ok-bar);
 }
 .cd {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
+  background: var(--raised);
+  border: 1px solid var(--raised-line);
+  border-radius: 8px;
+  padding: 11px 12px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  color: var(--ink);
 }
 .cd:hover {
-  border-color: var(--ink2);
+  border-color: var(--raised-hover);
 }
-.cd.late {
-  border-color: var(--block);
-}
-.cd h3 {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.35;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+.cd.kend {
+  border-color: var(--kd-line);
 }
 .ct {
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
   align-items: center;
+  font-size: 12.5px;
+}
+.ct .code {
+  color: var(--ink2);
+}
+.ctg {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--run-bg);
+  color: var(--run-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cpri {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--card);
+  font-weight: 600;
+}
+.cd h3 {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cd h3 .flag {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 2px;
+}
+.cd .kdl,
+.cd .rvl {
+  margin: 0;
+  font-size: 13px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.cd .kdl {
+  color: var(--bad-ink);
+  background: var(--bad-bg);
+}
+.cd .rvl {
+  color: var(--wait-ink);
+  background: var(--wait-bg);
 }
 .cf {
   display: flex;
   align-items: center;
   gap: 8px;
   justify-content: space-between;
-  flex-wrap: wrap;
   font-size: 13px;
-  color: var(--ink2);
+}
+.cf .who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cf .who .av {
+  width: 22px;
+  height: 22px;
+  font-size: 10.5px;
+}
+.cf .wn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .due {
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink2);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.due .ico {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
 }
 .due.bad {
-  color: var(--block);
+  color: var(--bad);
+  font-weight: 600;
 }
-.due.warn {
-  color: var(--warn);
+@media (max-width: 600px) {
+  .tfl .fi {
+    flex: 1 1 100%;
+  }
+  .tfl .rng > .fi {
+    flex: 1 1 calc(50% - 6px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .tfl .fi select,
+  .tfl .fi input[type='date'] {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .tfl .tatas {
+    margin-left: 0;
+    flex: 1;
+  }
+}
+.oldd {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 6px;
+  white-space: normal;
 }
 @media (max-width: 860px) {
   .board {
     display: flex;
-    overflow-x: auto;
     scroll-snap-type: x mandatory;
     padding-bottom: 6px;
   }
@@ -2260,94 +2801,12 @@ details.panel.dd[open] > summary {
     scroll-snap-align: start;
   }
 }
-.oldd {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: 10px 6px;
-  white-space: normal;
-}
-.board.b4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.k-belum_dimulai {
-  background: var(--todo);
-}
-.k-on_progress {
-  background: var(--run);
-}
-.k-menunggu_review {
-  background: var(--rev);
-}
-.k-selesai {
-  background: var(--done);
-}
-.cd.kend {
-  border-color: var(--block);
-  box-shadow: inset 3px 0 0 var(--block);
-}
-.cd .kdl,
-.cd .rvl {
-  margin: 0;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kdl {
-  color: var(--block);
-  font-weight: 600;
-}
-.rvl {
-  color: var(--warn);
-  font-weight: 600;
-}
-.cf .who {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* kartu dengan label target: tetap satu baris; nama PIC & deadline dipotong (…) */
-.cf:has(.ctg) {
-  flex-wrap: nowrap;
-}
-.cf:has(.ctg) .who {
-  flex: 1 1 auto;
-  display: flex;
-  gap: 4px;
-}
-.cf:has(.ctg) .who .wn {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cf:has(.ctg) .who .due,
-.cf:has(.ctg) .cbs {
-  flex: 0 0 auto;
-}
-.cf .ctg {
-  flex: 0 0 auto;
-  font-size: 11.5px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--ink2);
-  white-space: nowrap;
-}
-.cf .cbs {
-  margin-left: auto;
-}
 tr.dkel th {
   text-align: left;
   background: var(--soft);
   font-size: 13.5px;
   font-weight: 600;
   padding: 8px 10px;
-}
-.due.sch {
-  color: var(--todo);
-  font-weight: 600;
 }
 .tutupbox {
   border: 1px solid var(--line);

@@ -118,10 +118,24 @@ const urutTugas = (a, b) =>
   (a.tenggat || '9').localeCompare(b.tenggat || '9');
 const urutTutup = (a, b) => (b.ditutupPada || '').localeCompare(a.ditutupPada || '');
 
+// kanan kepala halaman (spec tampilan §7): Bahan rakor (sekunder) + Tambah tugas (utama)
+function tugasAksi() {
+  const act = $('vact');
+  act.innerHTML = `<div class="tgact"><button class="btn g" type="button" id="tcopy">${ikon('dok')}Bahan rakor</button><button class="btn" type="button" id="tadd"${anyCreate() ? '' : ' disabled'}>${ikon('tambah')}Tambah tugas</button></div>`;
+  act.onclick = (e) => {
+    if (e.target.closest('#tadd')) openTask(null);
+    else if (e.target.closest('#tcopy')) rakor();
+  };
+}
+// jumlah saringan di "Saringan lain" (cari, program, prioritas) yang sedang aktif
+const nLain = () => !!TF.q.trim() + !!TF.prog + !!TF.pri;
 function vTugas(v) {
+  tugasAksi();
   if (v.dataset.v !== 'tugas') {
     v.dataset.v = 'tugas';
-    v.innerHTML = `<div class="bar"><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tpic" aria-label="Saring anggota"></select><select id="tprog" aria-label="Saring program"></select><select id="ttgt" aria-label="Saring target"></select><label class="ck"><input type="checkbox" id="tmine"> Tugas saya</label><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label><button class="btn g" type="button" id="tcopy">Bahan rakor</button><button class="btn y" type="button" id="tadd">+ Tambah tugas</button></div><div class="bar" id="trng"></div><div class="bar" id="tinfo"></div><div id="tbody"></div>`;
+    // bar saringan satu panel (mockup tugas-kanban): Target · PIC · Dari · Sampai · Saringan lain ·
+    // centang "Kendala dan lewat deadline paling atas"; baris kedua (cari, program, prioritas) dibuka lewat Saringan lain
+    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, program, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tprog" aria-label="Saring program"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
     $('tq').value = TF.q;
     let qT;
     $('tq').oninput = (e) => {
@@ -132,8 +146,9 @@ function vTugas(v) {
       }, 150);
     };
     $('tpic').onchange = (e) => {
-      TF.pic = e.target.value;
-      if (TF.pic) TF.mine = false;
+      // "Saya" = saringan Tugas saya (TF.mine), dipakai juga dari Kotak masuk
+      TF.mine = e.target.value === 'saya';
+      TF.pic = TF.mine ? '' : e.target.value;
       drawTasks();
     };
     $('tprog').onchange = (e) => {
@@ -144,17 +159,19 @@ function vTugas(v) {
       TF.tgt = e.target.value;
       drawTasks();
     };
-    $('tmine').onchange = (e) => {
-      TF.mine = e.target.checked;
-      if (TF.mine) TF.pic = '';
-      drawTasks();
-    };
     $('tpri').onchange = (e) => {
       TF.pri = e.target.checked;
       drawTasks();
     };
-    $('tadd').onclick = () => openTask(null);
-    $('tcopy').onclick = () => rakor();
+    $('tatas').onchange = (e) => {
+      TF.atas = e.target.checked;
+      drawTasks();
+    };
+    $('tlain').onclick = () => {
+      TF.lain = !TF.lain;
+      drawTasks();
+      if (TF.lain) $('tq').focus();
+    };
     rngWire($('trng'), RNG.tugas, false, drawTasks);
     $('tinfo').onclick = (e) => {
       if (!e.target.closest('[data-kenx]')) return;
@@ -176,13 +193,7 @@ function vTugas(v) {
       const tb = e.target.closest('[data-tgb]');
       if (tb) return bukaTarget(tb.dataset.tgb);
       const c = e.target.closest('[data-id]');
-      if (!c) return;
-      const id = c.dataset.id;
-      if (e.target.closest('[data-kd]')) return openKendala(id);
-      if (e.target.closest('[data-tutup]')) return openTutup(id);
-      const rv = e.target.closest('[data-rv]');
-      if (rv) return openReview(id, rv.dataset.rv);
-      openTask(id);
+      if (c) openTask(c.dataset.id);
     };
     b.onkeydown = (e) => {
       const c = e.target.closest('[data-id]');
@@ -196,13 +207,11 @@ function vTugas(v) {
 }
 const tglPendek = (d) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '');
 const linkOk = (u) => /^https:\/\/\S+$/i.test(u || '');
-// kartu berlabel target: tanggal di baris terakhir ditulis dd/mm agar label tetap satu baris
-const tgPendekKartu = (h) => h.replace(/(\d\d)\/(\d\d)\/\d{4}/, '$1/$2');
-// label kecil kode target (mis. 1.2/M49) di baris terakhir kartu
+// label kode target (mis. 1.2/M49) di baris atas kartu, warna Berjalan
 function tgLabel(t) {
   const x = t.target && tgById(t.target);
   return x
-    ? `<span class="ctg code" title="${esc('Target ' + kodeTarget(x) + ': ' + x.sasaran)}">${esc(kodeTarget(x))}</span>`
+    ? `<span class="ctg" title="${esc('Target ' + kodeTarget(x) + ': ' + x.sasaran)}">${esc(kodeTarget(x))}</span>`
     : '';
 }
 // opsi dropdown Target di bar Tugas: Semua · Target minggu ini · Tanpa target · target minggu ini (sesuai scope)
@@ -220,46 +229,32 @@ function tgtOpts() {
       : '')
   );
 }
+// kartu Kanban (spec tampilan §7, mockup tugas-kanban): kode + label target + Prioritas; judul (+ bendera);
+// kotak kendala; PIC (avatar) dan jam + deadline. Tanpa tombol: klik kartu membuka form tugas (Kendala, Tutup, Review).
 function card(t) {
   const k = kolomOf(t),
     open = isOpen(t),
     late = isLate(t),
-    kd = adaKendala(t),
-    g = gById(t.subgrup),
-    lk = open ? t.tautan : t.tautanTutup || t.tautan;
+    kd = adaKendala(t);
   const tg = !open
-    ? `<span class="due">ditutup ${dmy(tglTutup(t))}</span>`
-    : k === 'belum_dimulai'
-      ? `<span class="due sch" title="Mulai ${dmy(t.mulai)}">Terjadwal ${tglPendek(t.mulai)}</span>`
-      : t.tenggat
-        ? `<span class="due${late ? ' bad' : ''}">${dmy(t.tenggat)}</span>`
-        : '';
-  const btn = [
-    linkOk(lk)
-      ? `<a class="cb" href="${esc(lk)}" target="_blank" rel="noopener" title="Buka link di tab baru">↗ Link</a>`
-      : '',
-    open && can.kendala(t)
-      ? `<button type="button" class="cb${kd ? ' on' : ''}" data-kd title="${kd ? 'Ubah kendala' : 'Tandai kendala'}" aria-label="${kd ? 'Ubah kendala' : 'Tandai kendala'}">🚩</button>`
-      : '',
-    open && can.tutup(t) ? '<button type="button" class="cb" data-tutup>Tutup</button>' : '',
-    k === 'menunggu_review' && can.review()
-      ? '<button type="button" class="cb ok" data-rv="ok" title="Sudah oke">✓</button><button type="button" class="cb" data-rv="back" title="Belum oke">↩</button>'
-      : '',
-  ].join('');
-  return `<article class="cd${kd ? ' kend' : ''}${late ? ' late' : ''}" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(tcode(t) + ' ' + t.judul)}"><div class="ct"><span class="code">${esc(tcode(t))}</span><span class="mp" style="--c:${esc(colorOf(t.subgrup))}">${esc(g ? g.nama : '')}</span>${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}${open ? '' : `<span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span>`}</div><h3>${esc(t.judul)}</h3>${kd ? `<p class="kdl">🚩 ${esc(t.alasan)} · sejak ${tglPendek(tglWIB(t.terhambatSejak))}</p>` : ''}${open && t.reviewCatatan ? `<p class="rvl">↩ ${esc(t.reviewCatatan)}</p>` : ''}<div class="cf">${
-    !tgLabel(t)
-      ? `<span class="who">${esc(uName(t.pic))} · ${tg}</span>`
-      : btn
-        ? `<span class="who" title="${esc(uName(t.pic))}"><span class="wn">${esc(ini(t.pic))}</span> · ${tgPendekKartu(tg)}</span>${tgLabel(t)}`
-        : `<span class="who"><span class="wn">${esc(uName(t.pic))}</span> · ${tg}</span>${tgLabel(t)}`
-  }<span class="cbs">${btn}</span></div></article>`;
+    ? k === 'selesai'
+      ? (t.hasilTutup === 'tidak_bisa' ? 'tidak bisa ' : 'oke ') +
+        tglPendek(t.reviewPada ? tglWIB(t.reviewPada) : tglTutup(t))
+      : 'ditutup ' + tglPendek(tglTutup(t))
+    : late
+      ? 'lewat ' + lateDays(t) + ' hari'
+      : tglPendek(t.tenggat);
+  const judulTg = open && t.tenggat ? 'Deadline ' + dmy(t.tenggat) + (t.mulai ? ' · mulai ' + dmy(t.mulai) : '') : '';
+  return `<article class="cd${kd || late ? ' kend' : ''}" data-id="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(tcode(t) + ' ' + t.judul)}"><div class="ct num"><span class="code">${esc(tcode(t))}</span>${tgLabel(t)}${t.prioritas === 'tinggi' ? '<span class="cpri">Prioritas</span>' : ''}</div><h3>${kd ? bendera() : ''}<span>${esc(t.judul)}</span></h3>${kd ? `<p class="kdl" title="${esc('Sejak ' + dmy(tglWIB(t.terhambatSejak)))}">${esc(t.alasan)}</p>` : ''}${open && t.reviewCatatan ? `<p class="rvl">Dikembalikan: ${esc(t.reviewCatatan)}</p>` : ''}<div class="cf"><span class="who" title="${esc(uName(t.pic))}">${avatar(t.pic)}<span class="wn">${esc(uPendek(t.pic))}</span></span>${tg ? `<span class="due num${late && open ? ' bad' : ''}"${judulTg ? ` title="${esc(judulTg)}"` : ''}>${ikon('jam')}${esc(tg)}</span>` : ''}</div></article>`;
 }
 function drawTasks() {
   if (!$('tbody')) return;
   if (TF.layout !== 'daftar') TF.layout = 'papan';
   drawSub();
-  $('tpic').innerHTML = userOpts(TF.pic, 'Semua anggota');
-  $('tpic').value = TF.pic;
+  $('tpic').innerHTML =
+    `<option value="">Semua orang</option><option value="saya"${TF.mine ? ' selected' : ''}>Saya</option>` +
+    userOpts(TF.pic);
+  $('tpic').value = TF.mine ? 'saya' : TF.pic;
   $('tprog').innerHTML =
     '<option value="">Semua program</option>' +
     tops()
@@ -276,21 +271,27 @@ function drawTasks() {
   if (TF.tgt && !['mi', 'none'].includes(TF.tgt) && !tgById(TF.tgt)) TF.tgt = '';
   $('ttgt').innerHTML = tgtOpts();
   $('ttgt').value = TF.tgt;
-  $('tmine').checked = TF.mine;
   $('tpri').checked = TF.pri;
-  $('tadd').disabled = !anyCreate();
-  $('trng').innerHTML = rngBar(RNG.tugas, true);
+  $('tatas').checked = TF.atas !== false;
+  $('tadd') && ($('tadd').disabled = !anyCreate());
+  const R = RNG.tugas;
+  $('trng').innerHTML =
+    `<label class="fi"><span>Dari</span><input type="date" data-rg="dari" value="${esc(R.dari)}"></label><label class="fi"><span>Sampai</span><input type="date" data-rg="sampai" value="${esc(R.sampai)}"></label>`;
+  const nl = nLain(),
+    buka = TF.lain || nl > 0;
+  $('tfl2').hidden = !buka;
+  $('tlain').setAttribute('aria-expanded', String(buka));
+  $('tlain').innerHTML = ikon('saring') + (nl ? `<span class="tln num">${nl}</span>` : '');
   const L = visible(),
-    R = RNG.tugas,
     sc = scope ? gById(scope) : null;
   $('tinfo').innerHTML =
     (TF.ken
       ? `<button type="button" class="chip" aria-pressed="true" data-kenx>${TF.ken === 'kendala' ? 'Hanya kendala' : 'Hanya lewat deadline'} ✕</button>`
       : '') +
-    `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span>` +
     (TF.layout === 'daftar'
-      ? `<label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
+      ? `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span><label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
       : '');
+  $('tinfo').hidden = !$('tinfo').innerHTML;
   if (TF.layout === 'daftar') {
     const baris = (t) => {
       const x = t.target && tgById(t.target);
@@ -316,16 +317,28 @@ function drawTasks() {
     return;
   }
   const d14 = addDays(today(), -14),
-    lama =
-      R.dari || R.sampai
-        ? 0
-        : semuaT().filter((t) => tSaring(t) && kolomOf(t) === 'selesai' && t.ditutupPada && tglTutup(t) < d14).length;
+    rg = R.dari || R.sampai,
+    lama = rg
+      ? 0
+      : semuaT().filter((t) => tSaring(t) && kolomOf(t) === 'selesai' && t.ditutupPada && tglTutup(t) < d14).length,
+    // urutan kolom open: kendala & lewat deadline paling atas (centang, bawaan) lalu deadline terdekat
+    urutOpen =
+      TF.atas === false
+        ? (a, b) =>
+            (a.tenggat || '9').localeCompare(b.tenggat || '9') ||
+            (b.prioritas === 'tinggi') - (a.prioritas === 'tinggi')
+        : urutTugas,
+    ket = {
+      menunggu_review: 'dinilai Manager',
+      selesai: rg
+        ? (R.dari ? tglPendek(R.dari) : '…') + ' – ' + (R.sampai ? tglPendek(R.sampai) : '…')
+        : '14 hari terakhir',
+    };
   $('tbody').innerHTML = `<div class="board b4">${KOL.map(([k, l]) => {
     const it = L.filter((t) => kolomOf(t) === k).sort(
-        k === 'belum_dimulai' || k === 'on_progress' ? urutTugas : urutTutup,
-      ),
-      nk = k === 'on_progress' ? it.filter(adaKendala).length : 0;
-    return `<div class="col" data-kol="${k}"><div class="ch"><i class="dot k-${k}"></i><b>${l}</b><span class="n"${k === 'selesai' && !(R.dari || R.sampai) ? ' title="Selesai 14 hari terakhir"' : ''}>${it.length}${nk ? ' · 🚩 ' + nk : ''}</span></div><div class="cl">${it.map(card).join('') || '<p class="empty">Kosong</p>'}${k === 'selesai' && lama ? `<button type="button" class="lk oldd" data-hist>${lama} tugas ditutup lebih dari 14 hari lalu · lihat Riwayat</button>` : ''}</div></div>`;
+      k === 'belum_dimulai' || k === 'on_progress' ? urutOpen : urutTutup,
+    );
+    return `<section class="col" data-kol="${k}"><div class="ch"><i class="kdot k-${k}" aria-hidden="true"></i><h2>${l}</h2><span class="n num">${it.length}</span>${ket[k] ? `<span class="chx num">${ket[k]}</span>` : ''}</div>${it.map(card).join('')}${k === 'selesai' && lama ? `<button type="button" class="tglk oldd" data-hist>${lama} tugas ditutup lebih dari 14 hari lalu · lihat Riwayat</button>` : ''}</section>`;
   }).join('')}</div>`;
 }
 async function copySum() {

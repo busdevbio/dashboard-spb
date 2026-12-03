@@ -43,6 +43,10 @@ function allMsgs0() {
         id: 'psn:' + p.id,
         p: 1,
         tag: 'Pesan dari ' + uName(p.dari),
+        jenis: 'Pesan',
+        judul: p.teks,
+        ket: 'Dari ' + uName(p.dari) + '.',
+        ts: p.at,
         c: 'info',
         sg: '',
         d: p.at.slice(0, 10),
@@ -58,6 +62,7 @@ function allMsgs0() {
           id: 'rpl:' + p.id + ':' + i,
           p: 2,
           tag: 'Balasan dari ' + uName(r.by),
+          ts: r.at,
           c: 'info',
           sg: '',
           d: r.at.slice(0, 10),
@@ -76,6 +81,9 @@ function allMsgs0() {
         id: 'req:' + r.id,
         p: 0,
         tag: 'Permintaan pengalihan PIC',
+        jenis: 'Pengalihan PIC',
+        ts: r.at,
+        ket: `${uName(r.by)} meminta tugas dialihkan ${r.dari && r.dari !== r.by ? 'dari ' + uName(r.dari) + ' ' : ''}ke ${uName(r.ke)}${r.alasan ? ' karena ' + r.alasan.replace(/[.\s]+$/, '') : ''}.`,
         by: 'Diajukan oleh ' + uName(r.by),
         judul: tcode(t) + ' ' + t.judul,
         rows: [
@@ -97,6 +105,7 @@ function allMsgs0() {
         id: 'reqd:' + r.id,
         p: 2,
         tag: 'Pengalihan PIC ' + r.status,
+        ts: r.diputus,
         c: r.status === 'disetujui' ? 'info' : 'lo',
         sg: t.subgrup,
         d: (r.diputus || '').slice(0, 10),
@@ -108,6 +117,7 @@ function allMsgs0() {
         id: 'reqd:' + r.id + ':lama',
         p: 2,
         tag: 'Tugas dialihkan',
+        ts: r.diputus,
         c: 'info',
         sg: t.subgrup,
         d: (r.diputus || '').slice(0, 10),
@@ -143,6 +153,9 @@ function allMsgs0() {
           id: 'tgjm:' + mi,
           p: 1,
           tag: 'Keputusan akhir minggu',
+          jenis: 'Target',
+          judul: `${belum.length} target belum tercapai minggu ini`,
+          ket: 'Bawa ke minggu depan atau tutup sebagai tidak tercapai.',
           c: 'mid',
           sg: '',
           d: td,
@@ -157,6 +170,12 @@ function allMsgs0() {
           id: 'tgpk:' + mi,
           p: 0,
           tag: 'Target perlu keputusan',
+          jenis: 'Target',
+          judul: `${pk.length} target ${pk.every((x) => x.minggu === addDays(mi, -7)) ? 'minggu lalu' : 'minggu sebelumnya'} perlu diputuskan`,
+          ket: `Bawa atau tutup sebagai tidak tercapai: ${pk
+            .slice(0, 3)
+            .map((x) => kodeTarget(x))
+            .join(', ')}${pk.length > 3 ? ', …' : ''}.`,
           c: 'lo',
           sg: '',
           d: pk[0].minggu,
@@ -176,6 +195,9 @@ function allMsgs0() {
           id: 'tg0:' + mi,
           p: 1,
           tag: 'Belum ada target minggu ini',
+          jenis: 'Target',
+          judul: 'Belum ada target minggu ini',
+          ket: `${mgLabel(mi)} (${mgRentang(mi)}) di portofolio yang wajib punya target.`,
           c: 'mid',
           sg: '',
           d: td,
@@ -195,6 +217,7 @@ function allMsgs0() {
           id: 'tgp:' + x.id,
           p: 2,
           tag: x.asal ? 'Target dibawa' : 'Target baru',
+          ts: x.dibuatPada,
           c: 'info',
           sg: x.prog,
           d: (x.dibuatPada || '').slice(0, 10),
@@ -206,6 +229,8 @@ function allMsgs0() {
           id: 'tgok:' + x.id + ':' + x.evalPada,
           p: 2,
           tag: 'Target tercapai',
+          ts: x.evalPada,
+          warna: 'ok',
           c: 'info',
           sg: x.prog,
           d: (x.evalPada || '').slice(0, 10),
@@ -222,6 +247,7 @@ function allMsgs0() {
         id: 'tgpd:' + t.id + ':' + x.id,
         p: 2,
         tag: 'Tugas dipindah ke target baru',
+        ts: x.dibuatPada,
         c: 'info',
         sg: t.subgrup,
         d: (x.dibuatPada || '').slice(0, 10),
@@ -248,6 +274,7 @@ function allMsgs0() {
         id: 'jdl:' + t.id + ':' + t.judulUbah.at,
         p: 2,
         tag: 'Judul tugas diubah',
+        ts: t.judulUbah.at,
         c: 'info',
         sg,
         d: t.judulUbah.at.slice(0, 10),
@@ -262,6 +289,11 @@ function allMsgs0() {
           id: 'rvw:' + t.id + ':' + t.ditutupPada,
           p: 0,
           tag: hk > 1 ? 'Review tertunda · ' + hk + ' hari kerja' : 'Perlu review',
+          jenis: hk > 1 ? 'Review tertunda ' + hk + ' hari kerja' : 'Review tugas',
+          ts: t.ditutupPada,
+          ket: `Ditutup ${uPendek(t.ditutupOleh || t.pic)} sebagai ${hasilName(t.hasilTutup)}${t.target && tgById(t.target) ? ', untuk target ' + kodeTarget(tgById(t.target)) : ''}${t.tenggat && tglTutup(t) > base(t) ? ', terlambat dari deadline' : ''}.`,
+          cat: t.catatanTutup ? (t.hasilTutup === 'tidak_bisa' ? 'Alasan: ' : 'Hasil: ') + t.catatanTutup : '',
+          bukti: /^https:\/\/\S+$/i.test(t.tautanTutup || '') ? t.tautanTutup : '',
           by: 'Ditutup oleh ' + uName(t.ditutupOleh || t.pic),
           judul: c + ' ' + t.judul,
           rows: [
@@ -295,6 +327,8 @@ function allMsgs0() {
           id: 'ok:' + t.id + ':' + t.reviewPada,
           p: 2,
           tag: 'Sudah oke',
+          ts: t.reviewPada,
+          warna: 'ok',
           c: 'info',
           sg,
           d: (t.reviewPada || '').slice(0, 10),
@@ -309,6 +343,7 @@ function allMsgs0() {
         id: 'asg:' + t.id + ':' + t.ditugaskanPada,
         p: 1,
         tag: 'Tugas baru dari ' + uName(t.ditugaskanOleh),
+        ts: t.ditugaskanPada,
         c: 'info',
         sg,
         d: (t.ditugaskanPada || '').slice(0, 10),
@@ -321,6 +356,10 @@ function allMsgs0() {
         id: 'rev:' + t.id + ':' + t.reviewPada,
         p: 0,
         tag: '↩ Dikembalikan ' + uName(t.reviewOleh),
+        jenis: 'Dikembalikan',
+        ts: t.reviewPada,
+        judul: c + ' ' + t.judul,
+        ket: `${uPendek(t.reviewOleh)}: ${t.reviewCatatan}${t.tenggat ? ' Deadline ' + dmy(t.tenggat) + '.' : ''}`,
         c: 'lo',
         sg,
         d: t.tenggat || '9',
@@ -335,6 +374,8 @@ function allMsgs0() {
         id: 'esk:' + t.id + ':' + (ld > 3 ? 'd' + t.tenggat : 'k' + t.terhambatSejak.slice(0, 10)),
         p: 0,
         tag: ld > 3 ? 'Eskalasi · lewat deadline ' + ld + ' hari' : 'Eskalasi · kendala ' + kdh + ' hari kerja',
+        jenis: ld > 3 ? 'Eskalasi, lewat deadline ' + ld + ' hari' : 'Eskalasi, kendala ' + kdh + ' hari kerja',
+        ket: `PIC ${pic}. Deadline ${dmy(t.tenggat)}${ld ? ', lewat ' + ld + ' hari' : ''}.${adaKendala(t) ? ' Kendala: ' + t.alasan.replace(/[.\s]+$/, '') + '.' : ''}`,
         judul: c + ' ' + t.judul,
         rows: [
           ['Deadline', dmy(t.tenggat) + (ld ? ' · lewat ' + ld + ' hari' : '')],
@@ -354,6 +395,9 @@ function allMsgs0() {
         id: 'late:' + t.id + ':' + t.tenggat,
         p: 0,
         tag: 'Lewat deadline ' + ld + ' hari' + (ld > 3 ? ' · dieskalasi ke Manager' : ''),
+        jenis: 'Lewat deadline ' + ld + ' hari',
+        judul: c + ' ' + t.judul,
+        ket: `Deadline ${dmy(t.tenggat)}${ld > 3 ? ', dieskalasi ke Manager' : ''}. Geser deadline, tandai kendala, atau tutup tugasnya.`,
         c: ld > 3 ? 'lo' : 'mid',
         sg,
         d: t.tenggat,
@@ -397,6 +441,10 @@ function allMsgs0() {
     P({
       id: 'note:' + n.id + (old ? ':old' : ''),
       p: old ? 0 : n.sumber === 'direksi' || n.sumber === 'vp' ? 1 : 3,
+      jenis: 'Arahan ' + srcName(n.sumber),
+      ts: n.dibuat,
+      judul: n.teks,
+      ket: `${n.oleh ? 'Dari ' + uName(n.oleh) + '. ' : ''}Belum dijadikan tugas${old ? ', ' + wd + ' hari kerja' : ''}.`,
       tag:
         (old ? 'Arahan belum jadi tugas · ' + wd + ' hari kerja · ' : 'Arahan ') +
         srcName(n.sumber) +
@@ -668,30 +716,6 @@ ${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan j
     },
   );
 }
-let DDS = (() => {
-  try {
-    return JSON.parse(localStorage.getItem('spbDD') || '{}') || {};
-  } catch (e) {
-    return {};
-  }
-})();
-const ddH = (k, title, n, body) =>
-  `<details class="panel dd" data-dd="${k}"${DDS[k] ? ' open' : ''}><summary><h2>${title}</h2><span class="cnt">${n}</span></summary>${body}</details>`;
-function sentPanel() {
-  const L0 = (S.pesan || []).filter((p) => p.dari === me.id),
-    L = L0.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
-  return ddH(
-    'pesan',
-    'Pesan terkirim',
-    L0.length,
-    `<ul class="att">${
-      L.map((p) => {
-        const n = p.ke.filter((i) => (p.baca || {})[i]).length;
-        return `<li><button type="button" data-pv="${esc(p.id)}"><b>${esc(p.teks.slice(0, 90))}</b><span>${esc(wib(p.at))} · dibaca ${n}/${p.ke.length}${(p.balasan || []).length ? ' · ' + p.balasan.length + ' balasan' : ''}</span></button></li>`;
-      }).join('') || '<li><p class="empty">Belum ada pesan terkirim.</p></li>'
-    }</ul>`,
-  );
-}
 function asgPanel() {
   const L = S.tasks
     .filter((t) => t.dibuatOleh === me.id || t.ditugaskanOleh === me.id)
@@ -704,11 +728,6 @@ const rowsH = (m) =>
     .filter((r) => r[1])
     .map(([l, x]) => `<div><dt>${esc(l)}</dt><dd>${esc(x)}</dd></div>`)
     .join('')}</dl>`;
-function msgH(m, sn) {
-  const g = gById(m.sg);
-  return `<li class="msg ${m.c}"><div class="mh"><span class="tag ${m.c}">${esc(m.tag)}${m.by ? `<span class="by">${esc(m.by)}</span>` : ''}</span><span class="note">${g ? esc(gLabel(g)) : ''}</span></div>${m.rows ? rowsH(m) : `<p>${esc(m.teks)}</p>`}<div class="acts">${m.act.map(([a, r, l], i) => `<button type="button" class="btn sm ${i ? 'g' : ''}" data-a="${a}" data-r="${esc(r)}">${esc(l)}</button>`).join('')}${sn ? `<button type="button" class="lk" data-uns="${esc(m.id)}">Kembalikan</button>` : kindOf(m) === 'info' ? `<button type="button" class="lk" data-snz="${esc(m.id)}" data-perm="1">Tutup</button>` : `<button type="button" class="lk" data-snz="${esc(m.id)}">Tunda sampai besok</button>`}</div></li>`;
-}
-let KB = '';
 const GOLD = [
   ['Satu tugas, satu PIC, satu deadline', 'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.'],
   ['Ada kendala? Tandai 🚩 dan tulis butuh bantuan apa', 'Tulis juga dari siapa bantuannya, supaya bisa dibantu.'],
@@ -718,165 +737,147 @@ const GOLD = [
   ],
 ];
 const goldH = () => `<ol class="gold">${GOLD.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`;
-const DIG = [
-  ['tgp', 'Target yang Anda pegang'],
-  ['tgok', 'Target tercapai'],
-  ['tgpd', 'Tugas dipindah ke target baru'],
-  ['asg', 'Tugas baru diberikan'],
-  ['ok', 'Sudah oke'],
-  ['soon', 'Deadline 3 hari ke depan'],
-  ['jdl', 'Judul tugas diubah'],
-  ['reqd', 'Keputusan pengalihan PIC'],
-  ['layd', 'Ruangan & konsumsi'],
-  ['rpl', 'Balasan pesan'],
-  ['rem', 'Pengingat agenda'],
-  ['lap', 'Laporan mingguan'],
-];
-function digestH(L) {
-  if (!L.length) return '<p class="empty">Belum ada notifikasi baru.</p>';
-  const pf = (m) => m.id.split(':')[0];
-  return `<div class="dig">${DIG.map(([k, l]) => {
-    const a = L.filter((m) => pf(m) === k);
-    return a.length
-      ? `<div class="dg"><h3 class="h3">${l} <span class="cnt">${a.length}</span></h3><ul>${a
-          .map(
-            (m) =>
-              `<li><span>${esc(m.teks)}</span><span class="dga">${m.act
-                .slice(0, 2)
-                .map(
-                  ([a, r, l]) => `<button type="button" class="lk" data-a="${a}" data-r="${esc(r)}">${esc(l)}</button>`,
-                )
-                .join('')}</span></li>`,
-          )
-          .join('')}</ul></div>`
-      : '';
-  }).join(
-    '',
-  )}</div><div class="row act"><button type="button" class="btn g sm" data-digok>Tandai semua sudah dilihat</button></div>`;
-}
 const kindOf = (m) =>
   /^(req|lay|rvw):/.test(m.id)
     ? 'acc'
     : /^(asg|ok|soon|jdl|reqd|layd|rpl|rem|lap|tgp|tgok|tgpd):/.test(m.id)
       ? 'info'
       : 'act';
-const KTABS = [
-  ['acc', 'Persetujuan', 'Tugas yang menunggu penilaian Anda, pengalihan PIC, dan permintaan layanan'],
-  ['act', 'Perlu tindakan', 'Tugas, arahan, dan pesan yang perlu ditindaklanjuti'],
-  [
-    'info',
-    'Notifikasi',
-    'Kabar terbaru: tugas baru, tugas sudah oke, deadline dekat, keputusan, balasan, dan pengingat jadwal. Tidak perlu ditindaklanjuti satu per satu',
-  ],
-];
-function mgrPanel() {
-  const M = S.users.find((u) => u.aktif && u.eskalasi);
-  if (!M || M.id === me.id) return '';
-  const td = today(),
-    A = S.tasks
-      .filter((t) => t.pic === M.id && isOpen(t))
-      .sort((a, b) => (a.tenggat || '9').localeCompare(b.tenggat || '9')),
-    dn = S.tasks.filter((t) => t.pic === M.id && selesaiOk(t) && tglTutup(t) >= addDays(td, -7)).length;
-  return ddH(
-    'mgr',
-    'Yang sedang dikerjakan Manager',
-    A.length,
-    `<p class="note" style="margin-bottom:6px">${esc(M.nama)} · ${A.length} tugas open · ${dn} selesai 7 hari terakhir.</p><ul class="att">${
-      A.slice(0, 5)
-        .map(
-          (t) =>
-            `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${kolName(kolomOf(t))} · ${dmy(t.tenggat)}${isLate(t) ? ' · <span class="bad">lewat ' + lateDays(t) + ' hari</span>' : ''}${adaKendala(t) ? ' · 🚩' : ''}</span></button></li>`,
-        )
-        .join('') || '<li><p class="empty">Tidak ada tugas open.</p></li>'
-    }</ul>`,
-  );
+// ---- tampilan Kotak masuk (spec tampilan §7, mockup kotak-masuk) ----
+// jenis butir keputusan/tindakan → warna label & kotak ikon (pur ungu, wait amber, run biru, teal, bad merah)
+const KM_JENIS = {
+  note: ['pur', 'arahan'],
+  rvw: ['wait', 'cek'],
+  req: ['run', 'alih'],
+  lay: ['teal', 'ruang'],
+  esk: ['bad', 'bendera'],
+  late: ['bad', 'jam'],
+  rev: ['wait', 'ubah'],
+  psn: ['run', 'pesan'],
+  tgpk: ['run', 'portofolio'],
+  tgjm: ['run', 'portofolio'],
+  tg0: ['run', 'portofolio'],
+  rem: ['run', 'agenda'],
+};
+// tombol utama butir (paling kanan); tombol lain sekunder di depannya. "Buka tugas" lewat judul.
+const KM_UTAMA = ['rvok', 'rok', 'nmk', 'lsiap', 'preply', 'tgmg'];
+const KM_LABEL = { rvok: 'Sudah oke', rvback: 'Belum oke', ndone: 'Catat saja', tgadd: 'Tambah target' };
+const kmPf = (m) => m.id.split(':')[0];
+// waktu butir: "dd/mm hh.mm" (WIB) bila ada cap waktu, selain itu "dd/mm"
+function kmWaktu(m) {
+  if (m.ts) {
+    const w = wib(m.ts);
+    if (w) return w.slice(0, 5) + ' ' + w.slice(-5).replace(':', '.');
+  }
+  return m.d && m.d.length >= 10 ? tglPendek(m.d) : '';
 }
-// ringkasan tugas saya (pengganti panel skor kinerja)
-function sayaPanel() {
-  const A = S.tasks.filter((t) => t.pic === me.id),
-    o = A.filter(isOpen),
-    td = today(),
-    n = (f) => A.filter(f).length;
-  const K = [
-    ['Tugas open', o.length, ''],
-    ['🚩 Kendala', o.filter(adaKendala).length, 'bad'],
-    ['Lewat deadline', o.filter(isLate).length, 'bad'],
-    ['Menunggu review', n((t) => kolomOf(t) === 'menunggu_review'), ''],
-    ['Selesai 7 hari', n((t) => selesaiOk(t) && tglTutup(t) >= addDays(td, -7)), ''],
-  ];
-  return `<div class="panel kin"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Tugas saya</h2><button type="button" class="lk" data-lap>Laporan mingguan</button></div><div class="kin5">${K.map(([l, v, c]) => `<button type="button" data-mine><span>${l}</span><b class="${v && c ? c : ''}">${v}</b></button>`).join('')}</div></div>`;
+const kmKunci = (m) => (m.ts ? new Date(m.ts).toISOString() : m.d || '9');
+function kmTombol(m) {
+  const A = m.act || [],
+    u = A.find((x) => KM_UTAMA.includes(x[0])) || A[0],
+    lain = A.filter((x) => x !== u && !(x[0] === 'task' && u && u[0] !== 'task')),
+    b = (x, kelas) =>
+      `<button type="button" class="btn${kelas}" data-a="${x[0]}" data-r="${esc(x[1])}">${esc(KM_LABEL[x[0]] || x[2])}</button>`;
+  return u ? lain.map((x) => b(x, ' g')).join('') + b(u, '') : '';
+}
+function kmButir(m, tunda) {
+  const pf = kmPf(m),
+    [w, ik] = KM_JENIS[pf] || ['run', 'info'],
+    tk = (m.act || []).find((x) => x[0] === 'task'),
+    judul = m.judul || m.teks,
+    ket = m.ket != null ? m.ket : m.judul ? m.teks : m.by || '';
+  return `<li class="kmi"><span class="kmik ${w}" aria-hidden="true">${ik === 'bendera' ? bendera() : ikon(ik)}</span><div class="kmb"><div class="kmm"><span class="kmj ${w}">${esc(m.jenis || m.tag)}</span><span class="kmw num">${esc(kmWaktu(m))}</span>${tunda ? `<button type="button" class="kmt" data-uns="${esc(m.id)}">Kembalikan</button>` : `<button type="button" class="kmt" data-snz="${esc(m.id)}">Tunda sampai besok</button>`}</div>${tk ? `<button type="button" class="kmh" data-a="task" data-r="${esc(tk[1])}">${esc(judul)}</button>` : `<div class="kmh">${esc(judul)}</div>`}${ket ? `<div class="kmk">${esc(ket)}</div>` : ''}${m.rows && !m.ket ? rowsH({ rows: m.rows }) : ''}${m.cat || m.bukti ? `<div class="kmc">${esc(m.cat || '')}${m.bukti ? ` <a href="${esc(m.bukti)}" target="_blank" rel="noopener">Buka bukti</a>` : ''}</div>` : ''}</div><div class="kma">${kmTombol(m)}</div></li>`;
+}
+// titik warna butir Info: hijau = tercapai/oke, merah = ditolak/kendala, biru = lainnya
+const kmTitik = (m) => (m.warna === 'ok' ? 'ok' : m.c === 'lo' ? 'bad' : 'run');
+// butir Info yang teksnya belum menyebut jenisnya diberi awalan label (mis. "Tugas baru dari …: ")
+const KM_AWALAN = ['asg', 'soon', 'rem', 'rpl'];
+function kmInfo(m) {
+  const a = (m.act || [])[0],
+    teks = (KM_AWALAN.includes(kmPf(m)) ? m.tag + ': ' : '') + m.teks;
+  return `<li class="kmn"><span class="kmd ${kmTitik(m)}" aria-hidden="true"></span>${a ? `<button type="button" class="kmx" data-a="${a[0]}" data-r="${esc(a[1])}" title="${esc(a[2])}">${esc(teks)}</button>` : `<span class="kmx">${esc(teks)}</span>`}<span class="kmw num">${esc(kmWaktu(m))}</span><button type="button" class="kmz" data-snz="${esc(m.id)}" data-perm="1" aria-label="Tutup info" title="Tutup">${ikon('tutup')}</button></li>`;
+}
+// kolom kanan: agenda hari ini (yang terdekat dari jam sekarang disorot)
+function kmAgenda() {
+  const td = today(),
+    L = (S.agenda || [])
+      .filter((a) => !a.batal && agMine(a) && a.tanggal === td)
+      .sort((a, b) => a.jam.localeCompare(b.jam)),
+    jm = wib(new Date().toISOString()).slice(-5).replace('.', ':'),
+    dekat = L.find((a) => (a.selesai || a.jam) >= jm) || null;
+  return `<section class="panel kmr"><h2>Agenda hari ini</h2>${
+    L.map((a) => {
+      const st =
+          luring(a) && a.lokasi !== 'luar' && a.ruang && a.ruang.minta
+            ? a.layanan === 'siap'
+              ? ', ruangan siap'
+              : ', menunggu ruangan'
+            : '',
+        tp = luring(a) ? tempatOf(a) : BENTUK[a.bentuk] || '';
+      return `<div class="kag${a === dekat ? ' now' : ''}"><span class="kagj num">${esc(a.jam.replace(':', '.'))}</span><div><button type="button" class="kagt" data-ag="${esc(a.id)}">${esc(a.judul)}</button><div class="kagk">${esc(tp + st)}</div>${daring(a) && a.tautan ? `<a class="kagl" href="${esc(a.tautan)}" target="_blank" rel="noopener">Buka tautan rapat</a>` : ''}</div></div>`;
+    }).join('') || '<p class="empty">Tidak ada agenda hari ini.</p>'
+  }</section>`;
+}
+// kolom kanan: deadline sampai Jumat (minggu ini; Sabtu/Minggu → Jumat depan), lewat deadline paling atas
+function kmDeadline() {
+  const td = today(),
+    j0 = jumatOf(monday(td)),
+    jm = td > j0 ? addDays(j0, 7) : j0,
+    rel = (t) => me.role === 'superadmin' || (me.role === 'admin' && mine(t.subgrup)) || t.pic === me.id,
+    L = S.tasks
+      .filter((t) => inScope(t) && rel(t) && isOpen(t) && t.tenggat && t.tenggat <= jm)
+      .sort((a, b) => a.tenggat.localeCompare(b.tenggat));
+  return `<section class="panel kmr"><h2>Deadline sampai Jumat</h2>${
+    L.length
+      ? `<div class="kdl2">${L.slice(0, 10)
+          .map(
+            (t) =>
+              `<button type="button" data-t="${esc(t.id)}" title="${esc(tcode(t) + ' · ' + uName(t.pic))}">${esc(t.judul)}</button>${isLate(t) ? `<span class="lb bad num">lewat ${lateDays(t)} hari</span>` : `<span class="kdd num">${tglPendek(t.tenggat)}</span>`}`,
+          )
+          .join('')}</div>${L.length > 10 ? `<p class="note">dan ${L.length - 10} tugas lain</p>` : ''}`
+      : '<p class="empty">Tidak ada deadline sampai Jumat.</p>'
+  }</section>`;
+}
+function sentPanel() {
+  const L0 = (S.pesan || []).filter((p) => p.dari === me.id),
+    L = L0.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
+  return L0.length
+    ? `<section class="panel kmr"><h2>Pesan terkirim</h2><ul class="att">${L.map((p) => {
+        const n = p.ke.filter((i) => (p.baca || {})[i]).length;
+        return `<li><button type="button" data-pv="${esc(p.id)}"><b>${esc(p.teks.slice(0, 90))}</b><span>${esc(wib(p.at))} · dibaca ${n}/${p.ke.length}${(p.balasan || []).length ? ' · ' + p.balasan.length + ' balasan' : ''}</span></button></li>`;
+      }).join('')}</ul></section>`
+    : '';
 }
 function vKotak(v) {
   v.dataset.v = 'kotak';
   const A = allMsgs(),
     L = A.filter((m) => !snzd(m.id)),
+    urut = (a, b) => kmKunci(a).localeCompare(kmKunci(b)),
+    K = L.filter((m) => kindOf(m) !== 'info').sort(urut),
+    I = L.filter((m) => kindOf(m) === 'info').sort((a, b) => kmKunci(b).localeCompare(kmKunci(a))),
     Z = A.filter((m) => snzd(m.id) && kindOf(m) !== 'info'),
-    td = today();
-  const G = {
-    acc: L.filter((m) => kindOf(m) === 'acc'),
-    act: L.filter((m) => kindOf(m) === 'act'),
-    info: L.filter((m) => kindOf(m) === 'info'),
-  };
-  const k = KB && G[KB] ? KB : G.acc.length ? 'acc' : G.act.length ? 'act' : 'info';
-  const rel = (t) => me.role === 'superadmin' || (me.role === 'admin' && mine(t.subgrup)) || t.pic === me.id;
-  const wk = S.tasks
-    .filter((t) => inScope(t) && rel(t) && isOpen(t) && t.tenggat && t.tenggat >= td && t.tenggat <= addDays(td, 6))
-    .sort((a, b) => a.tenggat.localeCompare(b.tenggat));
-  const ag = (S.agenda || [])
-    .filter((a) => !a.batal && agMine(a) && a.tanggal >= td && a.tanggal <= addDays(td, 7))
-    .sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam));
-  v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:10px">${anyCreate() ? '<button class="btn y" type="button" data-new>+ Tambah tugas</button>' : ''}${can.assign() ? '<button class="btn" type="button" data-asg>+ Beri tugas</button>' : ''}${can.msg() ? '<button class="btn" type="button" data-cmp>+ Kirim pesan</button>' : ''}${me.role !== 'anggota' ? '<button class="btn g" type="button" data-rakor>Bahan rakor</button>' : ''}${workers().some((u) => u.id === me.id) ? '' : '<button class="btn g" type="button" data-lap>Laporan mingguan</button>'}</div>
-<div class="two"><div class="panel"><div class="seg ibx" role="tablist" aria-label="Kotak masuk">${KTABS.map(([key, l]) => `<button type="button" role="tab" data-kb="${key}" aria-pressed="${k === key}">${l}<span class="nb2${key !== 'info' && G[key].length ? ' on' : ''}">${G[key].length}</span></button>`).join('')}</div>
-<div style="height:10px"></div>
-${k === 'info' ? digestH(G.info) : `<ul class="inbox">${G[k].map((m) => msgH(m, false)).join('') || `<li class="empty">${k === 'acc' ? 'Tidak ada persetujuan yang menunggu.' : 'Tidak ada yang perlu ditindaklanjuti.'}</li>`}</ul>`}
-${
-  k !== 'info' && Z.filter((m) => kindOf(m) === k).length
-    ? `<details><summary>Ditunda sampai besok<span class="cnt">${Z.filter((m) => kindOf(m) === k).length}</span></summary><ul class="inbox">${Z.filter(
-        (m) => kindOf(m) === k,
-      )
-        .map((m) => msgH(m, true))
-        .join('')}</ul></details>`
-    : ''
-}</div>
-<div class="stackv">${workers().some((u) => u.id === me.id) ? sayaPanel() + mgrPanel() : ''}${ddH('agenda', 'Agenda 7 hari ke depan', ag.length, `<ul class="att">${ag.map((a) => `<li><button type="button" data-ag="${esc(a.id)}"><b>${esc(a.judul)}</b><span>${dmy(a.tanggal)} ${esc(a.jam)} · ${esc(tempatOf(a))}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada agenda.</p></li>'}</ul>`)}
-${ddH('tenggat', 'Deadline 7 hari ke depan', wk.length, `<ul class="att">${wk.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${dmy(t.tenggat)} · ${esc(uName(t.pic))}</span></button></li>`).join('') || '<li><p class="empty">Tidak ada deadline minggu ini.</p></li>'}</ul>`)}
-${can.msg() ? sentPanel() : ''}</div></div>`;
-  v.onclick = (e) => {
-    const sm = e.target.closest('details[data-dd]>summary');
-    if (sm) {
-      const d = sm.parentElement;
-      DDS[d.dataset.dd] = !d.open;
-      try {
-        localStorage.setItem('spbDD', JSON.stringify(DDS));
-      } catch (x) {}
-      return;
-    }
-    const kb = e.target.closest('[data-kb]');
-    if (kb) {
-      KB = kb.dataset.kb;
-      render();
-      return;
-    }
+    mg = mgrRecv() || K.some((m) => kindOf(m) === 'acc'),
+    kata = mg ? 'keputusan' : 'tindakan';
+  // kanan kepala halaman: Beri tugas · Kirim pesan · Laporan mingguan
+  $('vact').innerHTML =
+    `<div class="tgact">${can.assign() ? '<button class="btn g" type="button" data-asg>Beri tugas</button>' : ''}${can.msg() ? '<button class="btn g" type="button" data-cmp>Kirim pesan</button>' : ''}<button class="btn g" type="button" data-lap>Laporan mingguan</button></div>`;
+  $('vsub').textContent = K.length
+    ? `${K.length} hal menunggu ${kata} Anda, yang paling lama di atas.`
+    : `Tidak ada yang menunggu ${kata} Anda.`;
+  $('vsub').hidden = false;
+  v.innerHTML = `<div class="kmg"><div class="kml"><section class="panel kmp"><div class="kmph"><h2>Perlu ${kata} Anda</h2>${K.length ? `<span class="kmbad num">${K.length}</span>` : ''}</div><ul class="kml0">${K.map((m) => kmButir(m, false)).join('') || `<li class="empty">Tidak ada yang menunggu ${kata} Anda.</li>`}</ul>${Z.length ? `<details class="kmz0"><summary>Ditunda sampai besok <span class="num">${Z.length}</span></summary><ul class="kml0">${Z.map((m) => kmButir(m, true)).join('')}</ul></details>` : ''}</section><section class="panel kmp"><div class="kmph"><h2>Info</h2>${I.length ? '<button type="button" class="kmall" data-digok>Tandai semua sudah dilihat</button>' : ''}</div><ul class="kml0">${I.map(kmInfo).join('') || '<li class="empty">Belum ada info baru.</li>'}</ul></section></div><aside class="kmside">${kmAgenda()}${kmDeadline()}${can.msg() ? sentPanel() : ''}</aside></div>`;
+  const klik = (e) => {
     if (e.target.closest('[data-cmp]')) return compose();
     if (e.target.closest('[data-asg]')) return openTask(null, { pic: '' });
-    if (e.target.closest('[data-new]')) return openTask(null);
-    if (e.target.closest('[data-rakor]')) return rakor();
     if (e.target.closest('[data-lap]')) return openLap();
-    if (e.target.closest('[data-mine]')) {
-      TF.mine = true;
-      TF.pic = '';
-      TF.layout = 'papan';
-      go('tugas');
-      return;
-    }
     if (e.target.closest('[data-digok]')) {
-      G.info.forEach((m) => {
-        S.snz = S.snz || {};
+      S.snz = S.snz || {};
+      I.forEach((m) => {
         (S.snz[me.id] = S.snz[me.id] || {})[m.id] = addDays(today(), 3650);
       });
       save();
       render();
-      toast('Semua notifikasi ditandai sudah dilihat.');
+      toast('Semua info ditandai sudah dilihat.');
       return;
     }
     const pv = e.target.closest('[data-pv]');
@@ -900,4 +901,6 @@ ${can.msg() ? sentPanel() : ''}</div></div>`;
     }
     if (t) openTask(t.dataset.t);
   };
+  v.onclick = klik;
+  $('vact').onclick = klik;
 }

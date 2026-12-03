@@ -417,7 +417,6 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   console.log('Kotak masuk: PIC target & tugas dipindah');
   p = await login('isna');
   await buka(p, 'kotak');
-  await p.click('[data-kb=info]');
   let kt = await vt(p);
   ok(
     'PIC target: "Anda PIC target 1.2/M..: TOR KKP…" (target dibawa)',
@@ -427,7 +426,6 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   await p.context().close();
   p = await login('tutuko');
   await buka(p, 'kotak');
-  await p.click('[data-kb=info]');
   kt = await vt(p);
   ok(
     'PIC tugas yang dipindah karena target dibawa: info',
@@ -443,11 +441,10 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     senin3 = addD(MI, 21);
   p = await login('akhmad.kunio', { waktu: jumat + 'T10:00:00+07:00' });
   await buka(p, 'kotak');
-  await p.click('[data-kb=act]');
   kt = await vt(p);
   ok(
     `Jumat: "${A.p} target belum tercapai minggu ini"`,
-    kt.includes(`${A.p} target belum tercapai minggu ini: bawa ke minggu depan atau tidak tercapai?`),
+    kt.includes(`${A.p} target belum tercapai minggu ini`) && kt.includes('Bawa ke minggu depan atau tutup sebagai tidak tercapai.'),
     kt.slice(0, 600),
   );
   ok(
@@ -457,19 +454,18 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   await p.context().close();
   p = await login('akhmad.kunio', { waktu: seninDepan + 'T08:00:00+07:00' });
   await buka(p, 'kotak');
-  await p.click('[data-kb=act]');
   kt = await vt(p);
   const perlu = (
     await sql('select count(*)::int n from target_mingguan where hasil is null and minggu < $1', [seninDepan])
   )[0].n;
   ok(
-    `Senin: "${perlu} target minggu … perlu diputuskan: bawa atau tutup"`,
-    new RegExp(`${perlu} target minggu (lalu|sebelumnya) perlu diputuskan: bawa atau tutup`).test(kt),
+    `Senin: "${perlu} target minggu … perlu diputuskan" + "Bawa atau tutup"`,
+    new RegExp(`${perlu} target minggu (lalu|sebelumnya) perlu diputuskanBawa atau tutup sebagai tidak tercapai`).test(kt),
     kt.slice(0, 600),
   );
   ok(
     'Senin: tanpa "Jumat" & tanpa "Belum ada target" (M+1 sudah punya target)',
-    !/belum tercapai minggu ini/.test(kt) && !/Belum ada target M/.test(kt),
+    !/belum tercapai minggu ini/.test(kt) && !/Belum ada target minggu ini/.test(kt),
   );
   await p.click('[data-a=tgmg]');
   await p.waitForTimeout(400);
@@ -480,11 +476,10 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   await p.context().close();
   p = await login('akhmad.kunio', { waktu: senin3 + 'T08:00:00+07:00' });
   await buka(p, 'kotak');
-  await p.click('[data-kb=act]');
   kt = await vt(p);
   ok(
     'Senin tanpa target: "Belum ada target M.. di portofolio yang wajib punya target"',
-    /Belum ada target M\d\d \(.+\) di portofolio yang wajib punya target\./.test(kt),
+    /Belum ada target minggu iniM\d\d \(.+\) di portofolio yang wajib punya target\./.test(kt),
     kt.slice(0, 600),
   );
   ok(
