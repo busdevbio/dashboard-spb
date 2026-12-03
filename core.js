@@ -88,6 +88,14 @@ const uName = (id) => {
   const u = uById(id);
   return u ? u.nama : 'Belum ditentukan';
 };
+// nama pendek (kartu target, tabel tugas): nama depan; + inisial kata kedua bila nama depan dipakai pengguna lain
+const uPendek = (id) => {
+  const u = uById(id);
+  if (!u) return 'Belum ditentukan';
+  const w = String(u.nama || '').split(/\s+/),
+    sama = S.users.some((x) => x.id !== id && String(x.nama || '').split(/\s+/)[0] === w[0]);
+  return sama && w[1] ? w[0] + ' ' + w[1][0] + '.' : w[0];
+};
 const ini = (id) => {
   const u = uById(id);
   return u
@@ -132,6 +140,10 @@ const IKON = {
   tambah: 'M12 5v14M5 12h14',
   menu: 'M4 7h16M4 12h16M4 17h16',
   tutup: 'M6 6l12 12M18 6 6 18',
+  kiri: 'm15 6-6 6 6 6',
+  kanan: 'm9 6 6 6-6 6',
+  ubah: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16v.5',
 };
 const ikon = (n, kelas = '') =>
   `<svg class="ico${kelas ? ' ' + kelas : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[n]}"/></svg>`;
@@ -395,6 +407,11 @@ function angkaTarget(W) {
     t: n('tidak_tercapai'),
     p: W.filter((x) => !x.hasil).length,
   };
+}
+// angka tugas yang sama di sidebar dan papan minggu Portofolio: tugas open dalam scope, kendala, lewat deadline
+function angkaTugas() {
+  const T = S.tasks.filter((t) => inScope(t) && isOpen(t));
+  return { open: T.length, kd: T.filter(adaKendala).length, lt: T.filter(isLate).length };
 }
 // portofolio wajib target (bukan Pendukung) yang belum punya target pada minggu m (mengikuti scope)
 const wajibTanpaTarget = (m) => {

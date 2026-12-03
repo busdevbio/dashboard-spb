@@ -82,8 +82,8 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   console.log('Angka target sama di semua menu (Manager)');
   let p = await login('akhmad.kunio');
   await buka(p, 'program');
-  const pf = await p.textContent('.pfpr');
-  ok(`Portofolio: ${A.tc} dari ${A.y} target tercapai`, pf.includes(`${A.tc} dari ${A.y} target tercapai`), pf);
+  const pf = (await p.innerText('.papan')).replace(/\s+/g, ' ');
+  ok(`Portofolio (papan minggu): ${A.tc}/${A.y} target tercapai`, pf.includes(`${A.tc}/${A.y} target tercapai`), pf);
   const idx = (await p.innerText('#idx')).replace(/\s+/g, ' ');
   ok(
     'sidebar: "Minggu ini Mnn" lalu kotak "x/y target tercapai" · tugas open · kendala · lewat deadline',
