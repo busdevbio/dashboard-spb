@@ -112,7 +112,6 @@ const secLabel = (sc) => {
   const k = kidsOf(sc);
   return k.length === 1 ? VIEWS[k[0]][0] : sc[1];
 };
-const LASTV = {};
 const home = () => (staff(me) ? 'kotak' : 'strategis');
 const okView = (v) => !!VIEWS[v] && VIEWS[v][1](me);
 const progs = () => {
@@ -267,10 +266,6 @@ function render() {
   window.i18nSync && i18nSync(S);
   alihTimeline();
   if (!okView(view)) view = home();
-  {
-    const cs = secOf(view);
-    if (cs) LASTV[cs[0]] = view;
-  }
   renderChrome();
   // tombol di kanan kepala halaman (sejajar tab), diisi ulang oleh view yang memakainya
   $('vact').innerHTML = '';
@@ -393,9 +388,20 @@ $('nav').onclick = (e) => {
   tutupSide();
   const sc = SECT.find((x) => x[0] === b.dataset.sec),
     k = kidsOf(sc);
-  // VP & viewer: Portofolio dibuka di Ringkasan eksekutif bila belum pernah memilih tab lain
+  // menu di sidebar selalu dibuka di tab pertama (Activity › Kanban, Portofolio › Minggu ini, Agenda › Jadwal, dst.);
+  // VP & viewer: Portofolio dibuka di Ringkasan eksekutif (tampilan strategis)
   const awal = sc[0] === 'program' && !staff(me) && k.includes('strategis') ? 'strategis' : k[0];
-  go(LASTV[sc[0]] && k.includes(LASTV[sc[0]]) ? LASTV[sc[0]] : awal);
+  if (awal === 'tugas') TF.layout = 'papan';
+  if (awal === 'program') {
+    PF.mode = 'minggu';
+    PF.minggu = '';
+    pfSimpan();
+  }
+  if (awal === 'agenda') {
+    AG.mode = 'jadwal';
+    AG.awal = '';
+  }
+  go(awal);
 };
 function subItems() {
   const cs = secOf(view);

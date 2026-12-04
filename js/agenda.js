@@ -7,7 +7,7 @@ const agMine = (a) => a.oleh === me.id || (a.peserta || []).includes(me.id);
 const LSTAT = { diajukan: 'Diajukan', diproses: 'Sedang diproses', siap: 'Siap', ditolak: 'Tidak tersedia' };
 const laySum = (a) =>
   [
-    a.ruang && a.ruang.minta ? 'ruangan (' + (a.ruang.nama || '-') + ')' : '',
+    a.ruang && a.ruang.minta ? 'ruangan' + (a.ruang.nama ? ' (' + a.ruang.nama + ')' : '') : '',
     a.konsumsi && a.konsumsi.minta
       ? 'konsumsi ' +
         a.konsumsi.jumlah +
@@ -96,7 +96,7 @@ function agMsgs(P) {
         c: 'mid',
         sg: '',
         d: a.tanggal,
-        teks: `${a.judul}, ${dmy(a.tanggal)} pukul ${a.jam}${a.selesai ? '–' + a.selesai : ''} di ${tempatOf(a)}.`,
+        teks: `${a.judul}, ${dmy(a.tanggal)} pukul ${a.jam}${a.selesai ? '–' + a.selesai : ''}${tempatOf(a) === 'Daring' ? ' secara daring' : ' di ' + tempatOf(a)}.`,
         act: [
           ...(daring(a) && a.tautan ? [['olink', a.id, 'Buka tautan rapat']] : []),
           ['agenda', a.id, 'Lihat agenda'],
@@ -160,7 +160,11 @@ function setLay(id, st) {
     a.layananPada = new Date().toISOString();
     if (note != null) a.layananCatatan = note;
     commit('menandai ruangan & konsumsi ' + LSTAT[st].toLowerCase(), a.judul);
-    toast('Status layanan diperbarui. Pemohon mendapat pemberitahuan.');
+    toast(
+      a.oleh === me.id
+        ? 'Status ruangan & konsumsi diperbarui.'
+        : 'Status ruangan & konsumsi diperbarui. Pemohon mendapat pemberitahuan.',
+    );
   };
   if (st === 'diproses') {
     go2(null);
@@ -208,7 +212,7 @@ ${
     : ''
 }
 ${k ? `<fieldset class="steps"><legend>Konsumsi</legend><p style="margin:2px 0 6px"><b>${k.jumlah} porsi (${esc(k.jenis || '-')})</b>${k.catatan ? ' · ' + esc(k.catatan) : ''}</p><label class="ck"><input type="checkbox" id="lK" ${k.siap ? 'checked' : ''}> Konsumsi sudah dikonfirmasi</label><label for="lV">Vendor atau keterangan konsumsi (opsional)<input id="lV" maxlength="120" placeholder="mis. katering kantor, diantar 12.00"></label></fieldset>` : ''}
-<label for="lN">Keterangan untuk pemohon (opsional)<input id="lN" maxlength="160" placeholder="mis. kunci ruangan di resepsionis Lt 8"></label>
+<label for="lN">${a.oleh === me.id ? 'Keterangan (opsional)' : 'Keterangan untuk pemohon (opsional)'}<input id="lN" maxlength="160" placeholder="mis. kunci ruangan di resepsionis Lt 8"></label>
 <p class="note bad" id="lE"></p><div class="row act"><button class="btn" type="submit">Tandai siap</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const upd = () => {
@@ -247,7 +251,8 @@ ${k ? `<fieldset class="steps"><legend>Konsumsi</legend><p style="margin:2px 0 6
           return;
         }
         if (k && !b.querySelector('#lK').checked) {
-          E.textContent = 'Centang konfirmasi konsumsi, atau pilih Tidak tersedia bila konsumsi tidak bisa disediakan.';
+          E.textContent =
+            'Centang konfirmasi konsumsi, atau pilih Tidak tersedia bila konsumsi tidak dapat disediakan.';
           return;
         }
         const vd = k ? b.querySelector('#lV').value.trim() : '',
@@ -467,8 +472,9 @@ function newAgenda(tg0, a0) {
         }
         const now = new Date().toISOString();
         S.agenda = S.agenda || [];
+        const idBaru = uid('a');
         S.agenda.push({
-          id: uid('a'),
+          id: idBaru,
           judul,
           tanggal: tg,
           jam: jm,
@@ -496,10 +502,21 @@ function newAgenda(tg0, a0) {
           dibuat: now,
         });
         closeM();
-        commit('membuat agenda' + (rq || kq ? ' dan meminta ruangan/konsumsi ke admin' : ''), judul);
+        // pembuat agenda = admin layanan: tidak perlu meminta ke dirinya sendiri, dialog Tandai siap langsung dibuka
+        // (bila dibatalkan, permintaan tetap tercatat di Kotak masuk admin layanan)
+        const sendiri = (rq || kq) && isLay();
+        commit(
+          'membuat agenda' +
+            (rq || kq ? (sendiri ? ' dengan ruangan/konsumsi' : ' dan meminta ruangan/konsumsi ke admin') : ''),
+          judul,
+        );
+        if (sendiri) {
+          setLay(idBaru, 'siap');
+          return;
+        }
         toast(
           rq || kq
-            ? 'Jadwal tersimpan. Permintaan ruangan/konsumsi dikirim ke admin.'
+            ? 'Jadwal tersimpan. Permintaan ruangan/konsumsi dikirim ke admin layanan.'
             : 'Jadwal tersimpan. Tim yang hadir akan mendapat pengingat H-1 dan hari H.',
         );
       };
@@ -529,6 +546,11 @@ function simpanUbahAgenda(a, n) {
   const cek = lay0 === 'siap' && n.ruang.minta && (a.ruangan || []).length && (jadwalUbah || lokasiUbah);
   closeM();
   commit('mengubah agenda', a.judul);
+  // permintaan ruangan/konsumsi baru ditambahkan admin layanan sendiri: langsung tandai siap
+  if (!lay0 && a.layanan === 'diajukan') {
+    setLay(a.id, 'siap');
+    return;
+  }
   if (cek) {
     toast('Jadwal diperbarui. Cek lagi ruangannya untuk jadwal baru.');
     setLay(a.id, 'siap');
@@ -690,8 +712,8 @@ function vAgenda(v) {
       if (c.kosong) {
         const dua = c.d2 !== c.d,
           t = dua
-            ? `${HARI3[dowAg(c.d)]}–${HARI3[dowAg(c.d2)]} ${dmy(c.d).slice(0, 2)}–${dmy(c.d2).slice(0, 5)}, kosong`
-            : `${HARI3[dowAg(c.d)]} ${dmy(c.d).slice(0, 5)}, kosong`,
+            ? `${HARI3[dowAg(c.d)]}–${HARI3[dowAg(c.d2)]} ${dmy(c.d).slice(0, 2)}–${dmy(c.d2).slice(0, 5)}, tanpa agenda`
+            : `${HARI3[dowAg(c.d)]} ${dmy(c.d).slice(0, 5)}, tanpa agenda`,
           tt = dua
             ? `${HARI[dowAg(c.d)]} ${dmy(c.d).slice(0, 5)} dan ${HARI[dowAg(c.d2)]} ${dmy(c.d2).slice(0, 5)}: tidak ada agenda`
             : `${HARI[dowAg(c.d)]} ${dmy(c.d).slice(0, 5)}: tidak ada agenda`;
@@ -874,5 +896,5 @@ function panduanAgenda() {
     layananUsers()
       .map((u) => u.nama)
       .join(', '),
-  )}), yang memilih ruangan per lantai (7, 8, 9) dan mengonfirmasi konsumsi saat menandai Siap.</li><li>Rapat di luar kantor: tulis nama tempat dan alamatnya.</li><li>Perubahan jadwal (jam, tanggal, judul) disampaikan ke admin lewat WA; admin yang mengubahnya lewat tombol <b>Ubah jadwal</b> di rincian agenda.</li>`;
+  )}), yang memilih ruangan per lantai (7, 8, 9) dan mengonfirmasi konsumsi saat menandai Siap.</li><li>Bila agenda dibuat oleh admin layanan sendiri, pemilihan ruangan (Tandai siap) langsung terbuka setelah jadwal disimpan, tanpa permintaan ke dirinya sendiri.</li><li>Rapat di luar kantor: tulis nama tempat dan alamatnya.</li><li>Perubahan jadwal (jam, tanggal, judul) disampaikan ke admin lewat WA; admin yang mengubahnya lewat tombol <b>Ubah jadwal</b> di rincian agenda.</li>`;
 }

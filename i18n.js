@@ -107,7 +107,7 @@
     'Buka Portofolio': 'Open Portfolio',
     'Putuskan di Portofolio': 'Decide in Portfolio',
     'Lihat target': 'View target',
-    'Target dibawa': 'Target carried over',
+    'Target lanjutan': 'Carried-over target',
     'Target baru': 'New target',
     'Target tercapai': 'Target achieved',
     'Activity dipindah ke target baru': 'Activity moved to a new target',
@@ -135,13 +135,13 @@
     'Belum ada activity untuk target ini.': 'No activities for this target yet.',
     'Ubah target': 'Edit target',
     'Hapus target': 'Delete target',
-    'Dibawa ke': 'Carried over to',
+    'Dilanjutkan ke': 'Carried over to',
     'Buat target pertama minggu ini': "Create this week's first target",
     'Target = hasil yang ingin dicapai satu project dalam satu minggu (Senin–Jumat), dengan Outcome yang bisa dicek, plus counterpart dan lokasi bila ada. Activity dikaitkan ke target lewat form activity.':
       'A target = the result one project aims to achieve in one week (Monday–Friday), with a checkable Outcome, plus counterpart and location when relevant. Activities are linked to a target in the activity form.',
     'Belum ada target minggu ini.': 'No targets this week yet.',
     'Selesai · diterima': 'Done · accepted',
-    'Tidak bisa diselesaikan · diterima': 'Could not be completed · accepted',
+    'Tidak dapat diselesaikan · diterima': 'Could not be completed · accepted',
     '8 minggu': '8 weeks',
     'Kuartal ini': 'This quarter',
     '6 bulan': '6 months',
@@ -153,9 +153,9 @@
     'PIC target': 'Target PIC',
     '◆ Milestone': '◆ Milestone',
     '(boleh sampai 52 minggu ke depan; target biasa 8 minggu)': '(up to 52 weeks ahead; regular targets 8 weeks)',
-    'Portofolio dan project tidak bisa diganti karena sudah ada activity yang tertaut.':
+    'Portofolio dan project tidak dapat diganti karena sudah ada activity yang tertaut.':
       'The portfolio and project cannot be changed because activities are already linked.',
-    'Target yang sudah punya activity tidak bisa dihapus.': 'A target that already has activities cannot be deleted.',
+    'Target yang sudah punya activity tidak dapat dihapus.': 'A target that already has activities cannot be deleted.',
     'mis. HoA PNRE siap paraf': 'e.g. PNRE HoA ready for initials',
     // ---- 04/12/2026: tema menggantikan program; form target (Nama target, Counterpart, Lokasi, Outcome) ----
     'Pilih portofolio.': 'Choose a portfolio.',
@@ -185,12 +185,12 @@
     'Rentang peta': 'Map range',
     'Tampilan': 'View',
     'Project diam': 'Idle project',
-    'Dibawa dari minggu sebelumnya': 'Carried over from the previous week',
+    'Dilanjutkan dari minggu sebelumnya': 'Carried over from the previous week',
     // ---- target langkah 2b: tercapai kapan saja, keputusan akhir minggu ----
     'Target mingguan per project: hasil yang ingin dicapai minggu ini dan progres activity-nya. Target tercapai otomatis saat semua activity-nya diterima, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.':
       'Weekly targets per project: the result to achieve this week and activity progress. A target is achieved automatically when all its activities are accepted, or marked by the Manager; from Friday the Manager decides on targets not yet achieved.',
     'Perlu keputusan': 'Needs decision',
-    'Dibawa': 'Carried over',
+    'Dilanjutkan': 'Carried over',
     'Tandai tercapai': 'Mark achieved',
     // ---- tampilan baru langkah 2: papan minggu, kartu ringkas, Peta target ----
     'Otomatis, semua activity diterima': 'Automatic, all activities accepted',
@@ -203,11 +203,11 @@
     'Belum': 'Not yet',
     'hari ini': 'today',
     'minggu ini': 'this week',
-    'Dibawa ke minggu berikut': 'Carried over to next week',
+    'Dilanjutkan ke minggu berikutnya': 'Carried over to next week',
     'activity diterima': 'activities accepted',
     'batalkan': 'undo',
     'Batalkan tercapai': 'Undo achieved',
-    'Bawa ke minggu depan': 'Carry over to next week',
+    'Lanjutkan ke minggu depan': 'Carry over to next week',
     'Minggu target sudah lewat, target belum tercapai.': 'The target week is over and the target is not achieved.',
     'Bila target belum tercapai minggu ini:': 'If the target is not achieved this week:',
     'Keputusan': 'Decision',
@@ -225,9 +225,10 @@
     'Satu activity, satu PIC, satu deadline': 'One activity, one PIC, one deadline',
     'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.':
       'Deadlines may be moved when needed; the original deadline stays on record.',
-    'Ada kendala? Tandai kendala dan tulis butuh bantuan apa': 'Stuck? Flag a blocker and write what help you need',
-    'Tulis juga dari siapa bantuannya, supaya bisa dibantu.': 'Also write who should help, so someone can.',
-    'Selesai atau tidak bisa? Tutup dengan catatan, Manager menilai':
+    'Tandai kendala sejak dini': 'Flag blockers early',
+    'Uraikan kendala serta dukungan yang dibutuhkan dan dari siapa.':
+      'Describe the blocker and the support needed, and from whom.',
+    'Selesaikan dengan catatan hasil; Manager menilai':
       "Done or can't be done? Close it with a note; the Manager reviews",
     'Lampirkan link hasil bila ada. Manager memberi ✓ Terima atau ↩ Kembalikan dengan catatan.':
       'Attach a result link if there is one. The Manager gives ✓ Accept or ↩ Return with a note.',
@@ -247,7 +248,7 @@
     'Jadikan juga activity untuk setiap penerima (prioritas)': 'Also make it an activity for each recipient (priority)',
     'Pilih project dan deadline (hari ini atau sesudahnya) untuk activity-nya.':
       'Choose a project and a deadline (today or later) for the activity.',
-    'Activity sudah ditutup, PIC tidak bisa dialihkan.': 'The activity is closed; the PIC cannot be reassigned.',
+    'Activity sudah ditutup, PIC tidak dapat dialihkan.': 'The activity is closed; the PIC cannot be reassigned.',
     'Cara membaca status program': 'How to read program status',
     'activity open': 'open activities',
     '🚩 kendala': '🚩 blockers',
@@ -257,7 +258,7 @@
     'Keputusan dibutuhkan': 'Decisions needed',
     'Ringkasan': 'Summary',
     'Ditutup minggu ini': 'Closed this week',
-    'Ditutup (Selesai / Tidak bisa)': "Closed (Done / Couldn't)",
+    'Ditutup (Selesai / Tidak dapat diselesaikan)': 'Closed (Done / Could not be completed)',
     'Selesai minggu ini': 'Done this week',
     'Rencana minggu depan': 'Plan for next week',
     'Belum ada activity ditutup minggu ini.': 'No activities closed this week yet.',
@@ -269,14 +270,14 @@
     'Menunggu review': 'Awaiting review',
     'Awal kuartal / bila perlu': 'Start of quarter / when needed',
     'Manager menilai ✓ Terima / ↩ Kembalikan': 'The Manager reviews: ✓ Accept / ↩ Return',
-    'Activity ditutup (Selesai atau Tidak bisa)': "Activity closed (Done or Couldn't be done)",
+    'Activity ditutup (Selesai atau Tidak dapat diselesaikan)': 'Activity closed (Done or Could not be completed)',
     'Milestone dan rebaseline': 'Milestones and rebaselining',
     'Memberi arahan dan activity langsung ke tim (memilih PIC dan deadline).':
       'Gives directions and activities straight to the team (choosing the PIC and deadline).',
     'Mengalihkan PIC activity yang ia berikan.': 'Reassigns the PIC of activities they assigned.',
     'Tidak menilai hasil activity: semua activity yang ditutup dinilai Manager.':
       'Does not review activity results: every closed activity is reviewed by the Manager.',
-    'Menilai setiap activity yang ditutup (Selesai atau Tidak bisa): ✓ Terima atau ↩ Kembalikan dengan catatan, paling lambat 1 hari kerja.':
+    'Menilai setiap activity yang ditutup (Selesai atau Tidak dapat): ✓ Terima atau ↩ Kembalikan dengan catatan, paling lambat 1 hari kerja.':
       "Reviews every closed activity (Done or Couldn't be done): ✓ Accept or ↩ Return with a note, within 1 working day.",
     'Memutuskan permintaan pengalihan PIC.': 'Decides PIC reassignment requests.',
     'Menangani eskalasi (lewat deadline lebih dari 3 hari, kendala lebih dari 5 hari kerja) dan memimpin rakor dengan Bahan rakor.':
@@ -286,14 +287,15 @@
     'Menggeser deadline bila perlu; setiap pergeseran tercatat dan deadline awal tetap disimpan.':
       'Moves deadlines when needed; every change is recorded and the original deadline is kept.',
     'Menandai kendala beserta bantuan yang dibutuhkan.': 'Flags blockers with the help needed.',
-    'Menutup activity: Selesai atau Tidak bisa diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.':
+    'Menyelesaikan activity: Selesai atau Tidak dapat diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.':
       "Closes activities: Done or Couldn't be done, always with a note (what was achieved or the reason). Attaches a result link if there is one.",
     'Mengajukan pengalihan PIC ke Manager bila perlu.': 'Asks the Manager to reassign the PIC when needed.',
     'Tidak memberi activity ke rekan. Butuh bantuan rekan: tulis di kendala.':
       "Does not assign activities to colleagues. Need a colleague's help? Write it in the blocker.",
     'Mengubah judul, project, mulai, deadline, catatan, link': 'Change title, project, start, deadline, notes, link',
     'Menandai dan menghapus kendala': 'Flag and clear blockers',
-    'Menutup activity (Selesai / Tidak bisa)': "Close activities (Done / Couldn't)",
+    'Menyelesaikan activity (Selesai / Tidak dapat diselesaikan)':
+      'Complete activities (Done / Could not be completed)',
     'Menilai activity yang ditutup (✓ / ↩)': 'Review closed activities (✓ / ↩)',
     'Lewat deadline lebih dari 3 hari, atau kendala lebih dari 5 hari kerja':
       'More than 3 days past deadline, or a blocker older than 5 working days',
@@ -340,8 +342,8 @@
     'Activity diterima': 'Activity accepted',
     'Activity Anda dikembalikan': 'Your activity was returned',
     'Batal tunda': 'Unsnooze',
-    'Tidak bisa': 'Could not be done',
-    'Tidak bisa diselesaikan': 'Could not be completed',
+    'Tidak dapat': 'Could not be done',
+    'Tidak dapat diselesaikan': 'Could not be completed',
     'Kolom': 'Column',
     'Deadline': 'Deadline',
     'Apa yang dikerjakan?': 'What needs to be done?',
@@ -361,7 +363,8 @@
     '↗ Link hasil': '↗ Result link',
     'Ubah / teratasi': 'Edit / resolved',
     '🚩 Kendala': '🚩 Blocker',
-    'Tutup activity': 'Close activity',
+    'Selesaikan': 'Complete',
+    'Sembunyikan activity': 'Hide activities',
     'Menunggu review Manager': 'Awaiting Manager review',
     'Apa kendalanya dan butuh bantuan siapa?': 'What is the blocker and whose help is needed?',
     'Kendala teratasi': 'Blocker resolved',
@@ -370,18 +373,19 @@
     'Kendala tersimpan.': 'Blocker saved.',
     'Hasil': 'Result',
     '(opsional)': '(optional)',
-    '(wajib: alasan tidak bisa diselesaikan)': '(required: why it could not be completed)',
+    '(wajib: alasan tidak dapat diselesaikan)': '(required: why it could not be completed)',
     '(wajib: hasil yang dicapai)': '(required: what was achieved)',
     'Hasil, kesimpulan, atau tindak lanjut': 'Result, conclusion, or follow-up',
-    'Alasan activity tidak bisa diselesaikan': 'Why the activity could not be completed',
+    'Alasan activity tidak dapat diselesaikan': 'Why the activity could not be completed',
     'Activity milik Manager langsung diterima.': "The Manager's own activities are accepted right away.",
-    'Setelah ditutup, activity masuk Menunggu review dan dinilai Manager.':
-      'Once closed, the activity moves to Awaiting review and is assessed by the Manager.',
-    'Catatan (alasan) wajib diisi bila activity tidak bisa diselesaikan.':
+    'Setelah diselesaikan, activity masuk Menunggu review dan dinilai Manager.':
+      'Once completed, the activity moves to Awaiting review and is assessed by the Manager.',
+    'Catatan (alasan) wajib diisi bila activity tidak dapat diselesaikan.':
       'A note (reason) is required when the activity could not be completed.',
-    'Catatan (hasil) wajib diisi saat menutup activity.': 'A note (result) is required when closing an activity.',
-    'Activity ditutup dan langsung diterima.': 'Activity closed and accepted.',
-    'Activity ditutup. Menunggu review Manager.': 'Activity closed. Awaiting Manager review.',
+    'Catatan (hasil) wajib diisi saat menyelesaikan activity.':
+      'A note (result) is required when completing an activity.',
+    'Activity diselesaikan dan langsung diterima.': 'Activity completed and accepted.',
+    'Activity diselesaikan. Menunggu review Manager.': 'Activity completed. Awaiting Manager review.',
     'Review activity': 'Activity review',
     '(wajib bila dikembalikan)': '(required when returning)',
     'Catatan review': 'Review note',
@@ -420,7 +424,7 @@
       'Activities closed and accepted per week, last 4 weeks',
     'Jumlah activity open yang berjalan bersamaan per hari (activity lewat deadline dihitung setiap hari sampai ditutup). Hijau 1–3, kuning 4–6, merah 7 atau lebih.':
       'Number of open activities running at the same time per day (past-deadline activities count every day until closed). Green 1–3, yellow 4–6, red 7 or more.',
-    'Semua activity yang sudah ditutup: Selesai dan Tidak bisa, yang sudah diterima maupun yang menunggu review.':
+    'Semua activity yang sudah ditutup: Selesai dan Tidak dapat diselesaikan, yang sudah diterima maupun yang menunggu review.':
       'All closed activities: Done and Could not be done, both accepted and awaiting review.',
     'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio. Semua anggota dari kedua tim selalu tampil (tanpa saringan tim), dengan label tim di samping nama.':
       'Who holds what and when the workload piles up. The team works across portfolios. All members of both teams are always shown (no team filter), with a team label next to the name.',
@@ -436,7 +440,7 @@
     'Belum punya akun atau lupa password? Hubungi Super Admin (Manager atau Admin & Sekretaris VP).':
       'No account yet or forgot your password? Contact a Super Admin (the Manager or the VP Admin & Secretary).',
     'Belum terhubung ke database': 'Not connected to the database',
-    'Jejak siapa mengubah apa, tersimpan di server dan tidak bisa diubah atau dihapus pengguna. Ditampilkan 300 terakhir.':
+    'Jejak siapa mengubah apa, tersimpan di server dan tidak dapat diubah atau dihapus pengguna. Ditampilkan 300 terakhir.':
       'Who changed what, stored on the server and cannot be edited or deleted by users. Showing the latest 300.',
     'Dashboard SPB': 'SPB Dashboard',
     'Prototipe': 'Prototype',
@@ -505,7 +509,7 @@
     'Tidak ada agenda hari ini.': 'No agenda today.',
     'Tidak ada deadline sampai Jumat.': 'No deadlines through Friday.',
     'Belum ada info baru.': 'No new info.',
-    'Catat saja': 'Just note it',
+    'Tandai ditindaklanjuti': 'Mark as followed up',
     'Kirim pesan': 'Send message',
     'Buka bukti': 'Open evidence',
     'Ditunda sampai besok': 'Snoozed until tomorrow',
@@ -514,7 +518,7 @@
     'Tidak ada yang menunggu keputusan Anda.': 'Nothing awaits your decision.',
     'Tidak ada yang menunggu tindakan Anda.': 'Nothing awaits your action.',
     'Semua info ditandai sudah dilihat.': 'All info marked as seen.',
-    'Bawa ke minggu depan atau tutup sebagai tidak tercapai.': 'Carry over to next week or close as not achieved.',
+    'Lanjutkan ke minggu depan atau tetapkan tidak tercapai.': 'Carry over to next week or mark as not achieved.',
     'Arahan VP': 'VP directive',
     'Arahan Direksi': 'Board directive',
     'Arahan Rapat / rakor': 'Meeting directive',
@@ -661,6 +665,14 @@
     'Jadwal diperbarui.': 'Event updated.',
     'Yang hadir dari tim': 'Attending from the team',
     'Pilih minimal satu orang tim yang hadir.': 'Choose at least one team member who will attend.',
+    'Keterangan (opsional)': 'Note (optional)',
+    'Bila agenda dibuat oleh admin layanan sendiri, pemilihan ruangan (Tandai siap) langsung terbuka setelah jadwal disimpan, tanpa permintaan ke dirinya sendiri.':
+      'If the service admin creates the event, room selection (Mark ready) opens right after saving, without a request to themselves.',
+    'Status ruangan & konsumsi diperbarui.': 'Room & catering status updated.',
+    'Status ruangan & konsumsi diperbarui. Pemohon mendapat pemberitahuan.':
+      'Room & catering status updated. The requester has been notified.',
+    'Jadwal tersimpan. Permintaan ruangan/konsumsi dikirim ke admin layanan.':
+      'Schedule saved. The room/catering request has been sent to the service admin.',
     'Jadwal tersimpan. Tim yang hadir akan mendapat pengingat H-1 dan hari H.':
       'Event saved. Team members attending get a reminder the day before and on the day.',
     'Hari': 'Day',
@@ -711,7 +723,7 @@
     'Isi nama tempat dan alamat rapat di luar kantor.': 'Enter the venue name and address for the off-site meeting.',
     'Isi ruangan atau tempat rapat, atau centang Minta ruangan ke admin.':
       'Enter the room or venue, or tick Request a room from admin.',
-    'Centang konfirmasi konsumsi, atau pilih Tidak tersedia bila konsumsi tidak bisa disediakan.':
+    'Centang konfirmasi konsumsi, atau pilih Tidak tersedia bila konsumsi tidak dapat disediakan.':
       'Tick the catering confirmation, or choose Not available if catering cannot be provided.',
     'Tidak ada persetujuan yang menunggu.': 'No pending approvals.',
     'Tidak ada yang perlu ditindaklanjuti.': 'Nothing needs follow-up.',
@@ -929,7 +941,7 @@
     'Administrasi dan kesekretariatan': 'Administration and secretariat',
     'Mengeksekusi activity di portofolio mana pun': 'Executes activities in any portfolio',
     'Hanya melihat': 'View only',
-    'Memantau Ringkasan eksekutif dan memutuskan isu yang dibawa Manager.':
+    'Memantau Ringkasan eksekutif dan memutuskan isu yang diajukan Manager.':
       'Monitors the Executive summary and decides on issues raised by the Manager.',
     'Menangani eskalasi dan memimpin rakor dengan Bahan rakor.':
       'Handles escalations and runs the weekly meeting using the Meeting brief.',
@@ -950,7 +962,7 @@
       'Submits the deliverable and conclusion with a link to the file in the BUSDEV BIO folder when done.',
     'Melihat Ringkasan eksekutif, kartu program, timeline, dan riwayat.':
       'Views the Executive summary, program cards, timeline and history.',
-    'Tidak bisa mengubah apa pun.': 'Cannot change anything.',
+    'Tidak dapat mengubah apa pun.': 'Cannot change anything.',
     'Membuat activity untuk diri sendiri': 'Create own activities',
     'Memberi activity ke orang lain (memilih PIC)': 'Assign activities to others (choose PIC)',
     'Memperpanjang tenggat': 'Extend due date',
@@ -1034,7 +1046,7 @@
     'Data contoh': 'Sample data',
     'Hanya Super Admin. Pengguna baru mendapat password sementara yang wajib diganti saat login pertama.':
       'Super Admin only. New users get a temporary password that must be changed at first sign-in.',
-    'Jejak siapa mengubah apa. Pada versi produksi, jejak ini disimpan di server dan tidak bisa dihapus pengguna.':
+    'Jejak siapa mengubah apa. Pada versi produksi, jejak ini disimpan di server dan tidak dapat dihapus pengguna.':
       'Who changed what. In production this log is stored on the server and cannot be deleted by users.',
     'Catatan dan arahan': 'Notes and directives',
     'Centang': 'Tick',
@@ -1109,13 +1121,13 @@
     ': otomatis saat semua activity untuk target itu ditutup dan diterima Manager, atau ditandai Manager. Tercapai otomatis kembali berjalan bila ada activity baru atau activity-nya dibuka lagi.':
       ': automatically when all activities for the target are closed and accepted by the Manager, or marked by the Manager. An automatic achievement goes back to in progress when a new activity is added or an activity is reopened.',
     '(mulai Jumat, hanya untuk target yang belum tercapai):': '(from Friday, only for targets not yet achieved):',
-    '(target baru, activity open ikut pindah, hitungan dibawa n× bertambah) atau':
+    '(target baru, activity open ikut pindah, hitungan dilanjutkan bertambah) atau':
       '(a new target; open activities move with it and the carried-over count goes up) or',
     '(catatan wajib). Target minggu lalu yang belum diputuskan muncul di Kotak masuk Manager sampai diputuskan.':
       '(note required). Last week’s undecided targets appear in the Manager’s Inbox until decided.',
     '= target penting, boleh sampai 52 minggu ke depan. Centang milestone di activity tidak dipakai lagi.':
       '= an important target, up to 52 weeks ahead. The milestone checkbox on activities is no longer used.',
-    'Activity tanpa target tetap boleh (rutin, administrasi). Target tidak diberi angka penilaian; yang ditampilkan hanya fakta: tercapai x dari y, dibawa n×.':
+    'Activity tanpa target tetap boleh (rutin, administrasi). Target tidak diberi angka penilaian; yang ditampilkan hanya fakta: tercapai x dari y, dilanjutkan n kali.':
       'Activities without a target are still allowed (routine, administration). Targets are not rated; only facts are shown: x of y achieved, carried over n×.',
     'Target mingguan dibuat (nama target, Outcome, PIC; ◆ milestone)':
       'Weekly target created (target name, Outcome, PIC; ◆ milestone)',
@@ -1127,7 +1139,7 @@
       'Target already achieved although not all activities are accepted',
     'Manager menandai tercapai (bisa ditarik kembali)': 'The Manager marks it achieved (can be withdrawn)',
     'Target belum tercapai di akhir minggu': 'Target not achieved at the end of the week',
-    'Manager: bawa ke minggu depan (activity open ikut pindah) atau tidak tercapai (catatan wajib)':
+    'Manager: lanjutkan ke minggu depan (activity open ikut pindah) atau tidak tercapai (catatan wajib)':
       'Manager: carry over to next week (open activities move with it) or not achieved (note required)',
     'Bila perlu': 'When needed',
     'Jumat s.d. Senin berikutnya': 'Friday to the following Monday',
@@ -1135,10 +1147,10 @@
       ': opened from Meeting brief; start with last week’s target results, then this week’s targets, blockers, overdue activities, and decisions needed. The Manager decides last week’s undecided targets and makes sure every portfolio that requires targets has a target this week.',
     ': Manager menetapkan target milestone ◆ (boleh sampai 52 minggu ke depan).':
       ': the Manager sets ◆ milestone targets (up to 52 weeks ahead).',
-    ': anggota tim menutup activity yang selesai, menggeser deadline yang perlu, dan menandai kendala. Manager memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
+    ': anggota tim menutup activity yang selesai, menggeser deadline yang perlu, dan menandai kendala. Manager memutuskan target yang belum tercapai: lanjutkan ke minggu depan atau tidak tercapai.':
       ': team members close finished activities, move deadlines that need it, and flag blockers. The Manager decides targets not yet achieved: carry over to next week or not achieved.',
     'Memberi activity, mengalihkan PIC, dan rebaseline.': 'Assigns activities, reassigns PICs, and rebaselines.',
-    'Menetapkan target mingguan per project (wajib Outcome dan PIC; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
+    'Menetapkan target mingguan per project (wajib Outcome dan PIC; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: lanjutkan ke minggu depan atau tidak tercapai.':
       'Sets weekly targets per project (Outcome and PIC required; ◆ milestone for important targets), marks targets achieved, and from Friday decides targets not yet achieved: carry over to next week or not achieved.',
     'Satu-satunya yang menilai hasil activity dan membuat atau memutuskan target mingguan.':
       'The only one who reviews activity results and creates or decides weekly targets.',
@@ -1147,12 +1159,12 @@
     'Melihat Ringkasan eksekutif, target mingguan, Peta target, dan riwayat.':
       'Views the Executive summary, weekly targets, the Target map, and history.',
     'Membuat, mengubah, dan menghapus target mingguan': 'Create, edit, and delete weekly targets',
-    'Menandai target tercapai dan keputusan akhir minggu (bawa / tidak tercapai)':
+    'Menandai target tercapai dan keputusan akhir minggu (lanjutkan / tidak tercapai)':
       'Mark targets achieved and the end-of-week decision (carry over / not achieved)',
     'Mengaitkan activity ke target': 'Link activities to a target',
     'Status target': 'Target status',
-    'Dibawa n×': 'Carried over n×',
-    ': berapa kali target ini sudah dibawa dari minggu sebelumnya.':
+    'Dilanjutkan n kali': 'Carried over n times',
+    ': berapa kali target ini sudah dilanjutkan dari minggu sebelumnya.':
       ': how many times this target has been carried over from a previous week.',
     'Papan minggu': 'Week board',
     ': ada activity open, tetapi tidak ada activity yang dibuat, diubah, atau ditutup lebih dari 14 hari.':
@@ -1178,8 +1190,8 @@
       "Right column: Today's agenda (the next event is highlighted), Deadlines through Friday, and Sent messages. Assign activity, Send message, and Weekly report are to the right of the page title.",
     'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir, atau sesuai rentang Dari–Sampai; sisanya di Riwayat).':
       'Kanban columns are derived automatically from the data: Not started, On progress, Awaiting review, Done (last 14 days, or the From–To range; the rest is in History).',
-    'Klik kartu untuk membuka form activity. Kendala, Tutup activity, dan penilaian Manager (Terima / Kembalikan) dilakukan dari form itu.':
-      "Click a card to open the activity form. Blockers, Close activity, and the Manager's review (Accept / Return) are done from that form.",
+    'Klik kartu untuk membuka form activity. Kendala, Selesaikan, dan penilaian Manager (Terima / Kembalikan) dilakukan dari form itu.':
+      "Click a card to open the activity form. Blockers, Complete, and the Manager's review (Accept / Return) are done from that form.",
     'Saringan: Target, tim, Dari–Sampai, dan Saringan lain (cari, project, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.':
       'Filters: Target, team, From–To, and More filters (search, project, priority). "Blockers and overdue first" puts problem cards on top; when off, cards are sorted by deadline.',
     'Kotak kendala dan lewat deadline di sidebar, dan klik nama di Beban kerja, membuka Activity dengan saringan sementara (tanda "Hanya … ✕"). Angka di sidebar selalu semua tim, tidak ikut saringan tim.':
@@ -1221,7 +1233,7 @@
     'Manager Renstra dan Manager Pengbis': 'Renstra Manager and Pengbis Manager',
     'Memberi activity ke anggota tim mana pun (lintas tim: Manager tim asal anggota itu mendapat info di Kotak masuk), mengalihkan PIC, dan rebaseline.':
       "Assigns activities to members of any team (across teams: the member's home-team Manager gets a notice in the Inbox), reassigns PICs, and rebaselines.",
-    'Menetapkan target mingguan di portofolio dan project mana pun (wajib Outcome, PIC, dan Manager penanggung jawab; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
+    'Menetapkan target mingguan di portofolio dan project mana pun (wajib Outcome, PIC, dan Manager penanggung jawab; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: lanjutkan ke minggu depan atau tidak tercapai.':
       'Sets weekly targets in any portfolio and project (Outcome, PIC, and responsible Manager required; milestone ◆ for important targets), marks targets achieved, and from Friday decides targets not yet achieved: carry over to next week or not achieved.',
     'Menilai activity yang ia berikan, serta activity yang dibuat sendiri atau diberikan VP kepada anggota timnya: ✓ Terima atau ↩ Kembalikan dengan catatan, paling lambat 1 hari kerja.':
       "Reviews the activities they assigned, plus self-created and VP-assigned activities of their team's members: ✓ Accept or ↩ Return with a note, within 1 working day.",
@@ -1241,7 +1253,7 @@
       "Automatically escalated to the PIC's home-team Manager (copy to the assigning Manager if different)",
     'Target mingguan dibuat (nama target, Outcome, PIC, Manager penanggung jawab; ◆ milestone)':
       'Weekly target created (target name, Outcome, PIC, responsible Manager; ◆ milestone)',
-    'Manager (Kotak masuk Manager penanggung jawab): bawa ke minggu depan (activity open ikut pindah) atau tidak tercapai (catatan wajib)':
+    'Manager (Kotak masuk Manager penanggung jawab): lanjutkan ke minggu depan (activity open ikut pindah) atau tidak tercapai (catatan wajib)':
       "Manager (in the responsible Manager's Inbox): carry over to next week (open activities move along) or not achieved (note required)",
     ', PIC, dan': ', PIC, and',
     '(bawaan: pembuatnya; dialihkan hanya oleh Manager penanggung jawab saat ini). Keputusan akhir minggu masuk ke Kotak masuk Manager penanggung jawab. Direncanakan paling jauh 8 minggu ke depan.':
@@ -1263,7 +1275,7 @@
     [/^lewat (\d+) hari$/, '$1 days overdue'],
     [/^diterima (\d\d\/\d\d)$/, 'accepted $1'],
     [/^ditutup (\d\d\/\d\d)$/, 'closed $1'],
-    [/^tidak bisa (\d\d\/\d\d)$/, 'not possible $1'],
+    [/^tidak selesai (\d\d\/\d\d)$/, 'not completed $1'],
     [/^Review tertunda (\d+) hari kerja$/, 'Review delayed $1 working days'],
     [/^Lewat deadline (\d+) hari$/, '$1 days past deadline'],
     [/^Eskalasi, lewat deadline (\d+) hari$/, 'Escalation, $1 days past deadline'],
@@ -1469,7 +1481,7 @@
       (m, a, h) => a + { Sen: 'Mon', Sel: 'Tue', Rab: 'Wed', Kam: 'Thu', Jum: 'Fri', Sab: 'Sat', Min: 'Sun' }[h],
     ],
     [/^s\.d\. /, 'to '],
-    [/, kosong$/, ', empty'],
+    [/, tanpa agenda$/, ', no events'],
     [/^Luar kantor/, 'Off-site'],
     [/^Kantor, /, 'Office, '],
     [/^Kantor( \+|$)/, 'Office$1'],
@@ -1483,10 +1495,10 @@
     [/, ditandai /g, ', marked by '],
     [/ · oleh /g, ' · by '],
     [/Dibuat (.+?) · Peserta: /g, 'Created by $1 · Participants: '],
-    [
-      /Dibuat (.+?) · (\S+), (\S+) — terakhir diubah (.+?) · (\S+), (\S+)/g,
-      'Created by $1 · $2, $3 — last edited by $4 · $5, $6',
-    ],
+    [/ — diubah terakhir oleh (.+?) · (\S+), (\S+)$/, ' — last edited by $1 · $2, $3'],
+    [/ — diubah terakhir · (\S+), (\S+)$/, ' — last edited · $1, $2'],
+    [/^Dibuat oleh (.+?) · (\S+), (\S+)/, 'Created by $1 · $2, $3'],
+    [/^Dibuat · (\S+), (\S+)/, 'Created · $1, $2'],
     [/Keterangan admin: /g, 'Admin note: '],
     [/Ruangan & konsumsi: /g, 'Room & catering: '],
     [/Ruangan & konsumsi · /g, 'Room & catering · '],
@@ -1536,7 +1548,7 @@
       'Max. $1 days each, $2 times; request beyond that',
     ],
     [
-      /: buka Kotak masuk, tangani butir dari atas sampai bersih\./g,
+      /: buka Kotak masuk, tindak lanjuti butir dari atas sampai tuntas\./g,
       ': open the Inbox and work through it from the top until it is clear.',
     ],
     [
@@ -1580,12 +1592,12 @@
       /^(\d+) target minggu lalu perlu diputuskan$/,
       (m, n) => `${n} target${n === '1' ? '' : 's'} from last week need${n === '1' ? 's' : ''} a decision`,
     ],
-    [/^Bawa atau tutup sebagai tidak tercapai: (.+)\.$/, 'Carry over or close as not achieved: $1.'],
+    [/^Lanjutkan atau tetapkan tidak tercapai: (.+)\.$/, 'Carry over or mark as not achieved: $1.'],
     [/^Dari (.+)\. Belum dijadikan activity\.$/, 'From $1. Not yet turned into an activity.'],
     [
-      /^Ditutup (.+?) sebagai (Selesai|Tidak bisa diselesaikan)(?:, untuk target (.+))?\.$/,
-      (m, a, h, t) =>
-        `Closed by ${a} as ${h === 'Selesai' ? 'Done' : 'Could not be completed'}${t ? ', for target ' + t : ''}.`,
+      /^Ditutup oleh (.+?) dengan hasil (Selesai|Tidak dapat diselesaikan)(?:, untuk target (.+?))?(, melewati deadline)?\.$/,
+      (m, a, h, t, l) =>
+        `Closed by ${a} as ${h === 'Selesai' ? 'Done' : 'Could not be completed'}${t ? ', for target ' + t : ''}${l ? ', past the deadline' : ''}.`,
     ],
     [/^(.+) \((\d\d\/\d\d\/\d{4})\): siap oleh (.+?)\.(.*)$/, '$1 ($2): ready by $3.$4'],
     [
@@ -1602,7 +1614,10 @@
     [/^Perlu keputusan (M\d+)/, 'Needs a decision $1'],
     [/^Outcome: /, 'Done when: '],
     [/^oleh (.+?)( ·)?$/, 'by $1$2'],
-    [/^: (\d+) activity ada kendala\.?$/, (m, n) => `: ${n} activity${n === '1' ? ' has' : 's have'} a blocker`],
+    [
+      /^: (\d+) activity memiliki kendala\.?$/,
+      (m, n) => `: ${n} activit${n === '1' ? 'y has' : 'ies have'} a blocker.`,
+    ],
     [
       /^(\d+) dari (\d+) activity diterima\. (\d+) kendala, (sisa (\d+) hari kerja|(\d+) perlu keputusan)\.$/,
       (m, a, b, k, x, h, p) =>
@@ -1628,7 +1643,7 @@
         (p ? 'Team ' + p.slice(4) : '') + 'Target ' + w + ': ' + (a ? a + ' of ' + b + ' achieved' : 'no targets yet'),
     ],
     [
-      /minggu lalu (\d+) dari (\d+) tercapai \((\d+) dibawa, (\d+) tidak(?:, (\d+) perlu keputusan)?\)/,
+      /minggu lalu (\d+) dari (\d+) tercapai \((\d+) dilanjutkan, (\d+) tidak tercapai(?:, (\d+) perlu keputusan)?\)/,
       (m, a, b, c, d, e) =>
         `last week ${a} of ${b} achieved (${c} carried over, ${d} not achieved${e ? ', ' + e + ' need a decision' : ''})`,
     ],
@@ -1638,11 +1653,11 @@
     [/^· (\d+) > 3 hari$/, '· $1 > 3 days'],
     [/^\/ (\d+) tercapai$/, '/ $1 achieved'],
     [
-      /^minggu lalu: dibawa (\d+) · tidak (\d+) · perlu keputusan (\d+)$/,
+      /^minggu lalu: dilanjutkan (\d+) · tidak tercapai (\d+) · perlu keputusan (\d+)$/,
       'last week: carried over $1 · not achieved $2 · needs decision $3',
     ],
     [/^Lihat semua di Portofolio \((\d+) lainnya\)$/, 'See all in Portfolio ($1 more)'],
-    [/^Dibawa (\d+)× · /, 'Carried over $1× · '],
+    [/^Dilanjutkan (\d+) kali · /, (m, a) => 'Carried over ' + a + (a === '1' ? ' time · ' : ' times · ')],
     [/^Tidak tercapai (M\S+)(: )?/, 'Not achieved $1$2'],
     [/^Perlu keputusan (M\S+) · (\d+) activity open/, 'Needs decision $1 · $2 open activities'],
     [/^Milestone jatuh tempo (M\S+) belum tercapai/, 'Milestone due $1 not achieved'],
@@ -1654,30 +1669,30 @@
     [/^Activity open /, 'Open activities '],
     [/^ · lewat $/, ' · overdue '],
     [
-      /^(\d+) target belum tercapai minggu ini: bawa ke minggu depan atau tidak tercapai\?$/,
+      /^(\d+) target belum tercapai minggu ini: lanjutkan ke minggu depan atau tidak tercapai\?$/,
       '$1 targets not achieved this week: carry over to next week or mark not achieved?',
     ],
     [
-      /^(\d+) target (minggu lalu|minggu sebelumnya) perlu diputuskan: bawa atau tutup \(tidak tercapai\)\. /,
+      /^(\d+) target (minggu lalu|minggu sebelumnya) perlu diputuskan: lanjutkan atau tetapkan tidak tercapai\. /,
       (m, n, w) =>
         n +
         ' targets from ' +
         (w === 'minggu lalu' ? 'last week' : 'earlier weeks') +
-        ' need a decision: carry over or close (not achieved). ',
+        ' need a decision: carry over or mark as not achieved. ',
     ],
     [
       /^Belum ada target (M\S+) \((\S+)\) di portofolio yang wajib punya target\.$/,
       'No targets yet for $1 ($2) in portfolios that require targets.',
     ],
     [/^Anda PIC target (\S+): /, 'You are the PIC of target $1: '],
-    [/ \(dibawa (\d+)× dari (\S+)\)\.$/, ' (carried over $1× from $2).'],
+    [/ \(lanjutan dari (\S+)\)\.$/, ' (carried over from $1).'],
     [
       /^Target (\S+) tercapai otomatis \(semua activity diterima\): /,
       'Target $1 achieved automatically (all activities accepted): ',
     ],
     [/^Target (\S+) tercapai \(ditandai (.+?)\): /, 'Target $1 achieved (marked by $2): '],
     [
-      /: activity dipindah ke (\S+) karena target (\S+) dibawa ke minggu berikutnya\.$/,
+      /: activity dipindah ke (\S+) karena target (\S+) dilanjutkan ke minggu berikutnya\.$/,
       ': activity moved to $1 because target $2 was carried over to the next week.',
     ],
     [/^Hasil target minggu lalu \((\S+)\)$/, "Last week's target results ($1)"],
@@ -1685,7 +1700,7 @@
     [/^HASIL TARGET MINGGU LALU/, "LAST WEEK'S TARGET RESULTS"],
     [/^TARGET MINGGU INI/, "THIS WEEK'S TARGETS"],
     [
-      /^(\d+) dari (\d+) target tercapai · (\d+) dibawa · (\d+) tidak tercapai · (\d+) perlu keputusan$/,
+      /^(\d+) dari (\d+) target tercapai · (\d+) dilanjutkan · (\d+) tidak tercapai · (\d+) perlu keputusan$/,
       '$1 of $2 targets achieved · $3 carried over · $4 not achieved · $5 need a decision',
     ],
     [/^Target tercapai (\d+) dari (\d+)$/, 'Targets achieved $1 of $2'],
@@ -1697,7 +1712,7 @@
       (m, a) => (a === 'wajib' ? ' · weekly targets required · ' : ' · weekly targets not required · '),
     ],
     // ---- target mingguan ----
-    [/^dibawa (\d+)×$/, 'carried over $1×'],
+    [/^dilanjutkan (\d+) kali$/, (m, a) => 'carried over ' + a + (a === '1' ? ' time' : ' times')],
     [/^(\d+) dari (\d+) target tercapai$/, '$1 of $2 targets achieved'],
     [/^(\d+)\/(\d+) target tercapai$/, '$1/$2 targets achieved'],
     [/^(\d+) activity open di luar target$/, '$1 open activities outside targets'],
@@ -1707,12 +1722,12 @@
         `Activities for targets: ${a} of ${b} accepted · 🚩 ${k} blockers` + (h ? ` · ${h} working days left` : ''),
     ],
     [
-      /^(\d+) tercapai · (\d+) dibawa · (\d+) tidak tercapai · (\d+) perlu keputusan$/,
+      /^(\d+) tercapai · (\d+) dilanjutkan · (\d+) tidak tercapai · (\d+) perlu keputusan$/,
       '$1 achieved · $2 carried over · $3 not achieved · $4 need a decision',
     ],
     [/^Tercapai (\d\d\/\d\d\/\d{4})$/, 'Achieved $1'],
     [/^Tercapai (\d\d\/\d\d\/\d\d)$/, 'Achieved $1'],
-    [/^Dibawa (\d+)×$/, 'Carried over $1×'],
+    [/^Dilanjutkan (\d+) kali$/, (m, a) => 'Carried over ' + a + (a === '1' ? ' time' : ' times')],
     [/^(\d+) kendala$/, '$1 blocked'],
     [/^(\d+)\/(\d+) tercapai$/, '$1/$2 achieved'],
     [/^(\d+) target$/, '$1 targets'],
@@ -1724,13 +1739,13 @@
     [/^Tidak ada target (M\d\d.*?) untuk (.+)\.$/, 'No targets in $1 for $2.'],
     [/^Tidak ada target (M\d\d.*)$/, 'No targets in $1'],
     [/^Belum ada target (M\d\d.*)$/, 'No targets in $1 yet'],
-    [/^Dibawa ke (.+)$/, 'Carried over to $1'],
+    [/^Dilanjutkan ke (.+)$/, 'Carried over to $1'],
     [/^Belum ada target minggu ini: (.+)$/, 'No targets this week yet: $1'],
     [/^Belum ada target (M\d\d.*?): (.+)$/, 'No targets in $1 yet: $2'],
     [/^Tidak ada target (M\d\d.*?): (.+)$/, 'No targets in $1: $2'],
     [/^diputuskan (.+) · (.+)$/, 'decided by $1 · $2'],
     [/^Keputusan target (.+)$/, 'Decision on target $1'],
-    [/^Keputusan tersimpan\. Dibawa ke (.+)\.$/, 'Decision saved. Carried over to $1.'],
+    [/^Keputusan tersimpan\. Dilanjutkan ke (.+)\.$/, 'Decision saved. Carried over to $1.'],
     [/^Target (.+) ditandai tercapai\.$/, 'Target $1 marked achieved.'],
     [/^Status tercapai (.+) ditarik kembali\.$/, 'Achieved status of $1 undone.'],
     [/^Ditandai tercapai oleh (.+)$/, 'Marked achieved by $1'],
@@ -1740,7 +1755,7 @@
     [/^Masih ada (\d+) activity open di target ini\.$/, 'Still $1 open activities in this target.'],
     [/ \(minggu ini\)$/, ' (this week)'],
     [/^Ubah target (.+)$/, 'Edit target $1'],
-    [/^Dibawa dari (.+)$/, 'Carried over from $1'],
+    [/^Lanjutan dari (.+)$/, 'Carried over from $1'],
     [/^Target (.+) tersimpan\.$/, 'Target $1 saved.'],
     [/^Target (.+) dihapus\.$/, 'Target $1 deleted.'],
     [
@@ -1775,7 +1790,7 @@
     [/^(\d+) activity ada kendala 🚩$/, '$1 activities have a blocker 🚩'],
     [/^(\d+) activity lewat deadline$/, '$1 activities past deadline'],
     [
-      /^Ditutup minggu ini: (\d+) selesai · (\d+) tidak bisa diselesaikan\.$/,
+      /^Ditutup minggu ini: (\d+) selesai · (\d+) tidak dapat diselesaikan\.$/,
       "Closed this week: $1 done · $2 couldn't be done.",
     ],
     [/^Mulai atau deadline (\S+) – (\S+)$/, 'Start or deadline $1 – $2'],
@@ -1812,7 +1827,7 @@
     // ---- tab Tugas (penyederhanaan 01/12/2026) ----
     [/ ?Klik kartu untuk membuka form Ubah activity\./, ' Click a card to open the Edit activity form.'],
     [
-      /^(Selesai|Menunggu review) · (Selesai|Tidak bisa)$/,
+      /^(Selesai|Menunggu review) · (Selesai|Tidak dapat diselesaikan)$/,
       (m, a, b) =>
         (a === 'Selesai' ? 'Done' : 'Awaiting review') + ' · ' + (b === 'Selesai' ? 'Done' : 'Could not be done'),
     ],
@@ -1829,7 +1844,7 @@
     [/^Ubah activity (\S+)$/, 'Edit activity $1'],
     [/^Rincian activity (\S+)$/, 'Activity details $1'],
     [/^Kendala (\d+\.\d+-\d+)$/, 'Blocker $1'],
-    [/^Tutup activity (\d+\.\d+-\d+)$/, 'Close activity $1'],
+    [/^Selesaikan activity (\d+\.\d+-\d+)$/, 'Complete activity $1'],
     [/^Deadline awal (\S+) \(bergeser ([+-]?\d+) hari\)$/, 'Original deadline $1 (shifted $2 days)'],
     [/^Deadline awal (\S+)$/, 'Original deadline $1'],
     [/^↩ Catatan Manager: /, '↩ Manager note: '],
@@ -1842,18 +1857,18 @@
     [/^Activity (\S+) tersimpan\.$/, 'Activity $1 saved.'],
     [/^Diterima\. (.+) mendapat pemberitahuan\.$/, 'Accepted. $1 has been notified.'],
     [
-      /^Activity Anda diterima: (.+) \((selesai|tidak bisa)\), oleh (.+)\.$/,
+      /^Activity Anda diterima: (.+) \((selesai|tidak dapat diselesaikan)\), oleh (.+)\.$/,
       (m, a, h, b) =>
         `Your activity was accepted: ${a} (${h === 'selesai' ? 'done' : 'could not be completed'}), by ${b}.`,
     ],
     [
-      /^(.+) \((.+), (selesai|tidak bisa)\) diterima oleh (.+)\.$/,
+      /^(.+) \((.+), (selesai|tidak dapat diselesaikan)\) diterima oleh (.+)\.$/,
       (m, a, p, h, b) => `${a} (${p}, ${h === 'selesai' ? 'done' : 'could not be completed'}) accepted by ${b}.`,
     ],
     [/^Diterima \((.+)\)$/, 'Accepted ($1)'],
     [/^Dikembalikan ke (.+)\.$/, 'Returned to $1.'],
-    [/^telat (\d+) hari dari deadline awal$/, '$1 days late against the original deadline'],
-    [/^(\d+) selesai · (\d+) tidak bisa$/, '$1 done · $2 could not be done'],
+    [/^terlambat (\d+) hari dari deadline awal$/, '$1 days late against the original deadline'],
+    [/^(\d+) selesai · (\d+) tidak dapat diselesaikan$/, '$1 done · $2 could not be completed'],
     [
       /^(\d+) activity belum punya tanggal dan tidak tampil di timeline\.$/,
       '$1 activities have no dates and are not shown on the timeline.',
@@ -1863,11 +1878,20 @@
       'holds $1% of the open team activities ($2 of $3). Consider giving new activities to other members.',
     ],
     [
-      /: (\d+) activity lewat deadline\. Cek apakah perlu dibantu atau dialihkan\./,
-      ': $1 activities past deadline. Check whether they need help or reassignment.',
+      /: (\d+) activity lewat deadline\. Periksa apakah perlu dukungan atau pengalihan PIC\./,
+      ': $1 activities past deadline. Check whether they need support or a PIC reassignment.',
     ],
     [/: (\d+) activity ada kendala 🚩\./, ': $1 activities have a blocker 🚩.'],
     [/^(\d+) activity open belum punya PIC\.$/, '$1 open activities have no PIC.'],
+    [
+      / belum memiliki activity open dalam 2 minggu ke depan dan dapat menerima activity baru\.$/,
+      ' has no open activities in the next 2 weeks and can take on new activities.',
+    ],
+    [
+      /\. Geser deadline, tandai kendala, atau selesaikan activity\.$/,
+      '. Move the deadline, flag a blocker, or complete the activity.',
+    ],
+    [/ secara daring\.$/, ' online.'],
     [/^Lewat · /, 'Overdue · '],
     [/^Menunggu (\d+\.\d+-\d+)$/, 'Waiting for $1'],
     [/^Prioritas tinggi$/, 'High priority'],
@@ -2002,12 +2026,12 @@
     [/, ruangan siap$/, ', room ready'],
     [/: Siap$/, ': Ready'],
     [
-      / \((Tercapai|Dibawa|Tidak tercapai|Berjalan|Perlu keputusan|Rencana)\)$/,
+      / \((Tercapai|Dilanjutkan|Tidak tercapai|Berjalan|Perlu keputusan|Rencana)\)$/,
       (m, a) =>
         ' (' +
         {
           Tercapai: 'Achieved',
-          Dibawa: 'Carried over',
+          Dilanjutkan: 'Carried over',
           'Tidak tercapai': 'Not achieved',
           Berjalan: 'In progress',
           'Perlu keputusan': 'Needs a decision',
@@ -2016,12 +2040,12 @@
         ')',
     ],
     [/ — Tercapai, /g, ' — Achieved, '],
-    [/ — Dibawa ke /g, ' — Carried over to '],
+    [/ — Dilanjutkan ke /g, ' — Carried over to '],
     [/ — Tidak tercapai/g, ' — Not achieved'],
     [/ — Perlu keputusan$/, ' — Needs a decision'],
     [/Tercapai otomatis \(semua activities diterima\)/g, 'Achieved automatically (all activities accepted)'],
     [/; belum tercapai$/, '; not yet achieved'],
-    [/; dibawa (\d+)×/g, '; carried over $1×'],
+    [/; dilanjutkan (\d+) kali/g, (m, a) => '; carried over ' + a + (a === '1' ? ' time' : ' times')],
     [/ · lewat (\d+)$/, ' · overdue $1'],
     [/; sejak /g, '; since '],
     [/; lewat deadline (\d+) hari/g, '; overdue $1 days'],

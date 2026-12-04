@@ -62,7 +62,7 @@ async function rpc(uid, q, p) {
   ok('sub-tab: Kanban · Daftar · Riwayat (Timeline disembunyikan; Beban kerja hanya Manager/VP)', (await p.$$eval('#subnav button', x => x.map(e => e.textContent))).join('|') === 'Kanban|Daftar|Riwayat');
   ok('mulai besok → Belum dimulai (tanggal mulai di tooltip deadline)', (await kol(p, 'belum_dimulai')).includes('Susun TOR pengadaan') && /mulai \d\d\/\d\d\/\d{4}/.test(await p.$eval(`[data-kol=belum_dimulai] .due`, e => e.title)));
   ok('mulai hari ini → On progress', (await kol(p, 'on_progress')).includes('Rekap realisasi'));
-  ok('kartu tertutup: "ditutup dd/mm" (menunggu review), "tidak bisa dd/mm" (selesai)', /ditutup \d\d\/\d\d/.test(await kol(p, 'menunggu_review')) && /tidak bisa \d\d\/\d\d/.test(await kol(p, 'selesai')));
+  ok('kartu tertutup: "ditutup dd/mm" (menunggu review), "tidak selesai dd/mm" (selesai)', /ditutup \d\d\/\d\d/.test(await kol(p, 'menunggu_review')) && /tidak selesai \d\d\/\d\d/.test(await kol(p, 'selesai')));
   ok('kartu kendala: ikon bendera + kotak teks kendala + garis merah', !!(await p.$('[data-kol=on_progress] .cd.kend h3 svg.flag')) && /Mitra belum mengirim/.test(await p.textContent('[data-kol=on_progress] .cd .kdl')));
   ok('lewat deadline: "lewat n hari" merah, kartu bergaris merah', !!(await p.$('.cd.kend .due.bad')) && /lewat \d+ hari/.test(await p.textContent('.cd.kend .due.bad')));
   ok('kartu tanpa tombol (spec tampilan §7): aksi lewat form tugas', (await p.$$('.cd button, .cd a')).length === 0);
@@ -108,7 +108,7 @@ async function rpc(uid, q, p) {
 
   // geser deadline lewat form Ubah
   await p.click(`[data-id="${n1.id}"] h3`); await p.waitForSelector('#tF');
-  ok('form Ubah: tombol Tutup tugas, tanpa Batalkan/Ajukan pembatalan', !!(await p.$('#fTutup')) && !/Batalkan tugas|pembatalan/i.test(await p.textContent('#tF')));
+  ok('form Ubah: tombol Selesaikan, tanpa Batalkan/Ajukan pembatalan', !!(await p.$('#fTutup')) && (await p.textContent('#fTutup')) === 'Selesaikan' && !/Batalkan tugas|pembatalan/i.test(await p.textContent('#tF')));
   await p.fill('#fT', add(20)); await p.click('#tF button[type=submit]'); await p.waitForSelector('#tF', { state: 'detached' });
   n1 = await row(n1.id);
   ok('geser deadline bebas; deadline awal tetap; tercatat', n1.tenggat.toISOString().slice(0, 10) !== n1.tenggat_awal.toISOString().slice(0, 10) && +(await sql('select count(*) n from tugas_riwayat_tenggat where tugas_id=$1', [n1.id]))[0].n === 1);
