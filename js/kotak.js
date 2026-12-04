@@ -83,7 +83,7 @@ function allMsgs0() {
         tag: 'Permintaan pengalihan PIC',
         jenis: 'Pengalihan PIC',
         ts: r.at,
-        ket: `${uName(r.by)} meminta tugas dialihkan ${r.dari && r.dari !== r.by ? 'dari ' + uName(r.dari) + ' ' : ''}ke ${uName(r.ke)}${r.alasan ? ' karena ' + r.alasan.replace(/[.\s]+$/, '') : ''}.`,
+        ket: `${uName(r.by)} meminta activity dialihkan ${r.dari && r.dari !== r.by ? 'dari ' + uName(r.dari) + ' ' : ''}ke ${uName(r.ke)}${r.alasan ? ' karena ' + r.alasan.replace(/[.\s]+$/, '') : ''}.`,
         by: 'Diajukan oleh ' + uName(r.by),
         judul: tcode(t) + ' ' + t.judul,
         rows: [
@@ -97,7 +97,7 @@ function allMsgs0() {
         act: [
           ['rok', r.id, 'Setujui'],
           ['rno', r.id, 'Tolak'],
-          ['task', t.id, 'Buka tugas'],
+          ['task', t.id, 'Buka activity'],
         ],
       });
     if (r.by === me.id && r.status !== 'menunggu' && baru(r.diputus, 7))
@@ -110,19 +110,19 @@ function allMsgs0() {
         sg: t.subgrup,
         d: (r.diputus || '').slice(0, 10),
         teks: `Pengalihan ${tcode(t)} ${t.judul} ke ${uName(r.ke)} ${r.status} oleh ${uName(r.oleh)}.`,
-        act: [['task', t.id, 'Buka tugas']],
+        act: [['task', t.id, 'Buka activity']],
       });
     if (r.status === 'disetujui' && r.dari === me.id && r.by !== me.id && baru(r.diputus, 7))
       P({
         id: 'reqd:' + r.id + ':lama',
         p: 2,
-        tag: 'Tugas dialihkan',
+        tag: 'Activity dialihkan',
         ts: r.diputus,
         c: 'info',
         sg: t.subgrup,
         d: (r.diputus || '').slice(0, 10),
         teks: `${tcode(t)} ${t.judul} dialihkan dari Anda ke ${uName(r.ke)} oleh ${uName(r.oleh)}.`,
-        act: [['task', t.id, 'Buka tugas']],
+        act: [['task', t.id, 'Buka activity']],
       });
   });
   agMsgs(P);
@@ -234,7 +234,7 @@ function allMsgs0() {
           c: 'info',
           sg: x.prog,
           d: (x.evalPada || '').slice(0, 10),
-          teks: `Target ${kd} tercapai${x.otomatis ? ' otomatis (semua tugas oke)' : ' (ditandai ' + uName(x.evalOleh) + ')'}: ${x.sasaran}.`,
+          teks: `Target ${kd} tercapai${x.otomatis ? ' otomatis (semua activity diterima)' : ' (ditandai ' + uName(x.evalOleh) + ')'}: ${x.sasaran}.`,
           act: [['tgbuka', x.id, 'Lihat target']],
         });
     });
@@ -246,13 +246,13 @@ function allMsgs0() {
       P({
         id: 'tgpd:' + t.id + ':' + x.id,
         p: 2,
-        tag: 'Tugas dipindah ke target baru',
+        tag: 'Activity dipindah ke target baru',
         ts: x.dibuatPada,
         c: 'info',
         sg: t.subgrup,
         d: (x.dibuatPada || '').slice(0, 10),
-        teks: `${tcode(t)} ${t.judul}: tugas dipindah ke ${kodeTarget(x)} karena target ${kodeTarget(tgById(x.asal))} dibawa ke minggu berikutnya.`,
-        act: [['task', t.id, 'Buka tugas']],
+        teks: `${tcode(t)} ${t.judul}: activity dipindah ke ${kodeTarget(x)} karena target ${kodeTarget(tgById(x.asal))} dibawa ke minggu berikutnya.`,
+        act: [['task', t.id, 'Buka activity']],
       });
     });
   }
@@ -261,7 +261,7 @@ function allMsgs0() {
     const c = tcode(t),
       pic = uName(t.pic),
       sg = t.subgrup,
-      buka = [['task', t.id, 'Buka tugas']];
+      buka = [['task', t.id, 'Buka activity']];
     // judul diubah orang lain → pemberi tugas
     if (
       t.judulUbah &&
@@ -273,13 +273,13 @@ function allMsgs0() {
       P({
         id: 'jdl:' + t.id + ':' + t.judulUbah.at,
         p: 2,
-        tag: 'Judul tugas diubah',
+        tag: 'Judul activity diubah',
         ts: t.judulUbah.at,
         c: 'info',
         sg,
         d: t.judulUbah.at.slice(0, 10),
         teks: `${uName(t.judulUbah.oleh)} mengubah judul ${c} dari "${t.judulUbah.dari}" menjadi "${t.judul}".`,
-        act: [['task', t.id, 'Lihat tugas']],
+        act: [['task', t.id, 'Lihat activity']],
       });
     if (!isOpen(t)) {
       // perlu review (✓ / ↩) → Manager; tertunda bila lebih dari 1 hari kerja
@@ -289,7 +289,7 @@ function allMsgs0() {
           id: 'rvw:' + t.id + ':' + t.ditutupPada,
           p: 0,
           tag: hk > 1 ? 'Review tertunda · ' + hk + ' hari kerja' : 'Perlu review',
-          jenis: hk > 1 ? 'Review tertunda ' + hk + ' hari kerja' : 'Review tugas',
+          jenis: hk > 1 ? 'Review tertunda ' + hk + ' hari kerja' : 'Review activity',
           ts: t.ditutupPada,
           ket: `Ditutup ${uPendek(t.ditutupOleh || t.pic)} sebagai ${hasilName(t.hasilTutup)}${t.target && tgById(t.target) ? ', untuk target ' + kodeTarget(tgById(t.target)) : ''}${t.tenggat && tglTutup(t) > base(t) ? ', terlambat dari deadline' : ''}.`,
           cat: t.catatanTutup ? (t.hasilTutup === 'tidak_bisa' ? 'Alasan: ' : 'Hasil: ') + t.catatanTutup : '',
@@ -310,9 +310,9 @@ function allMsgs0() {
           d: tglTutup(t),
           teks: `${pic} menutup ${c} ${t.judul} (${hasilName(t.hasilTutup)}).`,
           act: [
-            ['rvok', t.id, '✓ Sudah oke'],
-            ['rvback', t.id, '↩ Belum oke'],
-            ['task', t.id, 'Buka tugas'],
+            ['rvok', t.id, '✓ Terima'],
+            ['rvback', t.id, '↩ Kembalikan'],
+            ['task', t.id, 'Buka activity'],
           ],
         });
       }
@@ -326,13 +326,16 @@ function allMsgs0() {
         P({
           id: 'ok:' + t.id + ':' + t.reviewPada,
           p: 2,
-          tag: 'Sudah oke',
+          tag: 'Activity diterima',
           ts: t.reviewPada,
           warna: 'ok',
           c: 'info',
           sg,
           d: (t.reviewPada || '').slice(0, 10),
-          teks: `${c} ${t.judul} (${pic}, ${hasilName(t.hasilTutup).toLowerCase()}) dinilai sudah oke oleh ${uName(t.reviewOleh)}.`,
+          teks:
+            t.pic === me.id
+              ? `Activity Anda diterima: ${c} ${t.judul} (${hasilName(t.hasilTutup).toLowerCase()}), oleh ${uName(t.reviewOleh)}.`
+              : `${c} ${t.judul} (${pic}, ${hasilName(t.hasilTutup).toLowerCase()}) diterima oleh ${uName(t.reviewOleh)}.`,
           act: buka,
         });
       return;
@@ -342,7 +345,7 @@ function allMsgs0() {
       P({
         id: 'asg:' + t.id + ':' + t.ditugaskanPada,
         p: 1,
-        tag: 'Tugas baru dari ' + uName(t.ditugaskanOleh),
+        tag: 'Activity baru dari ' + uName(t.ditugaskanOleh),
         ts: t.ditugaskanPada,
         c: 'info',
         sg,
@@ -356,7 +359,7 @@ function allMsgs0() {
         id: 'rev:' + t.id + ':' + t.reviewPada,
         p: 0,
         tag: '↩ Dikembalikan ' + uName(t.reviewOleh),
-        jenis: 'Dikembalikan',
+        jenis: 'Activity Anda dikembalikan',
         ts: t.reviewPada,
         judul: c + ' ' + t.judul,
         ket: `${uPendek(t.reviewOleh)}: ${t.reviewCatatan}${t.tenggat ? ' Deadline ' + dmy(t.tenggat) + '.' : ''}`,
@@ -386,7 +389,7 @@ function allMsgs0() {
         sg,
         d: t.tenggat || '9',
         teks: `${c} ${t.judul} (PIC ${pic})`,
-        act: [...buka, ['tprog', sg, 'Tugas project ini']],
+        act: [...buka, ['tprog', sg, 'Activity project ini']],
       });
     if (t.pic !== me.id) return;
     // lewat deadline → PIC
@@ -397,11 +400,11 @@ function allMsgs0() {
         tag: 'Lewat deadline ' + ld + ' hari' + (ld > 3 ? ' · dieskalasi ke Manager' : ''),
         jenis: 'Lewat deadline ' + ld + ' hari',
         judul: c + ' ' + t.judul,
-        ket: `Deadline ${dmy(t.tenggat)}${ld > 3 ? ', dieskalasi ke Manager' : ''}. Geser deadline, tandai kendala, atau tutup tugasnya.`,
+        ket: `Deadline ${dmy(t.tenggat)}${ld > 3 ? ', dieskalasi ke Manager' : ''}. Geser deadline, tandai kendala, atau tutup activity-nya.`,
         c: ld > 3 ? 'lo' : 'mid',
         sg,
         d: t.tenggat,
-        teks: `${c} ${t.judul} lewat deadline ${dmy(t.tenggat)}. Geser deadline, tandai kendala, atau tutup tugasnya.`,
+        teks: `${c} ${t.judul} lewat deadline ${dmy(t.tenggat)}. Geser deadline, tandai kendala, atau tutup activity-nya.`,
         act: buka,
       });
     // deadline 3 hari ke depan → PIC
@@ -433,7 +436,7 @@ function allMsgs0() {
       if (mg ? !(lama || !hasAdm) : !subs(n.grup).some((x) => x.pj === me.id)) return;
     }
     const a = [];
-    if (can.create(n.grup)) a.push(['nmk', n.id, 'Jadikan tugas']);
+    if (can.create(n.grup)) a.push(['nmk', n.id, 'Jadikan activity']);
     if (can.tick(n)) a.push(['ndone', n.id, 'Tandai sudah ditindaklanjuti']);
     if (!a.length) return;
     const wd = wdays((n.dibuat || '').slice(0, 10) || n.tanggal, td),
@@ -444,9 +447,9 @@ function allMsgs0() {
       jenis: 'Arahan ' + srcName(n.sumber),
       ts: n.dibuat,
       judul: n.teks,
-      ket: `${n.oleh ? 'Dari ' + uName(n.oleh) + '. ' : ''}Belum dijadikan tugas${old ? ', ' + wd + ' hari kerja' : ''}.`,
+      ket: `${n.oleh ? 'Dari ' + uName(n.oleh) + '. ' : ''}Belum dijadikan activity${old ? ', ' + wd + ' hari kerja' : ''}.`,
       tag:
-        (old ? 'Arahan belum jadi tugas · ' + wd + ' hari kerja · ' : 'Arahan ') +
+        (old ? 'Arahan belum jadi activity · ' + wd + ' hari kerja · ' : 'Arahan ') +
         srcName(n.sumber) +
         (n.oleh ? ' · ' + uName(n.oleh) : ''),
       c: 'info',
@@ -573,7 +576,7 @@ function askPic(id) {
       .map((u) => `<option value="${esc(u.id)}">${esc(u.nama)}</option>`)
       .join(
         '',
-      )}</select></label><label for="aW">Alasan<input id="aW" maxlength="200" required placeholder="mis. beban kerja penuh sampai pertengahan Desember"></label><p class="note">Diputuskan Manager. Sampai disetujui, tugas tetap menjadi tanggung jawab PIC sekarang.</p><div class="row act"><button class="btn" type="submit">Ajukan</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
+      )}</select></label><label for="aW">Alasan<input id="aW" maxlength="200" required placeholder="mis. beban kerja penuh sampai pertengahan Desember"></label><p class="note">Diputuskan Manager. Sampai disetujui, activity tetap menjadi tanggung jawab PIC sekarang.</p><div class="row act"><button class="btn" type="submit">Ajukan</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       b.querySelector('#aF').onsubmit = (e) => {
         e.preventDefault();
@@ -594,7 +597,7 @@ function askPic(id) {
         });
         closeM();
         commit('mengajukan pengalihan PIC ' + tcode(t) + ' ke ' + uName(ke), t.judul);
-        toast('Pengajuan dikirim ke Manager. Tugas tetap dipegang ' + uName(t.pic) + ' sampai diputuskan.');
+        toast('Pengajuan dikirim ke Manager. Activity tetap dipegang ' + uName(t.pic) + ' sampai diputuskan.');
       };
     },
   );
@@ -617,8 +620,8 @@ function decideReq(id, ok) {
   }
   if (!isOpen(t)) {
     putus('ditolak');
-    commit('menolak pengalihan PIC (tugas sudah ditutup)', t.judul);
-    toast('Tugas sudah ditutup, PIC tidak bisa dialihkan.');
+    commit('menolak pengalihan PIC (activity sudah ditutup)', t.judul);
+    toast('Activity sudah ditutup, PIC tidak bisa dialihkan.');
     return;
   }
   DB.tugas('ubah_tugas', { p_id: t.id, p_perubahan: { pic_id: r.ke } })
@@ -640,8 +643,8 @@ function compose(pre) {
   modal(
     `<form id="cF">${head('Kirim pesan ke tim')}<fieldset class="steps"><legend>Kepada</legend><label class="ck"><input type="checkbox" id="cAll"> Semua tim</label>${R.map((u) => `<label class="ck"><input type="checkbox" class="cTo" value="${esc(u.id)}" ${sel.includes(u.id) ? 'checked' : ''}> ${esc(u.nama)} <span class="note">· ${esc(u.jabatan || roleName(u.role))}</span></label>`).join('')}</fieldset>
 <label for="cT">Pesan<textarea id="cT" maxlength="1000" required></textarea></label>
-${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan juga tugas untuk setiap penerima (prioritas)</label>' : '<input type="checkbox" id="cTask" hidden>'}
-<div id="cTk" class="steps" hidden style="display:flex;flex-direction:column;gap:10px"><label for="cJ">Judul tugas<input id="cJ" maxlength="300"></label><div class="g2"><label for="cS">Project<select id="cS">${subOpts('', (s) => can.create(s.id))}</select></label><label for="cD">Deadline<input type="date" id="cD" value="${addDays(today(), 7)}"></label></div></div>
+${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan juga activity untuk setiap penerima (prioritas)</label>' : '<input type="checkbox" id="cTask" hidden>'}
+<div id="cTk" class="steps" hidden style="display:flex;flex-direction:column;gap:10px"><label for="cJ">Judul activity<input id="cJ" maxlength="300"></label><div class="g2"><label for="cS">Project<select id="cS">${subOpts('', (s) => can.create(s.id))}</select></label><label for="cD">Deadline<input type="date" id="cD" value="${addDays(today(), 7)}"></label></div></div>
 <p class="note bad" id="cM"></p><div class="row act"><button class="btn" type="submit">Kirim</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const all = b.querySelector('#cAll');
@@ -682,7 +685,7 @@ ${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan j
               })
             : [];
         if (tk.checked && (!sg || !dl || dl < today())) {
-          m.textContent = 'Pilih project dan deadline (hari ini atau sesudahnya) untuk tugasnya.';
+          m.textContent = 'Pilih project dan deadline (hari ini atau sesudahnya) untuk activity-nya.';
           return;
         }
         const now = new Date().toISOString();
@@ -704,14 +707,14 @@ ${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan j
             });
             nT++;
           } catch (err) {
-            toast('Tugas untuk ' + uName(i) + ' gagal dibuat: ' + err.message);
+            toast('Activity untuk ' + uName(i) + ' gagal dibuat: ' + err.message);
           }
         }
         if (nT) {
-          addLog('memberi ' + nT + ' tugas dari pesan', j);
+          addLog('memberi ' + nT + ' activity dari pesan', j);
           save();
         }
-        toast('Pesan terkirim' + (nT ? ' dan ' + nT + ' tugas dibuat.' : '.'));
+        toast('Pesan terkirim' + (nT ? ' dan ' + nT + ' activity dibuat.' : '.'));
       };
     },
   );
@@ -721,7 +724,7 @@ function asgPanel() {
     .filter((t) => t.dibuatOleh === me.id || t.ditugaskanOleh === me.id)
     .sort((a, b) => !isOpen(a) - !isOpen(b) || (a.tenggat || '9').localeCompare(b.tenggat || '9'))
     .slice(0, 8);
-  return `<div class="panel"><h2>Penugasan dari Anda</h2><ul class="att">${L.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${kolName(kolomOf(t))}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}${isLate(t) ? ' · <span class="bad">lewat ' + lateDays(t) + ' hari</span>' : ''}${adaKendala(t) ? ' · ' + bendera() : ''}</span></button></li>`).join('') || '<li><p class="empty">Belum ada tugas yang Anda berikan.</p></li>'}</ul></div>`;
+  return `<div class="panel"><h2>Penugasan dari Anda</h2><ul class="att">${L.map((t) => `<li><button type="button" data-t="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${kolName(kolomOf(t))}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}${isLate(t) ? ' · <span class="bad">lewat ' + lateDays(t) + ' hari</span>' : ''}${adaKendala(t) ? ' · ' + bendera() : ''}</span></button></li>`).join('') || '<li><p class="empty">Belum ada activity yang Anda berikan.</p></li>'}</ul></div>`;
 }
 const rowsH = (m) =>
   `${m.judul ? `<p class="mt">${esc(m.judul)}</p>` : ''}<dl class="mrows">${m.rows
@@ -729,11 +732,11 @@ const rowsH = (m) =>
     .map(([l, x]) => `<div><dt>${esc(l)}</dt><dd>${esc(x)}</dd></div>`)
     .join('')}</dl>`;
 const GOLD = [
-  ['Satu tugas, satu PIC, satu deadline', 'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.'],
+  ['Satu activity, satu PIC, satu deadline', 'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.'],
   ['Ada kendala? Tandai kendala dan tulis butuh bantuan apa', 'Tulis juga dari siapa bantuannya, supaya bisa dibantu.'],
   [
     'Selesai atau tidak bisa? Tutup dengan catatan, Manager menilai',
-    'Lampirkan link hasil bila ada. Manager memberi ✓ Sudah oke atau ↩ Belum oke dengan catatan.',
+    'Lampirkan link hasil bila ada. Manager memberi ✓ Terima atau ↩ Kembalikan dengan catatan.',
   ],
 ];
 const goldH = () => `<ol class="gold">${GOLD.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`;
@@ -761,7 +764,7 @@ const KM_JENIS = {
 };
 // tombol utama butir (paling kanan); tombol lain sekunder di depannya. "Buka tugas" lewat judul.
 const KM_UTAMA = ['rvok', 'rok', 'nmk', 'lsiap', 'preply', 'tgmg'];
-const KM_LABEL = { rvok: 'Sudah oke', rvback: 'Belum oke', ndone: 'Catat saja', tgadd: 'Tambah target' };
+const KM_LABEL = { rvok: 'Terima', rvback: 'Kembalikan', ndone: 'Catat saja', tgadd: 'Tambah target' };
 const kmPf = (m) => m.id.split(':')[0];
 // waktu butir: "dd/mm hh.mm" (WIB) bila ada cap waktu, selain itu "dd/mm"
 function kmWaktu(m) {
@@ -786,7 +789,7 @@ function kmButir(m, tunda) {
     tk = (m.act || []).find((x) => x[0] === 'task'),
     judul = m.judul || m.teks,
     ket = m.ket != null ? m.ket : m.judul ? m.teks : m.by || '';
-  return `<li class="kmi"><span class="kmik ${w}" aria-hidden="true">${ik === 'bendera' ? bendera() : ikon(ik)}</span><div class="kmb"><div class="kmm"><span class="kmj ${w}">${esc(m.jenis || m.tag)}</span><span class="kmw num">${esc(kmWaktu(m))}</span>${tunda ? `<button type="button" class="kmt" data-uns="${esc(m.id)}">Kembalikan</button>` : `<button type="button" class="kmt" data-snz="${esc(m.id)}">Tunda sampai besok</button>`}</div>${tk ? `<button type="button" class="kmh" data-a="task" data-r="${esc(tk[1])}">${esc(judul)}</button>` : `<div class="kmh">${esc(judul)}</div>`}${ket ? `<div class="kmk">${esc(ket)}</div>` : ''}${m.rows && !m.ket ? rowsH({ rows: m.rows }) : ''}${m.cat || m.bukti ? `<div class="kmc">${esc(m.cat || '')}${m.bukti ? ` <a href="${esc(m.bukti)}" target="_blank" rel="noopener">Buka bukti</a>` : ''}</div>` : ''}</div><div class="kma">${kmTombol(m)}</div></li>`;
+  return `<li class="kmi"><span class="kmik ${w}" aria-hidden="true">${ik === 'bendera' ? bendera() : ikon(ik)}</span><div class="kmb"><div class="kmm"><span class="kmj ${w}">${esc(m.jenis || m.tag)}</span><span class="kmw num">${esc(kmWaktu(m))}</span>${tunda ? `<button type="button" class="kmt" data-uns="${esc(m.id)}">Batal tunda</button>` : `<button type="button" class="kmt" data-snz="${esc(m.id)}">Tunda sampai besok</button>`}</div>${tk ? `<button type="button" class="kmh" data-a="task" data-r="${esc(tk[1])}">${esc(judul)}</button>` : `<div class="kmh">${esc(judul)}</div>`}${ket ? `<div class="kmk">${esc(ket)}</div>` : ''}${m.rows && !m.ket ? rowsH({ rows: m.rows }) : ''}${m.cat || m.bukti ? `<div class="kmc">${esc(m.cat || '')}${m.bukti ? ` <a href="${esc(m.bukti)}" target="_blank" rel="noopener">Buka bukti</a>` : ''}</div>` : ''}</div><div class="kma">${kmTombol(m)}</div></li>`;
 }
 // titik warna butir Info: hijau = tercapai/oke, merah = ditolak/kendala, biru = lainnya
 const kmTitik = (m) => (m.warna === 'ok' ? 'ok' : m.c === 'lo' ? 'bad' : 'run');
@@ -834,7 +837,7 @@ function kmDeadline() {
             (t) =>
               `<button type="button" data-t="${esc(t.id)}" title="${esc(tcode(t) + ' · ' + uName(t.pic))}">${esc(t.judul)}</button>${isLate(t) ? `<span class="lb bad num">lewat ${lateDays(t)} hari</span>` : `<span class="kdd num">${tglPendek(t.tenggat)}</span>`}`,
           )
-          .join('')}</div>${L.length > 10 ? `<p class="note">dan ${L.length - 10} tugas lain</p>` : ''}`
+          .join('')}</div>${L.length > 10 ? `<p class="note">dan ${L.length - 10} activity lain</p>` : ''}`
       : '<p class="empty">Tidak ada deadline sampai Jumat.</p>'
   }</section>`;
 }
@@ -860,7 +863,7 @@ function vKotak(v) {
     kata = mg ? 'keputusan' : 'tindakan';
   // kanan kepala halaman: Beri tugas · Kirim pesan · Laporan mingguan
   $('vact').innerHTML =
-    `<div class="tgact">${can.assign() ? '<button class="btn g" type="button" data-asg>Beri tugas</button>' : ''}${can.msg() ? '<button class="btn g" type="button" data-cmp>Kirim pesan</button>' : ''}<button class="btn g" type="button" data-lap>Laporan mingguan</button></div>`;
+    `<div class="tgact">${can.assign() ? '<button class="btn g" type="button" data-asg>Beri activity</button>' : ''}${can.msg() ? '<button class="btn g" type="button" data-cmp>Kirim pesan</button>' : ''}<button class="btn g" type="button" data-lap>Laporan mingguan</button></div>`;
   $('vsub').textContent = K.length
     ? `${K.length} hal menunggu ${kata} Anda, yang paling lama di atas.`
     : `Tidak ada yang menunggu ${kata} Anda.`;

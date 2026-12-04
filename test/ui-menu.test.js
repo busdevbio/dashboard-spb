@@ -80,19 +80,19 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   let acc = await tab(p, 'acc');
   ok('Persetujuan: tugas yang ditutup menunggu review (Selesai & Tidak bisa)', /Update risk register/.test(acc) && /Pemetaan sumber sekam/.test(acc));
   ok('review tertunda > 1 hari kerja ditandai', /Review tertunda \d+ hari kerja[\s\S]*Update risk register/.test(acc), acc.slice(0, 300));
-  ok('tombol ✓ Sudah oke / ↩ Belum oke, tanpa "Terima semua"', (await p.$$('[data-a=rvok]')).length === 2 && (await p.$$('[data-a=rvback]')).length === 2 && !/Terima semua/.test(await viewTxt(p)));
+  ok('tombol Terima / Kembalikan, tanpa "Terima semua"', (await p.$$('[data-a=rvok]')).length === 2 && /Terima/.test(await p.textContent('[data-a=rvok]')) && /Kembalikan/.test(await p.textContent('[data-a=rvback]')) && (await p.$$('[data-a=rvback]')).length === 2 && !/Terima semua/.test(await viewTxt(p)));
   await p.screenshot({ path: SHOT + '/1_kotak_manager.png' });
   let act = await tab(p, 'act');
   ok('Eskalasi: lewat deadline > 3 hari', /Eskalasi, lewat deadline 5 hari[\s\S]*Kajian harga keekonomian/.test(act), act.slice(0, 300));
   ok('Eskalasi: kendala > 5 hari kerja', /Eskalasi, kendala \d+ hari kerja[\s\S]*Draft MoU offtaker/.test(act));
   ok('lewat deadline 2 hari tidak dieskalasi ke Manager', !/Rekap realisasi vs komitmen/.test(act));
-  ok('arahan belum jadi tugas tampil dengan "Jadikan tugas"', /Bandingkan harga Bio-H2/.test(act) && (await p.$$('[data-a=nmk]')).length === 1);
+  ok('arahan belum jadi activity tampil dengan "Jadikan activity"', /Bandingkan harga Bio-H2/.test(act) && (await p.$$('[data-a=nmk]')).length === 1);
   // ↩ dari Kotak masuk
   await p.click(`[data-a=rvback][data-r="${tRv2}"]`); await p.waitForSelector('#rF');
   await p.fill('#rC', 'Pakai data Dinas Pertanian provinsi sebagai pengganti'); await p.click('#rF [data-k=belum_oke]'); await p.waitForSelector('#rF', { state: 'detached' });
   ok('↩ dari Kotak masuk → tugas kembali open dengan catatan', (await sql('select keadaan,review_catatan from tugas where id=$1', [tRv2]))[0].keadaan === 'open');
   await p.click(`[data-a=rvok][data-r="${tRv1}"]`); await p.waitForSelector('#rF'); await p.click('#rF [data-k=ok]'); await p.waitForSelector('#rF', { state: 'detached' });
-  ok('✓ dari Kotak masuk → sudah oke', (await sql('select review from tugas where id=$1', [tRv1]))[0].review === 'ok');
+  ok('✓ dari Kotak masuk → diterima', (await sql('select review from tugas where id=$1', [tRv1]))[0].review === 'ok');
   // Arahan → Jadikan tugas: prioritas ya, tanpa tag
   await p.click('[data-a=nmk]'); await p.waitForSelector('#tF');
   ok('Arahan → Jadikan tugas: prioritas tercentang, program ditebak (6.1), tanpa input tag', (await p.isChecked('#fP')) && (await p.inputValue('#fS')) === 's61' && !/#|Tag/.test(await p.textContent('#tF')), await p.inputValue('#fS'));
@@ -113,7 +113,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   ok('Portofolio: tanpa teks RAG (Delay/At risk/On track/Status program)', !/\bDelay\b|At risk|On track|Status program/.test(pf), pf.slice(0, 300));
   ok('Portofolio: keadaan kosong untuk Manager (Buat target pertama minggu ini)', /Buat target pertama minggu ini/.test(pf) && !!(await p.$('[data-tadd]')));
   const idx = await p.textContent('#idx');
-  ok('sidebar: Minggu ini Mnn, 4 kotak (target x/y tercapai · tugas open · kendala · lewat deadline), tanpa RAG', /^Minggu iniM\d\d\d+\/\d+target tercapai\d+tugas open\d+kendala\d+lewat deadline$/.test(idx) && !/Delay|At risk|On track|Status program/.test(idx), idx);
+  ok('sidebar: Minggu ini Mnn, 4 kotak (target x/y tercapai · activity open · kendala · lewat deadline), tanpa RAG', /^Minggu iniM\d\d\d+\/\d+target tercapai\d+activity open\d+kendala\d+lewat deadline$/.test(idx) && !/Delay|At risk|On track|Status program/.test(idx), idx);
   await p.goto(BASE + '/dashboard.html#strategis'); await p.waitForSelector('.kpis');
   const rs = await viewTxt(p);
   ok('Ringkasan eksekutif: tanpa RAG; target, milestone ◆ 90 hari, capaian; tanpa "menunggu prasyarat"', !/Program delay|At risk|On track/.test(rs) && /Target M\d\d: /.test(rs) && /Milestone ◆ 90 hari/.test(rs) && /Capaian 30 hari/.test(rs) && !/prasyarat/.test(rs));
@@ -122,9 +122,9 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('#tcopy');
   await p.click('#tcopy'); await p.waitForSelector('#rkBody');
   const rk = await p.textContent('#rkBody');
-  ok('Bahan rakor per portofolio: Selesai & oke 7 hari · 🚩 Kendala · Lewat deadline · Deadline 7 hari', /Selesai & oke 7 hari terakhir/.test(rk) && /🚩 Kendala/.test(rk) && /Lewat deadline/.test(rk) && /Deadline 7 hari ke depan/.test(rk));
+  ok('Bahan rakor per portofolio: Selesai & diterima 7 hari · 🚩 Kendala · Lewat deadline · Deadline 7 hari', /Selesai & diterima 7 hari terakhir/.test(rk) && /🚩 Kendala/.test(rk) && /Lewat deadline/.test(rk) && /Deadline 7 hari ke depan/.test(rk));
   ok('Bahan rakor: Keputusan dibutuhkan (review) · Arahan · Agenda 7 hari', /Keputusan dibutuhkan/.test(rk) && /Arahan belum ditindaklanjuti/.test(rk) && /Rakor mingguan Bidang SPB Bio/.test(rk));
-  ok('Bahan rakor: header portofolio angka fakta (tugas open · 🚩 · lewat), tanpa delay/at risk', /\d+ project · \d+ tugas open · 🚩 \d+ · lewat \d+/.test(rk) && !/delay|at risk/i.test(rk));
+  ok('Bahan rakor: header portofolio angka fakta (activity open · 🚩 · lewat), tanpa delay/at risk', /\d+ project · \d+ activity open · 🚩 \d+ · lewat \d+/.test(rk) && !/delay|at risk/i.test(rk));
   await p.screenshot({ path: SHOT + '/2_bahan_rakor.png' });
   await p.click('#mBox [data-close]');
 
@@ -144,7 +144,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   // Aturan & hak akses
   await p.goto(BASE + '/dashboard.html#akses'); await p.waitForSelector('.gold');
   const ak = await viewTxt(p);
-  ok('Aturan: tiga aturan emas sesuai spec', /Satu tugas, satu PIC, satu deadline/.test(ak) && /Ada kendala\? Tandai kendala/.test(ak) && /Selesai atau tidak bisa\? Tutup dengan catatan, Manager menilai/.test(ak));
+  ok('Aturan: tiga aturan emas sesuai spec', /Satu activity, satu PIC, satu deadline/.test(ak) && /Ada kendala\? Tandai kendala/.test(ak) && /Selesai atau tidak bisa\? Tutup dengan catatan, Manager menilai/.test(ak));
 
   console.log('Isna (anggota)');
   const q = await login('isna');
@@ -152,10 +152,10 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   const qa = await tab(q, 'act');
   ok('PIC: Lewat deadline ≤ 3 hari', /Lewat deadline 2 hari[\s\S]*Rekap realisasi/.test(qa), qa.slice(0, 200));
   const qi = await tab(q, 'info');
-  ok('PIC: Tugas baru dari Manager (info, tanpa tombol Terima)', /Tugas baru dari Akhmad Kunio: /.test(qi) && /Tolong siapkan rekap harga|Rekap realisasi/.test(qi) && !(await q.$('[data-a=tterima]')));
-  ok('PIC: Sudah oke', /(Notulen rakor|Update risk register)[^.]*dinilai sudah oke/.test(qi));
+  ok('PIC: Activity baru dari Manager (info, tanpa tombol Terima)', /Activity baru dari Akhmad Kunio: /.test(qi) && /Tolong siapkan rekap harga|Rekap realisasi/.test(qi) && !(await q.$('[data-a=tterima]')));
+  ok('PIC: Activity Anda diterima', /Activity Anda diterima: [^\n]*(Notulen rakor|Update risk register)/.test(qi), qi);
   ok('PIC: Deadline dekat (3 hari ke depan)', /Deadline dekat: [\s\S]*Susun TOR/.test(qi));
-  ok('anggota: judul panel "Perlu tindakan Anda"; tanpa panel Tugas saya / skor kinerja', /Perlu tindakan Anda/.test(await viewTxt(q)) && !/Tugas saya|Kinerja saya|Nilai minggu|Skor/.test(await viewTxt(q)));
+  ok('anggota: judul panel "Perlu tindakan Anda"; tanpa panel Activity saya / skor kinerja', /Perlu tindakan Anda/.test(await viewTxt(q)) && !/Tugas saya|Activity saya|Kinerja saya|Yang sedang dikerjakan Manager|Nilai minggu|Skor/.test(await viewTxt(q)));
   // ajukan pengalihan PIC
   await q.goto(BASE + '/dashboard.html#tugas'); await q.waitForSelector('.board');
   await q.click(`[data-id="${tLate2}"] h3`); await q.waitForSelector('#fAlih'); await q.click('#fAlih'); await q.waitForSelector('#aF');
@@ -170,7 +170,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   const r = await login('tutuko');
   await r.goto(BASE + '/dashboard.html#kotak'); await r.waitForSelector('.kmg');
   const ra = await tab(r, 'act');
-  ok('PIC: ↩ Dikembalikan + catatan Manager', /Dikembalikan[\s\S]*Pakai data Dinas Pertanian/.test(ra), ra.slice(0, 200));
+  ok('PIC: ↩ Dikembalikan + catatan Manager', /[Dd]ikembalikan[\s\S]*Pakai data Dinas Pertanian/.test(ra), ra.slice(0, 200));
   const vpP = await login('anita.puspitasari');
   await vpP.goto(BASE + '/dashboard.html#kotak'); await vpP.waitForSelector('.kmg');
   ok('pemberi tugas (VP): Judul tugas diubah', /mengubah judul[\s\S]*Siapkan bahan paparan Bio-H2 untuk rapat Direksi/.test(await tab(vpP, 'info')));
@@ -216,8 +216,21 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
     return hit;
   };
   ok('ID: tidak ada sisa tag/dependensi/checklist/skor/toleransi/durasi/perpanjangan/pembatalan/status lama', (await scan(p, LAMA_ID)).length === 0, await scan(p, LAMA_ID));
+  // istilah dua Manager sesi 1 (spec dua-manager-tim §8): "tugas" → activity, "Sudah oke/Belum oke" → Terima/Kembalikan
+  const scanApp = async (pg, RE) => {
+    const hit = [];
+    for (const v of VIEWS) {
+      await pg.goto(BASE + '/dashboard.html#' + v); await pg.waitForTimeout(350);
+      const tx = (await pg.textContent('#app')).replace(/\s+/g, ' ');
+      const m = tx.match(RE); if (m) hit.push(v + ': …' + tx.slice(Math.max(0, m.index - 60), m.index + 40) + '…');
+    }
+    return hit;
+  };
+  const ISTILAH_ID = /\b(tugas|tugasnya|oke)\b(?! \(\+ tugas_riwayat)/i, ISTILAH_EN = /\b(tasks?|approved|not yet ok)\b/i;
+  ok('ID: tidak ada sisa "tugas" / "oke" di teks tampilan semua menu', (await scanApp(p, ISTILAH_ID)).length === 0, await scanApp(p, ISTILAH_ID));
   const pe = await login('akhmad.kunio', 'en');
   ok('EN: tidak ada sisa istilah lama', (await scan(pe, LAMA_EN)).length === 0, await scan(pe, LAMA_EN));
+  ok('EN: tidak ada sisa "task" / "approved" di teks tampilan semua menu', (await scanApp(pe, ISTILAH_EN)).length === 0, await scanApp(pe, ISTILAH_EN));
   ok('tidak ada galat JavaScript', errs.length === 0, errs);
   await browser.close(); srv.kill(); await pool.end();
   console.log(`\n${pass} lulus, ${fail} gagal`); process.exit(fail ? 1 : 0);

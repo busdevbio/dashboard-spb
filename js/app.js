@@ -100,7 +100,7 @@ const SECT = [
   ['kotak', 'Kotak masuk', () => ['kotak', 'catatan']],
   // Timeline disembunyikan (spec target §6); rute #timeline diarahkan ke Portofolio › Peta target. Kode Timeline
   // (js/timeline.js) dihapus di target langkah 4.
-  ['tugas', 'Tugas', () => ['tugas', 'riwayat', 'tim']],
+  ['tugas', 'Activity', () => ['tugas', 'riwayat', 'tim']],
   ['agenda', 'Agenda', () => ['agenda']],
   // tab Portofolio: Minggu ini · Peta target (keduanya view program) · Ringkasan eksekutif
   ['program', 'Portofolio', () => ['program', 'strategis']],
@@ -243,7 +243,7 @@ function renderChrome() {
     $('idx').innerHTML =
       `<div class="sdh"><span>Minggu ini</span><span class="num" title="${esc(scope ? gLabel(gById(scope)) : 'Semua portofolio')}">${mgLabel(mi)}</span></div><div class="idxg">` +
       kotak('target', A.tc + '/' + A.y, 'target tercapai') +
-      kotak('open', N.open, 'tugas open') +
+      kotak('open', N.open, 'activity open') +
       kotak('kendala', N.kd, 'kendala', true) +
       kotak('lewat', N.lt, 'lewat deadline', true) +
       '</div>';

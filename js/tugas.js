@@ -135,7 +135,7 @@ function vTugas(v) {
     v.dataset.v = 'tugas';
     // bar saringan satu panel (mockup tugas-kanban): Target · PIC · Dari · Sampai · Saringan lain ·
     // centang "Kendala dan lewat deadline paling atas"; baris kedua (cari, tema, prioritas) dibuka lewat Saringan lain
-    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, project, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tprog" aria-label="Saring project"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
+    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, project, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari activity"><select id="tprog" aria-label="Saring project"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
     $('tq').value = TF.q;
     let qT;
     $('tq').oninput = (e) => {
@@ -238,7 +238,7 @@ function card(t) {
     kd = adaKendala(t);
   const tg = !open
     ? k === 'selesai'
-      ? (t.hasilTutup === 'tidak_bisa' ? 'tidak bisa ' : 'oke ') +
+      ? (t.hasilTutup === 'tidak_bisa' ? 'tidak bisa ' : 'diterima ') +
         tglPendek(t.reviewPada ? tglWIB(t.reviewPada) : tglTutup(t))
       : 'ditutup ' + tglPendek(tglTutup(t))
     : late
@@ -289,7 +289,7 @@ function drawTasks() {
       ? `<button type="button" class="chip" aria-pressed="true" data-kenx>${TF.ken === 'kendala' ? 'Hanya kendala' : 'Hanya lewat deadline'} ✕</button>`
       : '') +
     (TF.layout === 'daftar'
-      ? `<span class="note">${L.length} tugas${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span><label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
+      ? `<span class="note">${L.length} activity${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span><label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
       : '');
   $('tinfo').hidden = !$('tinfo').innerHTML;
   if (TF.layout === 'daftar') {
@@ -309,11 +309,11 @@ function drawTasks() {
       rows = G.map((x) => {
         const A = L.filter((t) => (t.target || '') === (x ? x.id : '')).sort(urut),
           st = x && x.sasaran ? statusTarget(x) : '';
-        return `<tr class="dkel"><th colspan="10">${x && x.sasaran ? `<button type="button" class="lk" data-tgb="${esc(x.id)}"><span class="code">${esc(kodeTarget(x))}</span></button> ${esc(x.sasaran)} <span class="tgs ${st}">${esc(stgName(st))}</span>` : 'Tanpa target'} <span class="note">· ${A.length} tugas</span></th></tr>${A.map(baris).join('')}`;
+        return `<tr class="dkel"><th colspan="10">${x && x.sasaran ? `<button type="button" class="lk" data-tgb="${esc(x.id)}"><span class="code">${esc(kodeTarget(x))}</span></button> ${esc(x.sasaran)} <span class="tgs ${st}">${esc(stgName(st))}</span>` : 'Tanpa target'} <span class="note">· ${A.length} activity</span></th></tr>${A.map(baris).join('')}`;
       }).join('');
     } else rows = [...L].sort(urut).map(baris).join('');
     $('tbody').innerHTML =
-      `<div class="panel scroll" style="padding:0"><table class="tbum"><thead><tr><th>Kode</th><th>Judul</th><th>Project</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${bendera()}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
+      `<div class="panel scroll" style="padding:0"><table class="tbum"><thead><tr><th>Kode</th><th>Judul</th><th>Project</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${bendera()}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada activity pada saringan ini.</td></tr>'}</tbody></table></div>`;
     return;
   }
   const d14 = addDays(today(), -14),
@@ -338,7 +338,7 @@ function drawTasks() {
     const it = L.filter((t) => kolomOf(t) === k).sort(
       k === 'belum_dimulai' || k === 'on_progress' ? urutOpen : urutTutup,
     );
-    return `<section class="col" data-kol="${k}"><div class="ch"><i class="kdot k-${k}" aria-hidden="true"></i><h2>${l}</h2><span class="n num">${it.length}</span>${ket[k] ? `<span class="chx num">${ket[k]}</span>` : ''}</div>${it.map(card).join('')}${k === 'selesai' && lama ? `<button type="button" class="tglk oldd" data-hist>${lama} tugas ditutup lebih dari 14 hari lalu · lihat Riwayat</button>` : ''}</section>`;
+    return `<section class="col" data-kol="${k}"><div class="ch"><i class="kdot k-${k}" aria-hidden="true"></i><h2>${l}</h2><span class="n num">${it.length}</span>${ket[k] ? `<span class="chx num">${ket[k]}</span>` : ''}</div>${it.map(card).join('')}${k === 'selesai' && lama ? `<button type="button" class="tglk oldd" data-hist>${lama} activity ditutup lebih dari 14 hari lalu · lihat Riwayat</button>` : ''}</section>`;
   }).join('')}</div>`;
 }
 async function copySum() {
@@ -367,7 +367,7 @@ async function copySum() {
           ')\n';
       });
     });
-  if (!L.length) s += '\nTidak ada tugas open pada saringan ini.\n';
+  if (!L.length) s += '\nTidak ada activity open pada saringan ini.\n';
   try {
     await navigator.clipboard.writeText(tr(s));
     toast('Ringkasan tersalin. Tempel di WhatsApp atau notulen rakor.');
@@ -413,16 +413,16 @@ function tgOpts(prog, sel) {
 function aksiTutup(t) {
   const rev =
       t.review === 'menunggu' && can.review()
-        ? '<button class="btn" type="button" data-fr="ok">✓ Sudah oke</button><button class="btn g" type="button" data-fr="back">↩ Belum oke</button>'
+        ? '<button class="btn" type="button" data-fr="ok">✓ Terima</button><button class="btn g" type="button" data-fr="back">↩ Kembalikan</button>'
         : '',
-    hap = can.hapus(t) ? '<button class="btn d sm tbhapus" type="button" id="fHapus">Hapus tugas</button>' : '';
+    hap = can.hapus(t) ? '<button class="btn d sm tbhapus" type="button" id="fHapus">Hapus activity</button>' : '';
   return rev || hap ? `<div class="row tbact">${rev}${hap}</div>` : '';
 }
 function openTask(id, pre) {
   const t = id ? tAny(id) : null;
   if (id && !t) return;
   if (!t && !anyCreate()) {
-    toast('Role Anda tidak bisa membuat tugas.');
+    toast('Role Anda tidak bisa membuat activity.');
     return;
   }
   pre = pre || {};
@@ -471,13 +471,13 @@ function openTask(id, pre) {
     pendingPic = t && (S.req || []).some((r) => r.jenis === 'pic' && r.task === t.id && r.status === 'menunggu');
   let info = '';
   if (t && !open)
-    info = `<div class="tutupbox"><p><b>Ditutup ${dmy(tglTutup(t))}</b> oleh ${esc(uName(t.ditutupOleh))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span> · ${t.review === 'ok' ? 'Sudah oke' + (t.reviewOleh ? ' (' + esc(uName(t.reviewOleh)) + ')' : '') : '<b class="warnc">Menunggu review Manager</b>'}</p>${t.catatanTutup ? `<p>Catatan: ${esc(t.catatanTutup)}</p>` : ''}${linkOk(t.tautanTutup) ? `<p><a href="${esc(t.tautanTutup)}" target="_blank" rel="noopener">↗ Link hasil</a></p>` : ''}${aksiTutup(t)}</div>`;
+    info = `<div class="tutupbox"><p><b>Ditutup ${dmy(tglTutup(t))}</b> oleh ${esc(uName(t.ditutupOleh))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span> · ${t.review === 'ok' ? 'Diterima' + (t.reviewOleh ? ' (' + esc(uName(t.reviewOleh)) + ')' : '') : '<b class="warnc">Menunggu review Manager</b>'}</p>${t.catatanTutup ? `<p>Catatan: ${esc(t.catatanTutup)}</p>` : ''}${linkOk(t.tautanTutup) ? `<p><a href="${esc(t.tautanTutup)}" target="_blank" rel="noopener">↗ Link hasil</a></p>` : ''}${aksiTutup(t)}</div>`;
   modal(
-    `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah activity')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
+    `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian activity ' : 'Ubah activity ') + tcode(t) : 'Tambah activity')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat activity ini. Yang bisa mengubah: PIC, pembuat, pemberi activity, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
 <label for="fS">Project<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
 <label for="fTg"><span>Untuk target <span class="note">(opsional)</span></span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target)}</select></label>
-<label for="fPic">PIC<select id="fPic" ${ro || lockP || selfOnly ? 'disabled' : ''}>${userOpts(d.pic, t ? 'Belum ditentukan' : '')}</select></label>${lockP && open ? `<p class="note">PIC terkunci. ${pendingPic ? '<b class="warnc">Pengalihan PIC sedang menunggu persetujuan Manager.</b>' : '<button type="button" class="lk" id="fAlih">Ajukan pengalihan PIC ke Manager</button>'}</p>` : ''}${selfOnly ? '<p class="note">Tugas yang Anda buat menjadi tugas Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.</p>' : ''}
+<label for="fPic">PIC<select id="fPic" ${ro || lockP || selfOnly ? 'disabled' : ''}>${userOpts(d.pic, t ? 'Belum ditentukan' : '')}</select></label>${lockP && open ? `<p class="note">PIC terkunci. ${pendingPic ? '<b class="warnc">Pengalihan PIC sedang menunggu persetujuan Manager.</b>' : '<button type="button" class="lk" id="fAlih">Ajukan pengalihan PIC ke Manager</button>'}</p>` : ''}${selfOnly ? '<p class="note">Activity yang Anda buat menjadi activity Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.</p>' : ''}
 <div class="g2"><label for="fM0">Mulai<input type="date" id="fM0" value="${esc(d.mulai)}" ${dis}></label><label for="fT">Deadline<input type="date" id="fT" value="${esc(d.tenggat)}" ${dis}></label></div><p class="note warnc" id="fTw" aria-live="polite"></p>
 ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (bergeser ${sh > 0 ? '+' : ''}${sh} hari)` : ''}</p>` : ''}${t && open && mgr && !ro ? '<label class="ck"><input type="checkbox" id="fRb"> Jadikan deadline ini sebagai deadline awal baru (rebaseline)</label>' : ''}
 <div class="row ckrow"><label class="ck"><input type="checkbox" id="fP" ${d.pri ? 'checked' : ''} ${dis}> Prioritas</label></div>
@@ -486,7 +486,7 @@ ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (b
 ${t && open && adaKendala(t) ? `<p class="kdl">${bendera()} ${esc(t.alasan)} · sejak ${dmy(tglWIB(t.terhambatSejak))} ${can.kendala(t) ? '<button type="button" class="lk" id="fKd">Ubah / teratasi</button>' : ''}</p>` : ''}${t && open && t.reviewCatatan ? `<p class="rvl">↩ Catatan Manager: ${esc(t.reviewCatatan)}</p>` : ''}
 ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatPada))} — terakhir diubah ${esc(uName(t.diubahOleh))} · ${esc(wib(t.diubahPada))}</p>` : ''}
 <p class="note bad fmsg" id="fM" role="alert"></p>
-<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? '<button class="btn g" type="button" id="fKd2">${bendera()} Kendala</button>' : ''}${t && can.tutup(t) ? '<button class="btn d" type="button" id="fTutup">Tutup tugas</button>' : ''}`}</div></form>`,
+<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? '<button class="btn g" type="button" id="fKd2">${bendera()} Kendala</button>' : ''}${t && can.tutup(t) ? '<button class="btn d" type="button" id="fTutup">Tutup activity</button>' : ''}`}</div></form>`,
     (b) => {
       const q = (s) => b.querySelector(s),
         fJ = q('#fJ'),
@@ -571,9 +571,9 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
               p_dari_arahan_id: pre.dariCatatan || null,
               p_target_id: tgt || null,
             },
-            'menambah tugas',
+            'menambah activity',
             judul,
-            (r) => 'Tugas ' + (r && r.kode ? r.kode + ' ' : '') + 'tersimpan.',
+            (r) => 'Activity ' + (r && r.kode ? r.kode + ' ' : '') + 'tersimpan.',
           );
           return;
         }
@@ -596,7 +596,7 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
           b,
           'ubah_tugas',
           { p_id: t.id, p_perubahan: ch },
-          'memperbarui tugas' + (ch.tenggat ? ' (deadline ' + dmy(t.tenggat) + ' → ' + dmy(ten) + ')' : ''),
+          'memperbarui activity' + (ch.tenggat ? ' (deadline ' + dmy(t.tenggat) + ' → ' + dmy(ten) + ')' : ''),
           judul,
           'Tersimpan.',
         );
@@ -638,13 +638,13 @@ function openTutup(id) {
   if (!t || !can.tutup(t)) return;
   const mPic = S.users.some((u) => u.id === t.pic && u.aktif && u.role === 'superadmin' && u.eskalasi);
   modal(
-    `<form id="xF" novalidate>${head('Tutup tugas ' + tcode(t))}<p class="note">${esc(t.judul)}</p>
+    `<form id="xF" novalidate>${head('Tutup activity ' + tcode(t))}<p class="note">${esc(t.judul)}</p>
 <fieldset class="hasil"><legend>Hasil</legend><label class="ck"><input type="radio" name="xH" value="selesai" checked> Selesai</label><label class="ck"><input type="radio" name="xH" value="tidak_bisa"> Tidak bisa diselesaikan</label></fieldset>
 <label for="xC"><span>Catatan <span class="note" id="xCn">(wajib: hasil yang dicapai)</span></span><textarea id="xC" maxlength="2000" placeholder="Hasil, kesimpulan, atau tindak lanjut"></textarea></label>
 <label for="xL"><span>Link <span class="note">(opsional)</span></span><input id="xL" type="url" maxlength="400" placeholder="https://..."></label>
-<p class="note">${mPic ? 'Tugas milik Manager langsung dianggap oke.' : 'Setelah ditutup, tugas masuk Menunggu review dan dinilai Manager.'}</p>
+<p class="note">${mPic ? 'Activity milik Manager langsung diterima.' : 'Setelah ditutup, activity masuk Menunggu review dan dinilai Manager.'}</p>
 <p class="note bad fmsg" role="alert"></p>
-<div class="row act"><button class="btn" type="submit">Tutup tugas</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
+<div class="row act"><button class="btn" type="submit">Tutup activity</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const h = () => b.querySelector('input[name=xH]:checked').value,
         sync = () => {
@@ -654,7 +654,7 @@ function openTutup(id) {
             ? '(wajib: alasan tidak bisa diselesaikan)'
             : '(wajib: hasil yang dicapai)';
           b.querySelector('#xC').placeholder = tr(
-            tb ? 'Alasan tugas tidak bisa diselesaikan' : 'Hasil, kesimpulan, atau tindak lanjut',
+            tb ? 'Alasan activity tidak bisa diselesaikan' : 'Hasil, kesimpulan, atau tindak lanjut',
           );
         };
       b.querySelectorAll('input[name=xH]').forEach((x) => (x.onchange = sync));
@@ -667,8 +667,8 @@ function openTutup(id) {
         if (!c) {
           m.textContent =
             h() === 'tidak_bisa'
-              ? 'Catatan (alasan) wajib diisi bila tugas tidak bisa diselesaikan.'
-              : 'Catatan (hasil) wajib diisi saat menutup tugas.';
+              ? 'Catatan (alasan) wajib diisi bila activity tidak bisa diselesaikan.'
+              : 'Catatan (hasil) wajib diisi saat menutup activity.';
           b.querySelector('#xC').focus();
           return;
         }
@@ -680,10 +680,12 @@ function openTutup(id) {
           b,
           'tutup_tugas',
           { p_id: t.id, p_hasil: h(), p_catatan: c, p_tautan: l },
-          'menutup tugas (' + hasilName(h()) + ')',
+          'menutup activity (' + hasilName(h()) + ')',
           t.judul,
           (r) =>
-            r && r.review === 'ok' ? 'Tugas ditutup dan langsung oke.' : 'Tugas ditutup. Menunggu review Manager.',
+            r && r.review === 'ok'
+              ? 'Activity ditutup dan langsung diterima.'
+              : 'Activity ditutup. Menunggu review Manager.',
         );
       };
     },
@@ -695,10 +697,10 @@ function openHapus(id) {
   const t = tAny(id);
   if (!t || !can.hapus(t)) return;
   modal(
-    `<form id="hF" novalidate>${head('Hapus tugas ' + tcode(t))}<p><b>${esc(t.judul)}</b></p>
+    `<form id="hF" novalidate>${head('Hapus activity ' + tcode(t))}<p><b>${esc(t.judul)}</b></p>
 <p class="note">PIC ${esc(uName(t.pic))} · ditutup ${dmy(tglTutup(t))} · ${hasilName(t.hasilTutup)}</p>
-<p class="note warnc">Tugas dan seluruh riwayatnya dihapus permanen. Yang tersisa hanya catatan di menu Aktivitas (kode, judul, PIC, alasan).</p>
-<label for="hA"><span>Alasan menghapus <span class="note">(wajib)</span></span><textarea id="hA" maxlength="300" placeholder="mis. tugas uji coba"></textarea></label>
+<p class="note warnc">Activity dan seluruh riwayatnya dihapus permanen. Yang tersisa hanya catatan di menu Aktivitas (kode, judul, PIC, alasan).</p>
+<label for="hA"><span>Alasan menghapus <span class="note">(wajib)</span></span><textarea id="hA" maxlength="300" placeholder="mis. activity uji coba"></textarea></label>
 <p class="note bad fmsg" role="alert"></p>
 <div class="row act"><button class="btn d" type="submit">Hapus permanen</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
@@ -716,7 +718,7 @@ function openHapus(id) {
         try {
           await DB.tugas('hapus_tugas', { p_id: t.id, p_alasan: a });
           closeM();
-          toast('Tugas ' + tcode(t) + ' dihapus.');
+          toast('Activity ' + tcode(t) + ' dihapus.');
         } catch (err) {
           btns.forEach((x) => (x.disabled = false));
           m.textContent = err.message;
@@ -731,12 +733,12 @@ function openReview(id, fokus) {
   if (!t || t.review !== 'menunggu' || !can.review()) return;
   const lk = t.tautanTutup || '';
   modal(
-    `<form id="rF" novalidate>${head('Review tugas')}<p><b>${esc(tcode(t))} · ${esc(t.judul)}</b></p>
+    `<form id="rF" novalidate>${head('Review activity')}<p><b>${esc(tcode(t))} · ${esc(t.judul)}</b></p>
 <p class="note">${esc(uName(t.pic))} · ditutup ${dmy(tglTutup(t))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span></p>
 <div class="tutupbox"><p>Catatan: ${esc(t.catatanTutup || '–')}</p>${linkOk(lk) ? `<p><a href="${esc(lk)}" target="_blank" rel="noopener">↗ Link</a></p>` : ''}</div>
-<label for="rC"><span>Catatan review <span class="note">(wajib bila dikembalikan)</span></span><textarea id="rC" maxlength="1000" placeholder="${t.hasilTutup === 'tidak_bisa' ? 'Oke = alasan diterima; belum oke = tugas dilanjutkan' : 'Apa yang perlu diperbaiki'}"></textarea></label>
+<label for="rC"><span>Catatan review <span class="note">(wajib bila dikembalikan)</span></span><textarea id="rC" maxlength="1000" placeholder="${t.hasilTutup === 'tidak_bisa' ? 'Terima = alasan diterima; Kembalikan = activity dilanjutkan' : 'Apa yang perlu diperbaiki'}"></textarea></label>
 <p class="note bad fmsg" role="alert"></p>
-<div class="row act"><button class="btn" type="button" data-k="ok">✓ Sudah oke</button><button class="btn g" type="button" data-k="belum_oke">↩ Belum oke</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
+<div class="row act"><button class="btn" type="button" data-k="ok">✓ Terima</button><button class="btn g" type="button" data-k="belum_oke">↩ Kembalikan</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       if (fokus === 'back') setTimeout(() => b.querySelector('#rC').focus(), 40);
       b.querySelector('#rF').onsubmit = (e) => e.preventDefault();
@@ -746,7 +748,7 @@ function openReview(id, fokus) {
             const k = x.dataset.k,
               c = b.querySelector('#rC').value.trim();
             if (k === 'belum_oke' && !c) {
-              b.querySelector('.fmsg').textContent = 'Catatan review wajib diisi bila tugas dikembalikan.';
+              b.querySelector('.fmsg').textContent = 'Catatan review wajib diisi bila activity dikembalikan.';
               b.querySelector('#rC').focus();
               return;
             }
@@ -754,10 +756,10 @@ function openReview(id, fokus) {
               b,
               'review_tugas',
               { p_id: t.id, p_keputusan: k, p_catatan: c },
-              k === 'ok' ? 'menilai sudah oke ' + tcode(t) : 'mengembalikan ' + tcode(t),
+              k === 'ok' ? 'menerima ' + tcode(t) : 'mengembalikan ' + tcode(t),
               t.judul,
               k === 'ok'
-                ? 'Sudah oke. ' + uName(t.pic) + ' mendapat pemberitahuan.'
+                ? 'Diterima. ' + uName(t.pic) + ' mendapat pemberitahuan.'
                 : 'Dikembalikan ke ' + uName(t.pic) + '.',
             );
           }),

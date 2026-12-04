@@ -86,8 +86,8 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   ok(`Portofolio (papan minggu): ${A.tc}/${A.y} target tercapai`, pf.includes(`${A.tc}/${A.y} target tercapai`), pf);
   const idx = (await p.innerText('#idx')).replace(/\s+/g, ' ');
   ok(
-    'sidebar: "Minggu ini Mnn" lalu kotak "x/y target tercapai" · tugas open · kendala · lewat deadline',
-    new RegExp(`^Minggu ini M\\d\\d ${A.tc}/${A.y} target tercapai \\d+ tugas open \\d+ kendala \\d+ lewat deadline$`).test(idx) &&
+    'sidebar: "Minggu ini Mnn" lalu kotak "x/y target tercapai" · activity open · kendala · lewat deadline',
+    new RegExp(`^Minggu ini M\\d\\d ${A.tc}/${A.y} target tercapai \\d+ activity open \\d+ kendala \\d+ lewat deadline$`).test(idx) &&
       !/Milestone/.test(idx),
     idx,
   );
@@ -98,7 +98,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     'Ringkasan: kalimat utama target minggu ini & minggu lalu',
     hl.startsWith(
       `Target ${mg}: ${A.tc} dari ${A.y} tercapai · minggu lalu ${AL.tc} dari ${AL.y} tercapai (${AL.d} dibawa, ${AL.t} tidak${AL.p ? ', ' + AL.p + ' perlu keputusan' : ''})`,
-    ) && /· \d+ tugas open · \d+ dieskalasi\.$/.test(hl),
+    ) && /· \d+ activity open · \d+ dieskalasi\.$/.test(hl),
     hl,
   );
   const kp = await p.$$eval('.kpis .kp', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ')));
@@ -172,7 +172,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   const rk = await p.innerText('#rkBody');
   const iL = rk.indexOf('Hasil target minggu lalu'),
     iI = rk.indexOf('Target minggu ini'),
-    iP = rk.search(/\d+ project · \d+ tugas open/);
+    iP = rk.search(/\d+ project · \d+ activity open/);
   ok('Bahan rakor: Hasil target minggu lalu → Target minggu ini → bagian lama', iL >= 0 && iL < iI && iI < iP, [
     iL,
     iI,
@@ -232,7 +232,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   console.log('Tab Tugas: Beban kerja, Timeline disembunyikan (Manager)');
   await buka(p, 'tim');
   ok(
-    'Beban kerja: kolom "Di luar target" (% tugas open di luar target)',
+    'Beban kerja: kolom "Di luar target" (% activity open di luar target)',
     (await p.$$eval('.wlt thead th', (L) => L.map((e) => e.textContent))).includes('Di luar target') &&
       /\d+%/.test(await p.textContent('.wlt tbody')),
   );
@@ -429,7 +429,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   kt = await vt(p);
   ok(
     'PIC tugas yang dipindah karena target dibawa: info',
-    /Rekonsiliasi volume PLTU Jeranjang.*tugas dipindah ke 1\.1\/M\d\d karena target 1\.1\/M\d\d dibawa/.test(kt),
+    /Rekonsiliasi volume PLTU Jeranjang.*activity dipindah ke 1\.1\/M\d\d karena target 1\.1\/M\d\d dibawa/.test(kt),
     kt.slice(0, 800),
   );
   ok('PIC target tercapai (otomatis): info', /Target 1\.5\/M\d\d tercapai otomatis/.test(kt));
@@ -542,9 +542,9 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   v = await vt(p);
   ok(
     'Ringkasan kosong tampil rapi',
-    /^Target M\d\d: belum ada target · 0 tugas open\.$/.test(await p.textContent('.headline')) &&
+    /^Target M\d\d: belum ada target · 0 activity open\.$/.test(await p.textContent('.headline')) &&
       /Tidak ada yang perlu perhatian\./.test(v) &&
-      /Belum ada project dengan target minggu ini atau tugas open\./.test(v),
+      /Belum ada project dengan target minggu ini atau activity open\./.test(v),
     await p.textContent('.headline'),
   );
   ok('sidebar kosong: 0/0', /^Minggu ini M\d\d 0\/0 target tercapai/.test((await p.innerText('#idx')).replace(/\s+/g, ' ')));
