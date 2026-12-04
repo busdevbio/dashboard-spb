@@ -33,7 +33,12 @@ async function seed(pool) {
     tut: await mk('tutuko', 'Tutuko Prasetyo', "peran='anggota',jabatan='Officer Pemasaran Bio'"),
     fik: await mk('fikri', 'Fikri Hidayat', "peran='anggota',jabatan='Officer Kesekretariatan'"),
     vp: await mk('anita.puspitasari', 'Anita Puspitasari', "peran='pimpinan',jabatan='VP SPB Bio'"),
+    // Manager kedua (spec dua-manager-tim): Manager Pengbis
+    mgr2: await mk('rudi.hartono', 'Rudi Hartono', "peran='superadmin',penerima_eskalasi=true,jabatan='Manager Pengbis Bio'"),
   };
+  // tim asal: Renstra (Manager Akhmad, Isna, Tutuko) dan Pengbis (Manager Rudi + anggota); VP tanpa tim
+  for (const [tim, L] of [['renstra',['mgr','isna','tut']],['pengbis',['mgr2','fik']]])
+    for (const k of L) await sql('update pengguna set tim_id=$2 where id=$1', [U[k], tim]);
   const r0 = (await sql('select minggu_ini()::text mi, hari_ini()::text td'))[0];
   const MI = r0.mi,
     TD = r0.td;
