@@ -1615,7 +1615,9 @@ td.kes {
 }
 .wrapm {
   padding: 26px 32px 56px;
-  max-width: 1200px;
+  /* tanpa batas lebar: saat diperkecil (zoom 67–80 %) isi tetap mengisi layar; dulu 1200 px sehingga kanan kosong.
+     Teks panjang (Panduan, catatan) punya batas lebar sendiri. */
+  max-width: none;
   width: 100%;
 }
 .vt {
@@ -2817,6 +2819,13 @@ tr.dkel th {
 .tutupbox p {
   margin: 4px 0;
   overflow-wrap: anywhere;
+}
+.tbact {
+  align-items: center;
+}
+/* Hapus tugas di kanan, terpisah dari ✓/↩ */
+.tbact .tbhapus {
+  margin-left: auto;
 }
 fieldset.hasil {
   border: 0;
@@ -4221,7 +4230,8 @@ button.wkh:hover b {
 }
 .tgk.on {
   border-color: var(--action);
-  box-shadow: inset 0 0 0 1px var(--action);
+  /* bayangan luar (bukan inset): inset tertutup latar kepala tabel & baris tugas di dalam kartu */
+  box-shadow: 0 0 0 1px var(--action);
 }
 .tgh {
   display: flex;
@@ -4415,6 +4425,7 @@ button.wkh:hover b {
 .tgtb .tgkd {
   width: 72px;
   padding-left: 20px;
+  white-space: nowrap; /* kode 1.2-1 jangan terpotong di tanda hubung */
 }
 .tgtb td.tgkd {
   color: var(--ink2);
