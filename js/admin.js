@@ -5,10 +5,11 @@
 const RS_MAKS = 7; // butir "Perlu perhatian" yang tampil sebelum "Lihat semua di Portofolio"
 // butir "Perlu perhatian atau keputusan", urut: dibawa ≥ 3× → tidak tercapai minggu lalu → perlu keputusan →
 // milestone ◆ jatuh tempo belum tercapai → tugas dieskalasi → program diam
-function rsPerhatian() {
+// k = saringan tim (target: tim Manager penanggung jawab; activity: tim asal PIC)
+function rsPerhatian(k) {
   const mi = mingguIni(),
     ml = addDays(mi, -7),
-    TA = (S.targets || []).filter(tgAktif),
+    TA = (S.targets || []).filter((x) => tgAktif(x) && tgTim(x, k)),
     L = [],
     ada = new Set();
   const tg = (x, s) => {
@@ -37,7 +38,7 @@ function rsPerhatian() {
     .sort((a, b) => b.minggu.localeCompare(a.minggu))
     .forEach((x) => tg(x, `Milestone jatuh tempo ${mgLabel(x.minggu)} belum tercapai`));
   S.tasks
-    .filter((t) => inScope(t) && isEskalasi(t))
+    .filter((t) => inScope(t) && tTim(t, k) && isEskalasi(t))
     .sort((a, b) => lateDays(b) - lateDays(a))
     .forEach((t) =>
       L.push({
@@ -64,18 +65,53 @@ function rsPerhatian() {
     );
   return L;
 }
+// angka satu tim (k = '' semua) untuk Ringkasan eksekutif; jumlah mentah, bukan persentase (spec dua-manager §1.8)
+function rsAngka(k) {
+  const mi = mingguIni(),
+    O = S.tasks.filter((t) => inScope(t) && isOpen(t) && tTim(t, k));
+  return {
+    A: angkaTarget(targetMg(mi).filter((x) => tgTim(x, k))),
+    AL: angkaTarget(targetMg(addDays(mi, -7)).filter((x) => tgTim(x, k))),
+    O,
+    esk: O.filter(isEskalasi).length,
+    kd: O.filter(adaKendala),
+    lt: O.filter(isLate),
+  };
+}
+// perbandingan tim (hanya saat saringan Semua): satu baris per tim, + "Tanpa tim" bila ada isinya
+function rsPerTim() {
+  const mi = mingguIni(),
+    baris = [...S.tim.map((x) => [x.id, x.nama]), ['', 'Tanpa tim']]
+      .map(([k, l]) => {
+        // tim '' di sini = tanpa tim (bukan Semua)
+        const W = targetMg(mi).filter((x) => timOf(x.manager) === k),
+          O = S.tasks.filter((t) => inScope(t) && isOpen(t) && timOf(t.pic) === k),
+          A = angkaTarget(W);
+        if (!k && !W.length && !O.length) return '';
+        const nk = O.filter(adaKendala).length,
+          nl = O.filter(isLate).length;
+        return `<tr><th scope="row">${esc(l)}</th><td class="c num" data-l="Target ${esc(mgLabel(mi))}">${A.tc} dari ${A.y}</td><td class="c num" data-l="Activity open">${O.length}</td><td class="c num${nk ? ' bad' : ''}" data-l="Kendala">${nk}</td><td class="c num${nl ? ' bad' : ''}" data-l="Lewat deadline">${nl}</td><td class="c num" data-l="Dieskalasi">${O.filter(isEskalasi).length}</td></tr>`;
+      })
+      .join('');
+  return `<div class="panel rstim"><h2>Per tim</h2><div class="scroll"><table class="tkr rstt"><thead><tr><th>Tim</th><th class="c">Target ${esc(mgLabel(mi))} tercapai</th><th class="c">Activity open</th><th class="c">Kendala</th><th class="c">Lewat deadline</th><th class="c">Dieskalasi</th></tr></thead><tbody>${baris}</tbody></table></div></div>`;
+}
 function vStrategis(v) {
   v.dataset.v = 'strategis';
+  // saringan tim (semua akun, bawaan Semua) di kanan kepala halaman
+  const k = timSaring('rs'),
+    act = $('vact');
+  act.innerHTML = segTim('rs', k);
+  act.onclick = (e) => {
+    const b = e.target.closest('[data-tk="rs"]');
+    if (!b) return;
+    setTimSaring('rs', b.dataset.tim);
+    render();
+  };
   const td = today(),
     mi = mingguIni(),
-    A = angkaTarget(targetMg(mi)),
-    AL = angkaTarget(targetMg(addDays(mi, -7))),
-    TA = (S.targets || []).filter(tgAktif),
-    O = S.tasks.filter((t) => inScope(t) && isOpen(t)),
-    esk = O.filter(isEskalasi).length,
-    kd = O.filter(adaKendala),
+    { A, AL, O, esk, kd, lt } = rsAngka(k),
+    TA = (S.targets || []).filter((x) => tgAktif(x) && tgTim(x, k)),
     kd5 = kd.filter((t) => hkSejak(t.terhambatSejak) > 5).length,
-    lt = O.filter(isLate),
     lt3 = lt.filter((t) => lateDays(t) > 3).length,
     msd = TA.filter((x) => x.milestone && x.minggu < mi),
     mso = msd.filter((x) => x.hasil === 'tercapai').length;
@@ -87,7 +123,8 @@ function vStrategis(v) {
   const lalu = [AL.d + ' dibawa', AL.t + ' tidak', AL.p ? AL.p + ' perlu keputusan' : ''].filter(Boolean).join(', ');
   const head =
     [
-      `Target ${mgLabel(mi)}: ${A.y ? A.tc + ' dari ' + A.y + ' tercapai' : 'belum ada target'}`,
+      (k ? 'Tim ' + timName(k) + ' · ' : '') +
+        `Target ${mgLabel(mi)}: ${A.y ? A.tc + ' dari ' + A.y + ' tercapai' : 'belum ada target'}`,
       AL.y ? `minggu lalu ${AL.tc} dari ${AL.y} tercapai (${lalu})` : '',
       O.length + ' activity open',
       esk ? esk + ' dieskalasi' : '',
@@ -95,7 +132,7 @@ function vStrategis(v) {
     ]
       .filter(Boolean)
       .join(' · ') + '.';
-  const att = rsPerhatian();
+  const att = rsPerhatian(k);
   // peta program: program yang punya target minggu ini atau tugas open
   const G = scope ? [gById(topId(scope))].filter(Boolean) : tops();
   const peta = G.map((g) => {
@@ -103,7 +140,7 @@ function vStrategis(v) {
       .filter((s) => !scope || scope === g.id || s.id === scope)
       .map((s) => {
         const W = targetMg(mi)
-            .filter((x) => x.prog === s.id)
+            .filter((x) => x.prog === s.id && tgTim(x, k))
             .sort(urutTarget),
           o = O.filter((t) => t.subgrup === s.id);
         if (!W.length && !o.length) return '';
@@ -132,7 +169,9 @@ function vStrategis(v) {
       h: `<li><time>${dmy(tglWIB(x.evalPada))}</time><span><b><span class="msk" title="Milestone">◆</span> ${esc(x.sasaran)}</b><span class="note"><button type="button" class="lk" data-tg="${esc(x.id)}">${esc(kodeTarget(x))}</button> · ${esc(gById(x.prog)?.nama || '')}</span></span></li>`,
     })),
     ...S.tasks
-      .filter((t) => inScope(t) && t.prioritas === 'tinggi' && selesaiOk(t) && tglTutup(t) >= addDays(td, -30))
+      .filter(
+        (t) => inScope(t) && tTim(t, k) && t.prioritas === 'tinggi' && selesaiOk(t) && tglTutup(t) >= addDays(td, -30),
+      )
       .map((t) => ({
         d: tglTutup(t),
         h: `<li><time>${dmy(tglTutup(t))}</time><span><b><span class="star" title="Prioritas">★</span> ${esc(t.judul)}</b><span class="note"><button type="button" class="lk" data-t="${esc(t.id)}">${esc(tcode(t))}</button> · ${esc(gById(t.subgrup)?.nama || '')} · ${esc(uName(t.pic))}</span></span></li>`,
@@ -142,6 +181,7 @@ function vStrategis(v) {
     .slice(0, 8);
   v.innerHTML = `${tops().some((g) => can.arahan(g.id)) && !staff(me) ? '<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn y" type="button" data-arahan>+ Beri arahan</button><button class="btn" type="button" data-asg>+ Beri activity</button><button class="btn g" type="button" data-cmp>+ Kirim pesan</button><button class="btn g" type="button" data-rakor>Bahan rakor</button></div>' : ''}<p class="headline">${esc(head)}</p>
 <div class="kpis k4"><div class="kp${kd.length ? ' alert' : ''}"><span>Kendala ${bendera()}</span><b>${kd.length}<small> · ${kd5} &gt; 5 hari kerja</small></b></div><div class="kp${lt.length ? ' alert' : ''}"><span>Lewat deadline</span><b>${lt.length}<small> · ${lt3} &gt; 3 hari</small></b></div><div class="kp"><span>Progres target minggu ini</span><b>${A.tc}<small> / ${A.y} tercapai</small></b>${AL.y ? `<small class="note">minggu lalu: dibawa ${AL.d} · tidak ${AL.t} · perlu keputusan ${AL.p}</small>` : ''}</div><div class="kp"><span>Arahan belum ditindaklanjuti</span><b>${N.length}</b>${old ? `<small class="note">tertua ${dd(old, td)} hari</small>` : ''}</div></div>
+${!k && (S.tim || []).length ? rsPerTim() : ''}
 <div class="two"><div class="stackv"><div class="panel"><h2>Perlu perhatian atau keputusan</h2><ul class="att">${
     att
       .slice(0, RS_MAKS)
@@ -879,8 +919,9 @@ const PANDUAN = [
     [
       'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir, atau sesuai rentang Dari–Sampai; sisanya di Riwayat).',
       'Klik kartu untuk membuka form activity. Kendala, Tutup activity, dan penilaian Manager (Terima / Kembalikan) dilakukan dari form itu.',
-      'Saringan: Target, PIC, Dari–Sampai, dan Saringan lain (cari, project, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.',
-      'Kotak kendala dan lewat deadline di sidebar membuka Activity dengan saringan sementara (tanda "Hanya … ✕").',
+      'Anggota tim hanya melihat activity yang ia kerjakan sendiri (PIC dirinya). Manager, VP, dan Sekretaris VP memilih tim: Semua · Renstra · Pengbis, menurut tim asal PIC. Bawaan Manager = timnya sendiri, VP dan Sekretaris VP = Semua. Activity yang diberikan Manager ke anggota tim lain tampil di tim anggota itu. Pilihan tim berlaku juga di Riwayat dan disimpan di browser ini.',
+      'Saringan: Target, tim, Dari–Sampai, dan Saringan lain (cari, project, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.',
+      'Kotak kendala dan lewat deadline di sidebar, dan klik nama di Beban kerja, membuka Activity dengan saringan sementara (tanda "Hanya … ✕"). Angka di sidebar selalu semua tim, tidak ikut saringan tim.',
       'Semua activity yang sudah ditutup: Selesai dan Tidak bisa, yang sudah diterima maupun yang menunggu review.',
     ],
   ],
@@ -888,7 +929,8 @@ const PANDUAN = [
     'Beban kerja',
     ['tim'],
     [
-      'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio.',
+      'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio. Semua anggota dari kedua tim selalu tampil (tanpa saringan tim), dengan label tim di samping nama.',
+      'Batang Activity open dipecah menurut pemberi activity: warna per Manager pemberi, VP / lainnya, dan abu-abu muda untuk inisiatif sendiri (dibuat PIC sendiri). Keterangan warna di atas tabel. Panel ini pengaman agar anggota tidak kelebihan activity dari dua Manager.',
       'Jumlah activity open yang berjalan bersamaan per hari (activity lewat deadline dihitung setiap hari sampai ditutup). Hijau 1–3, kuning 4–6, merah 7 atau lebih.',
     ],
   ],
@@ -909,7 +951,9 @@ const PANDUAN = [
       'Target mingguan per project: hasil yang ingin dicapai minggu ini dan progres activity-nya. Target tercapai otomatis saat semua activity-nya diterima, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.',
       'Target = hasil yang ingin dicapai satu project dalam satu minggu (Senin–Jumat), dengan Outcome yang bisa dicek, plus counterpart dan lokasi bila ada. Activity dikaitkan ke target lewat form activity.',
       'Label "Tercapai" diikuti tanggal target tercapai (DD/MM/YY).',
+      'Saringan tim Semua · Renstra · Pengbis di kanan judul halaman, untuk semua akun (bawaan Semua). Berlaku untuk Minggu ini, Peta target, papan minggu, dan angka di dalam tab, menurut tim Manager penanggung jawab target. Activity di luar target ikut tim asal PIC. Sel Peta target tetap sama, tanpa tanda tim. Sidebar tidak ikut saringan.',
       'Gambaran portofolio untuk VP dan Direksi: target minggu ini, milestone, dan hal yang perlu perhatian atau keputusan.',
+      'Ringkasan eksekutif punya saringan tim sendiri (bawaan Semua): target menurut tim Manager penanggung jawab, activity menurut tim asal PIC. Saat Semua, tabel "Per tim" membandingkan kedua tim dalam jumlah (bukan persentase).',
     ],
     () => panduanTarget(),
   ],

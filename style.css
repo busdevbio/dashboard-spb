@@ -749,6 +749,13 @@ td.kes {
   font-weight: 600;
   box-shadow: var(--seg-shadow);
 }
+/* saringan tim Semua / Renstra / Pengbis (spec dua-manager-tim §3): .seg ringkas setinggi isian saringan */
+.segtim button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 14px;
+  white-space: nowrap;
+}
 .chip {
   border: 1px solid var(--line-strong);
   background: var(--card);
@@ -896,6 +903,48 @@ td.kes {
 }
 .ab i.load {
   background: var(--run-ink);
+}
+/* Beban kerja: batang activity open dipecah per Manager pemberi (spec dua-manager §4) */
+.ab.abm {
+  display: flex;
+}
+.ab.abm i {
+  flex: none;
+}
+.abm i.wm1,
+.wleg i.wm1 {
+  background: var(--run-ink);
+}
+.abm i.wm2,
+.wleg i.wm2 {
+  background: var(--pur-ink);
+}
+.abm i.wm3,
+.wleg i.wm3 {
+  background: var(--wait-ink);
+}
+.abm i.wml,
+.wleg i.wml {
+  background: var(--teal-ink);
+}
+.abm i.wms,
+.wleg i.wms {
+  background: color-mix(in srgb, var(--ink3) 35%, transparent);
+}
+.wleg {
+  margin: 4px 0 10px;
+  color: var(--ink2);
+}
+/* label tim di samping nama (Beban kerja) */
+.lbtim {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font: 500 12px/18px var(--font);
+  background: var(--seg);
+  color: var(--ink2);
+  white-space: nowrap;
 }
 .howto {
   margin: 6px 0 0;
@@ -2439,9 +2488,6 @@ button.kmx:hover {
 }
 #ttgt {
   width: 150px;
-}
-#tpic {
-  width: 124px;
 }
 .tfl input[type='date'] {
   width: 134px;

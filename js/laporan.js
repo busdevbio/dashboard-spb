@@ -401,6 +401,8 @@ function openLap() {
     },
   );
 }
+// label tim kecil di samping nama (Beban kerja); tanpa tim = tidak ada label
+const labelTim = (u) => (u.tim && timName(u.tim) ? ` <span class="lbtim">${esc(timName(u.tim))}</span>` : '');
 function wdaysAhead(n) {
   const out = [];
   let d = today();
@@ -411,8 +413,31 @@ function wdaysAhead(n) {
   }
   return out;
 }
+// pemberi activity untuk batang Beban kerja (spec dua-manager §4): id Manager pemberi, 'lain' (VP atau pemberi
+// bukan Manager), atau 'sendiri' (inisiatif sendiri: dibuat PIC sendiri tanpa penugasan)
+function pemberiBeban(t) {
+  const pb = t.ditugaskanOleh || t.dibuatOleh;
+  if (!pb || pb === t.pic) return 'sendiri';
+  return isMgrId(pb) ? pb : 'lain';
+}
+// kelompok batang: Manager aktif (urut nama) · Lainnya · Inisiatif sendiri; kelas warna wm1–wm3, wml, wms
+function kelompokBeban() {
+  const M = managers()
+    .slice()
+    .sort((a, b) => a.nama.localeCompare(b.nama));
+  return [
+    ...M.map((m, i) => ({
+      k: m.id,
+      c: 'wm' + ((i % 3) + 1),
+      l: 'Dari ' + uPendek(m.id) + (m.tim ? ' (Manager ' + timName(m.tim) + ')' : ' (Manager)'),
+    })),
+    { k: 'lain', c: 'wml', l: 'Dari VP / lainnya' },
+    { k: 'sendiri', c: 'wms', l: 'Inisiatif sendiri' },
+  ];
+}
 function vTim(v) {
   v.dataset.v = 'tim';
+  const KB = kelompokBeban();
   const td = today(),
     T = semuaT().filter(inScope),
     DAYS = wdaysAhead(10);
@@ -431,6 +456,8 @@ function vTim(v) {
       return {
         u,
         act,
+        // activity open per pemberi (urutan KB)
+        per: KB.map((x) => act.filter((t) => pemberiBeban(t) === x.k).length),
         grp,
         heat,
         wk,
@@ -477,11 +504,15 @@ ${
         .join('')}</ul></div>`
     : ''
 }
-<div class="panel scroll" style="margin-bottom:14px"><h2>Activity open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Activity open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">${bendera()} Kendala</th><th class="c" title="Persentase activity open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Activity ditutup dan diterima per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
+<div class="panel scroll" style="margin-bottom:14px"><h2>Activity open per orang</h2><div class="hleg wleg" aria-label="Warna batang activity open">${KB.map((x) => `<span><i class="${x.c}"></i>${esc(x.l)}</span>`).join('')}</div><table class="wlt"><thead><tr><th>Anggota</th><th>Activity open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">${bendera()} Kendala</th><th class="c" title="Persentase activity open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Activity ditutup dan diterima per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
     (
       r,
-    ) => `<tr class="rw" data-pic="${esc(r.u.id)}" tabindex="0"><td><b>${esc(r.u.nama)}</b><br><span class="note">${esc(r.u.jabatan || roleName(r.u.role))}</span></td>
-<td style="min-width:120px"><span class="pbw"><span class="ab"><i class="load" style="width:${(r.act.length / mxA) * 100}%"></i></span>${r.act.length}</span>${r.act.length > 7 ? '<span class="note warnc">Lebih dari 7 activity open</span>' : ''}</td>
+    ) => `<tr class="rw" data-pic="${esc(r.u.id)}" tabindex="0"><td><b>${esc(r.u.nama)}</b>${labelTim(r.u)}<br><span class="note">${esc(r.u.jabatan || roleName(r.u.role))}</span></td>
+<td style="min-width:120px"><span class="pbw"><span class="ab abm" title="${esc(
+      KB.map((x, i) => (r.per[i] ? x.l + ': ' + r.per[i] : ''))
+        .filter(Boolean)
+        .join(' · '),
+    )}">${KB.map((x, i) => (r.per[i] ? `<i class="${x.c}" style="width:${(r.per[i] / mxA) * 100}%"></i>` : '')).join('')}</span>${r.act.length}</span>${r.act.length > 7 ? '<span class="note warnc">Lebih dari 7 activity open</span>' : ''}</td>
 <td class="c">${r.pri}</td><td class="c ${r.lt ? 'bad' : ''}">${r.lt}</td><td class="c ${r.kd ? 'bad' : ''}">${r.kd}</td><td class="c nw">${r.act.length ? Math.round((r.luar / r.act.length) * 100) + '%' : '–'}${r.act.length ? `<br><span class="note">${r.luar} dari ${r.act.length}</span>` : ''}</td>
 <td style="min-width:120px"><span class="gbar">${r.grp
       .filter((x) => x[1])
@@ -494,7 +525,7 @@ ${
     }</span></td>
 <td><span class="spk">${r.wk.map((n) => `<i style="height:${n ? Math.max(4, (n / mxW) * 26) : 2}px" title="${n} selesai"></i>`).join('')}</span><span class="note">${r.wk.reduce((a, b) => a + b, 0)} selesai</span></td>${can.msg() ? `<td>${can.assign() ? `<button class="btn sm" type="button" data-asgto="${esc(r.u.id)}">Beri activity</button>` : ''}</td>` : ''}</tr>`,
   ).join('')}</tbody></table></div>
-<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><div class="hleg"><span><i class="q1"></i>1–3 activity</span><span><i class="q2"></i>4–6</span><span><i class="q3"></i>≥ 7</span></div><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b></td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} activity">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><div class="hleg"><span><i class="q1"></i>1–3 activity</span><span><i class="q2"></i>4–6</span><span><i class="q3"></i>≥ 7</span></div><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b>${labelTim(r.u)}</td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} activity">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   v.onclick = (e) => {
     if (e.target.closest('[data-lap]')) {
       openLap();
