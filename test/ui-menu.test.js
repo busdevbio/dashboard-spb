@@ -21,7 +21,8 @@ async function rpc(uid, q, p) {
   } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
 }
 // istilah fitur yang sudah dihapus (spec 01/12/2026)
-const LAMA_ID = /\b(tag|tagar|dependensi|prasyarat|checklist|skor|toleransi|durasi|perpanjangan|pembatalan|dibatalkan|terkendala|inisiatif|diterima otomatis|terima tugas)\b/i;
+// "inisiatif sendiri" (Beban kerja, spec dua-manager §4) bukan fitur skor inisiatif lama
+const LAMA_ID = /\b(tag|tagar|dependensi|prasyarat|checklist|skor|toleransi|durasi|perpanjangan|pembatalan|dibatalkan|terkendala|inisiatif(?! sendiri)|diterima otomatis|terima tugas)\b/i;
 const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace period|duration|extension|cancell?ation|cancelled|blocked|initiatives?|auto-accepted|accept task)\b/i;
 (async () => {
   const srv = spawn('node', [__dirname + '/ui-server.js'], { stdio: 'inherit', env: { ...process.env, PORT: '8793' } });

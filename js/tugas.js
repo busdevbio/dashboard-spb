@@ -85,6 +85,9 @@ function tSaring(t) {
   const q = TF.q.trim().toLowerCase();
   return (
     inScope(t) &&
+    // anggota: hanya activity dengan PIC dirinya; Manager/VP/Sekretaris: saringan tim asal PIC (spec dua-manager §3)
+    (aktSendiri() ? t.pic === me.id : tTim(t, timSaring('act'))) &&
+    // saringan sementara satu orang (dari Beban kerja; chip "Hanya … ✕")
     (!TF.pic || t.pic === TF.pic) &&
     (!TF.mine || t.pic === me.id) &&
     (!TF.prog || t.subgrup === TF.prog || topId(t.subgrup) === TF.prog) &&
@@ -135,7 +138,7 @@ function vTugas(v) {
     v.dataset.v = 'tugas';
     // bar saringan satu panel (mockup tugas-kanban): Target · PIC · Dari · Sampai · Saringan lain ·
     // centang "Kendala dan lewat deadline paling atas"; baris kedua (cari, tema, prioritas) dibuka lewat Saringan lain
-    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, project, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari activity"><select id="tprog" aria-label="Saring project"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
+    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><span class="fi" id="ttim"></span><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, project, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari activity"><select id="tprog" aria-label="Saring project"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
     $('tq').value = TF.q;
     let qT;
     $('tq').oninput = (e) => {
@@ -145,10 +148,11 @@ function vTugas(v) {
         drawTasks();
       }, 150);
     };
-    $('tpic').onchange = (e) => {
-      // "Saya" = saringan Tugas saya (TF.mine), dipakai juga dari Kotak masuk
-      TF.mine = e.target.value === 'saya';
-      TF.pic = TF.mine ? '' : e.target.value;
+    // saringan tim (tanpa pilihan per orang); anggota tidak mendapat saringan
+    $('ttim').onclick = (e) => {
+      const b = e.target.closest('[data-tim]');
+      if (!b) return;
+      setTimSaring('act', b.dataset.tim);
       drawTasks();
     };
     $('tprog').onchange = (e) => {
@@ -174,8 +178,11 @@ function vTugas(v) {
     };
     rngWire($('trng'), RNG.tugas, false, drawTasks);
     $('tinfo').onclick = (e) => {
-      if (!e.target.closest('[data-kenx]')) return;
-      TF.ken = '';
+      if (e.target.closest('[data-picx]')) {
+        TF.pic = '';
+        TF.mine = false;
+      } else if (e.target.closest('[data-kenx]')) TF.ken = '';
+      else return;
       drawTasks();
     };
     $('tinfo').onchange = (e) => {
@@ -251,10 +258,9 @@ function drawTasks() {
   if (!$('tbody')) return;
   if (TF.layout !== 'daftar') TF.layout = 'papan';
   drawSub();
-  $('tpic').innerHTML =
-    `<option value="">Semua orang</option><option value="saya"${TF.mine ? ' selected' : ''}>Saya</option>` +
-    userOpts(TF.pic);
-  $('tpic').value = TF.mine ? 'saya' : TF.pic;
+  const tk = aktSendiri() ? '' : segTim('act', timSaring('act'));
+  $('ttim').innerHTML = tk;
+  $('ttim').hidden = !tk;
   $('tprog').innerHTML =
     '<option value="">Semua project</option>' +
     tops()
@@ -285,11 +291,14 @@ function drawTasks() {
   const L = visible(),
     sc = scope ? gById(scope) : null;
   $('tinfo').innerHTML =
+    (TF.pic || TF.mine
+      ? `<button type="button" class="chip" aria-pressed="true" data-picx>Hanya ${esc(uName(TF.mine ? me.id : TF.pic))} ✕</button>`
+      : '') +
     (TF.ken
       ? `<button type="button" class="chip" aria-pressed="true" data-kenx>${TF.ken === 'kendala' ? 'Hanya kendala' : 'Hanya lewat deadline'} ✕</button>`
       : '') +
     (TF.layout === 'daftar'
-      ? `<span class="note">${L.length} activity${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span><label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
+      ? `<span class="note">${L.length} activity${aktSendiri() ? ' Anda' : timSaring('act') ? ' tim ' + esc(timName(timSaring('act'))) : ''}${sc ? ' di ' + esc(gLabel(sc)) : ' di semua portofolio'}${R.dari || R.sampai ? ' · rentang ' + dmy(R.dari) + ' – ' + dmy(R.sampai) : ''}</span><label class="ck"><input type="checkbox" id="tkel" ${TF.kel ? 'checked' : ''}> Kelompokkan per target</label>`
       : '');
   $('tinfo').hidden = !$('tinfo').innerHTML;
   if (TF.layout === 'daftar') {

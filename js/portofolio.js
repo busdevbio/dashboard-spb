@@ -26,6 +26,8 @@ const pfProgs = (g) => subs(g.id).filter((s) => !scope || scope === g.id || s.id
 function bukaTarget(id) {
   const g = tgById(id);
   if (!g) return;
+  // target di luar saringan tim yang dipilih: saringan kembali ke Semua agar kartunya terlihat
+  if (!tgTim(g, timSaring('pf'))) setTimSaring('pf', '');
   PF.mode = 'minggu';
   PF.minggu = g.minggu;
   PF.buka = id; // kartu ini disorot & digulir ke tengah
@@ -162,11 +164,12 @@ const urutKartu = (a, b) =>
 
 // ---- papan minggu (spec tampilan §5): angka besar + bilah per target + 5 hari kerja + kolom Belum ----
 const HARI_PAPAN = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
-function pfPapan(W, TT, m, luar) {
+function pfPapan(W, TT, m, luar, k) {
   const mi = mingguIni(),
     td = today(),
     A = angkaTarget(W),
-    N = angkaTugas(),
+    // kendala aktif: sama dengan sidebar bila saringan tim Semua; selain itu activity milik tim (tPfTim)
+    N = angkaTugas(k),
     nOk = TT.filter(selesaiOk).length,
     tc = W.filter((x) => x.hasil === 'tercapai'),
     blm = W.filter((x) => x.hasil !== 'tercapai').sort(urutTarget),
@@ -198,7 +201,7 @@ function pfPapan(W, TT, m, luar) {
 // "A, B, dan C"
 const daftarDan = (L) =>
   L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + (L.length > 2 ? ',' : '') + ' dan ' + L[L.length - 1];
-function pfMinggu(G, W) {
+function pfMinggu(G, W, k) {
   const m = PF.minggu,
     mi = mingguIni();
   const tanpa = [];
@@ -216,12 +219,13 @@ function pfMinggu(G, W) {
 ${Wg.map(tcardT).join('')}
 ${diam.length ? `<p class="pfl warnc">Project diam: ${diam.map((s) => `<span title="${esc(gLabel(s))}">${esc(s.kode)}</span>`).join(', ')}</p>` : ''}</section>`;
   }).join('');
-  const lbl =
-    m === mi
-      ? 'Belum ada target minggu ini'
-      : m > mi
-        ? 'Belum ada target ' + mgLabel(m)
-        : 'Tidak ada target ' + mgLabel(m);
+  const tn = k ? ' tim ' + timName(k) : '',
+    lbl =
+      m === mi
+        ? 'Belum ada target' + tn + ' minggu ini'
+        : m > mi
+          ? 'Belum ada target' + tn + ' ' + mgLabel(m)
+          : 'Tidak ada target' + tn + ' ' + mgLabel(m);
   return (
     isi +
     (tanpa.length
@@ -262,12 +266,12 @@ const PETA_LEG = [
   ['rencana', 'Rencana'],
   ['perlu_keputusan', 'Perlu keputusan'],
 ];
-function pfPeta(G) {
+function pfPeta(G, k) {
   const W = petaMinggu(),
     mi = mingguIni(),
     a = W[0],
     b = W[W.length - 1];
-  const T = (S.targets || []).filter((x) => x.minggu >= a && x.minggu <= b);
+  const T = (S.targets || []).filter((x) => x.minggu >= a && x.minggu <= b && tgTim(x, k));
   const body = G.map((g) => {
     const ps = pfProgs(g).filter((s) => T.some((x) => x.prog === s.id));
     if (!ps.length) return '';
@@ -292,7 +296,7 @@ function pfPeta(G) {
   const leg = `<div class="pmleg">${PETA_LEG.map(([k, l]) => `<span><i class="pmc ${k}" aria-hidden="true"></i>${l}</span>`).join('')}<span><b aria-hidden="true">◆</b> Milestone</span></div>`;
   return body
     ? `${leg}<div class="panel pmw"><table class="pmt" style="--n:${W.length}"><thead><tr><th class="pmp">Project</th>${W.map((w) => `<th class="${w === mi ? 'now' : ''}" title="${esc(mgRentang(w))}"><b class="num">${esc(mgLabel(w))}</b><small class="num">${w === mi ? 'minggu ini' : dmy(w).slice(0, 5)}</small></th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`
-    : '<p class="empty">Belum ada target dalam rentang ini.</p>';
+    : `<p class="empty">Belum ada target${k ? ' tim ' + esc(timName(k)) : ''} dalam rentang ini.</p>`;
 }
 
 // ---- menu Portofolio (tab Minggu ini / Peta target dipilih di sub-navigasi; Ringkasan eksekutif = view strategis) ----
@@ -303,10 +307,15 @@ function vProgram(v) {
   const m = PF.minggu,
     G = pfTops(),
     P = new Set(G.flatMap(pfProgs).map((s) => s.id)),
+    // saringan tim tab Portofolio (semua akun, bawaan Semua): tim Manager penanggung jawab target
+    k = timSaring('pf'),
     // targetMg = target yang sama dengan Ringkasan eksekutif, sidebar, Bahan rakor, laporan (core.js)
-    W = targetMg(m).sort(urutTarget),
+    W = targetMg(m)
+      .filter((x) => tgTim(x, k))
+      .sort(urutTarget),
     TT = W.flatMap((x) => tugasTarget(x.id)),
-    luar = S.tasks.filter((t) => isOpen(t) && !t.target && P.has(t.subgrup)).length,
+    // activity di luar target: tanpa Manager penanggung jawab, jadi ikut tim asal PIC
+    luar = S.tasks.filter((t) => isOpen(t) && !t.target && P.has(t.subgrup) && tTim(t, k)).length,
     peta = PF.mode === 'peta';
   // kanan kepala halaman (sejajar tab): pemilih minggu / rentang peta + Tambah target
   const kanan = peta
@@ -316,17 +325,21 @@ function vProgram(v) {
       })()
     : `<span class="pfmg" role="group" aria-label="Pilih minggu"><button type="button" data-mg="-1" aria-label="Minggu sebelumnya">${ikon('kiri')}</button><span class="pfml num"><b>${esc(mgLabel(m))}</b> <span>${dmy(m).slice(0, 5)} – ${dmy(jumatOf(m))}</span></span><button type="button" data-mg="1" aria-label="Minggu berikutnya">${ikon('kanan')}</button></span>${m !== mi ? '<button type="button" class="tglk" data-mg="0">Ke minggu ini</button>' : ''}`;
   const act = $('vact');
-  act.innerHTML = `<div class="pfbar">${kanan}${can.target() ? `<button class="btn" type="button" data-tadd>${ikon('tambah')}Tambah target</button>` : ''}</div>`;
+  act.innerHTML = `<div class="pfbar">${segTim('pf', k)}${kanan}${can.target() ? `<button class="btn" type="button" data-tadd>${ikon('tambah')}Tambah target</button>` : ''}</div>`;
   v.innerHTML = peta
-    ? pfPeta(G)
+    ? pfPeta(G, k)
     : !(S.targets || []).length
       ? `<div class="panel pfkosong">${can.target() ? '<h2>Buat target pertama minggu ini</h2>' : '<p class="empty">Belum ada target minggu ini.</p>'}</div>`
-      : pfPapan(W, TT, m, luar) + pfMinggu(G, W);
+      : pfPapan(W, TT, m, luar, k) + pfMinggu(G, W, k);
   v.onchange = null;
   const klik = (e) => {
     const q = (s) => e.target.closest(s);
     let x;
-    if ((x = q('[data-mg]'))) {
+    if ((x = q('[data-tk="pf"]'))) {
+      setTimSaring('pf', x.dataset.tim);
+      PF.buka = '';
+      render();
+    } else if ((x = q('[data-mg]'))) {
       const d = +x.dataset.mg;
       PF.minggu = d ? addDays(PF.minggu, 7 * d) : mingguIni();
       PF.buka = '';

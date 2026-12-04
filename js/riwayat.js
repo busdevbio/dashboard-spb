@@ -1,6 +1,6 @@
 // Riwayat pekerjaan.
 // Classic script: berbagi lingkup global dengan core.js, db.js, dan file js/ lain.
-const RW = { q: '', pic: '' };
+const RW = { q: '' };
 // tepat waktu = ditutup pada atau sebelum deadline awal (spec §6)
 const tepatW = (t) => !base(t) || tglTutup(t) <= base(t);
 // Riwayat = semua tugas yang sudah ditutup (Selesai & Tidak bisa; sudah oke maupun menunggu review)
@@ -13,7 +13,8 @@ function histList(noRng) {
       (t) =>
         !isOpen(t) &&
         inScope(t) &&
-        (!RW.pic || t.pic === RW.pic) &&
+        // saringan yang sama dengan tab Activity: anggota hanya activity-nya sendiri, selain itu tim asal PIC
+        (aktSendiri() ? t.pic === me.id : tTim(t, timSaring('act'))) &&
         (noRng || dalamRng(t, R)) &&
         (!q ||
           [tcode(t), t.judul, t.catatanTutup, t.catatan, uName(t.pic), gById(t.subgrup)?.nama]
@@ -48,7 +49,7 @@ function vRiwayat(v) {
   const first = v.dataset.v !== 'riwayat';
   v.dataset.v = 'riwayat';
   if (first) {
-    v.innerHTML = `<div class="bar"><input id="rq" type="search" placeholder="Cari kode, judul, catatan, PIC…" aria-label="Cari riwayat"><select id="rpic" aria-label="Saring PIC"></select><button class="btn g" type="button" id="rcopy">Salin ringkasan</button><button class="btn y" type="button" id="rlap">Laporan mingguan (PDF)</button></div><div class="bar" id="rrng"></div><div id="rbody"></div>`;
+    v.innerHTML = `<div class="bar"><input id="rq" type="search" placeholder="Cari kode, judul, catatan, PIC…" aria-label="Cari riwayat"><span class="fi rtim" id="rtim"></span><button class="btn g" type="button" id="rcopy">Salin ringkasan</button><button class="btn y" type="button" id="rlap">Laporan mingguan (PDF)</button></div><div class="bar" id="rrng"></div><div id="rbody"></div>`;
     let qT;
     $('rq').value = RW.q;
     $('rq').oninput = (e) => {
@@ -58,8 +59,10 @@ function vRiwayat(v) {
         drawHist();
       }, 150);
     };
-    $('rpic').onchange = (e) => {
-      RW.pic = e.target.value;
+    $('rtim').onclick = (e) => {
+      const b = e.target.closest('[data-tim]');
+      if (!b) return;
+      setTimSaring('act', b.dataset.tim);
       drawHist();
     };
     rngWire($('rrng'), RNG.riwayat, false, drawHist);
@@ -104,17 +107,19 @@ function vRiwayat(v) {
       true,
     );
   }
-  $('rpic').innerHTML = userOpts(RW.pic, 'Semua anggota');
   drawHist();
 }
 function drawHist() {
+  const tk = aktSendiri() ? '' : segTim('act', timSaring('act'));
+  $('rtim').innerHTML = tk;
+  $('rtim').hidden = !tk;
   const L = histList(),
     td = today(),
     ot = L.filter(tepatW).length,
     nS = L.filter((t) => t.hasilTutup !== 'tidak_bisa').length,
     nM = L.filter((t) => t.review === 'menunggu').length;
   $('rrng').innerHTML = rngBar(RNG.riwayat, true);
-  // grafik 12 minggu (mengikuti saringan PIC, cari, dan portofolio; rentang tidak berlaku)
+  // grafik 12 minggu (mengikuti saringan tim, cari, dan portofolio; rentang tidak berlaku)
   const A = histList(true),
     W = [];
   for (let i = 11; i >= 0; i--) {
@@ -141,7 +146,12 @@ function drawHist() {
 }
 async function copyHist() {
   const L = histList();
-  let s = 'Riwayat pekerjaan Bidang SPB Bio per ' + dmy(today()) + (RW.q ? ' — pencarian "' + RW.q + '"' : '') + '\n';
+  let s =
+    'Riwayat pekerjaan Bidang SPB Bio per ' +
+    dmy(today()) +
+    (aktSendiri() ? ' — activity ' + me.nama : timSaring('act') ? ' — tim ' + timName(timSaring('act')) : '') +
+    (RW.q ? ' — pencarian "' + RW.q + '"' : '') +
+    '\n';
   [...new Set(L.map((t) => tglTutup(t).slice(0, 7)))].forEach((m) => {
     const a = L.filter((t) => tglTutup(t).startsWith(m));
     s +=

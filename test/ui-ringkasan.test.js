@@ -376,7 +376,9 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   );
   await p.selectOption('#ttgt', T.k12);
   await p.waitForTimeout(200);
-  ok('saring satu target (1.2) → 2 tugas', (await n()) === 2);
+  // anggota hanya melihat activity dengan PIC dirinya (spec dua-manager §3): 1.2 punya 2 activity, 1 milik Isna
+  const nK12 = (await sql("select count(*)::int n from tugas t join pengguna u on u.id=t.pic_id where t.target_id=$1 and u.username='isna'", [T.k12]))[0].n;
+  ok('saring satu target (1.2) → activity Isna di target itu (' + nK12 + ')', nK12 >= 1 && (await n()) === nK12);
   await p.screenshot({ path: SHOT + '/r5_tugas_anggota_saring.png' });
   await p.selectOption('#ttgt', '');
   await p.click('[data-sl=daftar]');

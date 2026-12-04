@@ -30,14 +30,15 @@ async function rpc(uid, q, p) {
   const T = async (uid, o) => (await rpc(uid, 'select * from tambah_tugas(p_judul=>$1,p_program_id=>$2,p_pic_id=>$3,p_mulai=>$4,p_tenggat=>$5,p_prioritas=>$6,p_milestone=>$7,p_tautan=>$8)',
     [o.j, o.p, o.pic || uid, o.m || td, o.t || add(7), !!o.pr, !!o.ms, o.l || ''])).id;
   const a1 = await T(mgr, { j: 'Rekap realisasi vs komitmen kontrak pemasok November', p: 's11', pic: isna, pr: true, t: add(5), l: 'https://contoh.sharepoint.com/rekap' });
-  const a2 = await T(mgr, { j: 'Kajian harga keekonomian BioCNG untuk PLTD', p: 's22', pic: tut, ms: true, m: add(-10), t: add(-2) });
+  const a2 = await T(mgr, { j: 'Kajian harga keekonomian BioCNG untuk PLTD', p: 's22', pic: isna, ms: true, m: add(-10), t: add(-2) });
   const a3 = await T(isna, { j: 'Susun TOR pengadaan cangkang sawit PLTU Jeranjang', p: 's12', m: add(3), t: add(12) });
-  const a4 = await T(tut, { j: 'Draft MoU offtaker biochar dengan mitra industri', p: 's24', t: add(9) });
-  await rpc(tut, "select set_kendala($1,'Mitra belum mengirim draft term sheet, butuh dorongan VP')", [a4]);
+  // activity yang dicek di bagian anggota harus ber-PIC Isna: anggota hanya melihat activity-nya sendiri (spec dua-manager §3)
+  const a4 = await T(isna, { j: 'Draft MoU offtaker biochar dengan mitra industri', p: 's24', t: add(9) });
+  await rpc(isna, "select set_kendala($1,'Mitra belum mengirim draft term sheet, butuh dorongan VP')", [a4]);
   const a5 = await T(isna, { j: 'Update risk register unit Q4', p: 's43', m: add(-8), t: add(-1) });
   await rpc(isna, "select tutup_tugas($1,'selesai','Risk register Q4 sudah diperbarui dan dikirim ke fungsi MR','https://contoh.sharepoint.com/risk')", [a5]);
-  const a6 = await T(tut, { j: 'Pemetaan sumber sekam padi Jawa Barat', p: 's15', m: add(-12), t: add(-3) });
-  await rpc(tut, "select tutup_tugas($1,'tidak_bisa','Data BPS per kabupaten belum dirilis')", [a6]);
+  const a6 = await T(isna, { j: 'Pemetaan sumber sekam padi Jawa Barat', p: 's15', m: add(-12), t: add(-3) });
+  await rpc(isna, "select tutup_tugas($1,'tidak_bisa','Data BPS per kabupaten belum dirilis')", [a6]);
   await rpc(mgr, "select review_tugas($1,'ok')", [a6]);
 
   const browser = await chromium.launch(fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] } : {});
@@ -180,10 +181,9 @@ async function rpc(uid, q, p) {
   ok('bar saringan: Saringan lain tertutup, centang paling atas aktif', (await p.$eval('#tfl2', e => e.hidden)) && (await p.isChecked('#tatas')));
   await p.click('#tlain'); await p.waitForTimeout(100);
   ok('Saringan lain dibuka → cari, program, prioritas', !(await p.$eval('#tfl2', e => e.hidden)) && (await p.isVisible('#tq')));
-  await p.click('#tlain'); await p.selectOption('#tpic', 'saya'); await p.waitForTimeout(150);
-  const pics = await p.$$eval('.cd .who', x => x.map(e => e.title));
-  ok('PIC "Saya" = hanya tugas saya', pics.every(n => n === 'Akhmad Kunio'), pics);
-  await p.selectOption('#tpic', ''); await p.waitForTimeout(150);
+  // saringan per orang diganti saringan tim (spec dua-manager §3): tanpa dropdown PIC
+  await p.click('#tlain');
+  ok('tanpa dropdown PIC; saringan tim Semua / Renstra / Pengbis', !(await p.$('#tpic')) && (await p.$$('#ttim [data-tim]')).length === 3);
   // Daftar
   await p.click('#subnav [data-sl=daftar]'); await p.waitForSelector('#tbody table');
   ok('Daftar: Kode · Judul · Project · Target · PIC · Mulai · Deadline · ★ · bendera · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent || (e.querySelector('svg.flag') ? 'bendera' : '')))).join('|') === 'Kode|Judul|Project|Target|PIC|Mulai|Deadline|★|bendera|Kolom');
@@ -193,7 +193,7 @@ async function rpc(uid, q, p) {
   // Beban kerja
   await p.goto(BASE + '/dashboard.html#tim'); await p.waitForSelector('.wlt');
   const bk = await p.textContent('#view');
-  ok('Beban kerja: tanpa skor kinerja & inisiatif; ada kolom 🚩 dan peta beban', !/Skor kinerja|inisiatif|Cara menghitung/i.test(bk) && /Kendala/.test(bk) && /Peta beban/.test(bk));
+  ok('Beban kerja: tanpa skor kinerja & inisiatif; ada kolom 🚩 dan peta beban', !/Skor kinerja|inisiatif|Cara menghitung/i.test(bk.replace('Inisiatif sendiri', '')) && /Kendala/.test(bk) && /Peta beban/.test(bk));
   // menu lain tetap terbuka tanpa galat
   for (const v of ['kotak', 'program', 'strategis', 'agenda', 'akses', 'catatan']) { await p.goto(BASE + '/dashboard.html#' + v); await p.waitForTimeout(250); }
   ok('menu lain tetap terbuka tanpa galat JavaScript', errs.length === 0, errs);

@@ -337,6 +337,51 @@ const tembusanEsk = (t) => {
 };
 // Manager yang dituju untuk keputusan target: Manager penanggung jawab; bila sudah bukan Manager → semua Manager
 const mgrTarget = (g) => (isMgrId(g.manager) ? [g.manager] : managers().map((m) => m.id));
+// ---- saringan tim (spec dua-manager-tim §3; sesi 3) — hanya di tampilan, RLS tidak berubah ----
+// tiga saringan terpisah: pf = tab Portofolio (dasar: tim Manager penanggung jawab target), act = tab Activity
+// (dasar: tim asal PIC), rs = Ringkasan eksekutif (target: tim Manager penanggung jawab; activity: tim asal PIC).
+// '' = Semua. Sidebar TIDAK ikut saringan. Pilihan disimpan per browser per pengguna (localStorage spbSaringTim).
+// anggota (dan Admin Grup) di tab Activity hanya melihat activity dengan PIC dirinya sendiri, tanpa saringan
+const aktSendiri = () => !!me && (me.role === 'anggota' || me.role === 'admin');
+const timAda = (k) => (S.tim || []).some((x) => x.id === k);
+function timSaring(k) {
+  let o = {};
+  try {
+    o = (JSON.parse(localStorage.getItem('spbSaringTim') || '{}') || {})[me.id] || {};
+  } catch (e) {}
+  if (k in o) return timAda(o[k]) ? o[k] : '';
+  // bawaan: Activity untuk Manager = tim Manager itu; selain itu Semua
+  return k === 'act' && mgrRecv() && timAda(me.tim) ? me.tim : '';
+}
+function setTimSaring(k, v) {
+  try {
+    const a = JSON.parse(localStorage.getItem('spbSaringTim') || '{}') || {};
+    a[me.id] = { ...(a[me.id] || {}), [k]: v };
+    localStorage.setItem('spbSaringTim', JSON.stringify(a));
+  } catch (e) {}
+}
+// target masuk saringan tim k (tim Manager penanggung jawab); activity masuk saringan tim k (tim asal PIC)
+const tgTim = (x, k) => !k || timOf(x.manager) === k;
+const tTim = (t, k) => !k || timOf(t.pic) === k;
+// activity milik tim k di tab Portofolio: ikut tim Manager penanggung jawab targetnya; tanpa target → tim asal PIC
+const tPfTim = (t, k) => {
+  if (!k) return true;
+  const x = t.target && tgById(t.target);
+  return x ? tgTim(x, k) : tTim(t, k);
+};
+// segmented control Semua / Renstra / Pengbis (komponen .seg); data-tim = nilai, data-tk = saringan (pf/act/rs)
+const segTim = (k, sel) =>
+  (S.tim || []).length
+    ? `<span class="seg segtim" role="group" aria-label="Saring tim">${[
+        ['', 'Semua'],
+        ...S.tim.map((x) => [x.id, x.nama]),
+      ]
+        .map(
+          ([v, l]) =>
+            `<button type="button" data-tk="${k}" data-tim="${esc(v)}" aria-pressed="${sel === v}">${esc(l)}</button>`,
+        )
+        .join('')}</span>`
+    : '';
 const base = (t) => t.baseline || t.tenggat;
 const shift = (t) => (t.baseline && t.tenggat && t.baseline !== t.tenggat ? dd(t.baseline, t.tenggat) : 0);
 const wdays = (a, b) => {
@@ -489,9 +534,10 @@ function angkaTarget(W) {
     p: W.filter((x) => !x.hasil).length,
   };
 }
-// angka tugas yang sama di sidebar dan papan minggu Portofolio: tugas open dalam scope, kendala, lewat deadline
-function angkaTugas() {
-  const T = S.tasks.filter((t) => inScope(t) && isOpen(t));
+// angka tugas yang sama di sidebar dan papan minggu Portofolio: tugas open dalam scope, kendala, lewat deadline.
+// k = saringan tim Portofolio (sidebar tanpa k = semua tim)
+function angkaTugas(k) {
+  const T = S.tasks.filter((t) => inScope(t) && isOpen(t) && tPfTim(t, k));
   return { open: T.length, kd: T.filter(adaKendala).length, lt: T.filter(isLate).length };
 }
 // portofolio wajib target (bukan Pendukung) yang belum punya target pada minggu m (mengikuti scope)

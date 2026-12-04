@@ -422,8 +422,8 @@
       'Number of open activities running at the same time per day (past-deadline activities count every day until closed). Green 1–3, yellow 4–6, red 7 or more.',
     'Semua activity yang sudah ditutup: Selesai dan Tidak bisa, yang sudah diterima maupun yang menunggu review.':
       'All closed activities: Done and Could not be done, both accepted and awaiting review.',
-    'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio.':
-      'Who holds what and when the workload piles up. The team works across portfolios.',
+    'Siapa memegang apa dan kapan beban menumpuk. Tim bekerja lintas portofolio. Semua anggota dari kedua tim selalu tampil (tanpa saringan tim), dengan label tim di samping nama.':
+      'Who holds what and when the workload piles up. The team works across portfolios. All members of both teams are always shown (no team filter), with a team label next to the name.',
     'Jadwal diperbarui.': 'Schedule updated.',
     'Username atau email': 'Username or email',
     'Kontak': 'Contact',
@@ -1180,10 +1180,10 @@
       'Kanban columns are derived automatically from the data: Not started, On progress, Awaiting review, Done (last 14 days, or the From–To range; the rest is in History).',
     'Klik kartu untuk membuka form activity. Kendala, Tutup activity, dan penilaian Manager (Terima / Kembalikan) dilakukan dari form itu.':
       "Click a card to open the activity form. Blockers, Close activity, and the Manager's review (Accept / Return) are done from that form.",
-    'Saringan: Target, PIC, Dari–Sampai, dan Saringan lain (cari, project, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.':
-      'Filters: Target, PIC, From–To, and More filters (search, project, priority). "Blockers and overdue first" puts problem cards on top; when off, cards are sorted by deadline.',
-    'Kotak kendala dan lewat deadline di sidebar membuka Activity dengan saringan sementara (tanda "Hanya … ✕").':
-      'The blocker and overdue boxes in the sidebar open Activities with a temporary filter (an "Only … ✕" chip).',
+    'Saringan: Target, tim, Dari–Sampai, dan Saringan lain (cari, project, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.':
+      'Filters: Target, team, From–To, and More filters (search, project, priority). "Blockers and overdue first" puts problem cards on top; when off, cards are sorted by deadline.',
+    'Kotak kendala dan lewat deadline di sidebar, dan klik nama di Beban kerja, membuka Activity dengan saringan sementara (tanda "Hanya … ✕"). Angka di sidebar selalu semua tim, tidak ikut saringan tim.':
+      'The blocker and overdue boxes in the sidebar, and clicking a name in Workload, open Activities with a temporary filter (an "Only … ✕" chip). Sidebar numbers always cover all teams and ignore the team filter.',
     'Jadwal: kolom paling kiri hari ini; ‹ › menggeser satu hari, Ke hari ini kembali. Tampil 4 hari kerja; Sabtu–Minggu tanpa agenda dirapatkan menjadi strip tipis.':
       'Schedule: the leftmost column is today; ‹ › shifts one day, Go to today returns. 4 working days are shown; an empty Saturday–Sunday collapses into a thin strip.',
     'Klik kartu agenda untuk melihat rinciannya di panel kanan (di HP: lembar dari bawah): waktu, lokasi, konsumsi, mitra, yang hadir dari tim, dan tombol sesuai peran. Bulan dan Hari untuk melihat sebulan atau satu tanggal.':
@@ -1192,6 +1192,21 @@
       'Tick "Only events I attend" to hide other events.',
     'Di HP semua menu tersusun bertumpuk tanpa geser ke samping: kolom Kanban dan hari Agenda bertumpuk, tabel activity menjadi baris (judul; PIC · deadline · status), tabel Aturan dan Pengguna menjadi kartu. Tabel yang lebar (Peta target, peta beban) bisa digeser di dalam kotaknya sendiri.':
       'On a phone every menu is stacked with no sideways scrolling: Kanban columns and Agenda days stack, activity tables become rows (title; PIC · deadline · status), and the Rules and Users tables become cards. Wide tables (Target map, workload map) scroll inside their own box.',
+    // ---- 04/12/2026: saringan tim & Beban kerja per Manager pemberi (spec dua-manager-tim, sesi 3) ----
+    'Saring tim': 'Filter by team',
+    'Per tim': 'By team',
+    'Dieskalasi': 'Escalated',
+    'Dari VP / lainnya': 'From VP / others',
+    'Inisiatif sendiri': 'Self-initiated',
+    'Warna batang activity open': 'Open activity bar colours',
+    'Anggota tim hanya melihat activity yang ia kerjakan sendiri (PIC dirinya). Manager, VP, dan Sekretaris VP memilih tim: Semua · Renstra · Pengbis, menurut tim asal PIC. Bawaan Manager = timnya sendiri, VP dan Sekretaris VP = Semua. Activity yang diberikan Manager ke anggota tim lain tampil di tim anggota itu. Pilihan tim berlaku juga di Riwayat dan disimpan di browser ini.':
+      "Team members only see activities they work on themselves (they are the PIC). Managers, the VP, and the VP Secretary pick a team: All · Renstra · Pengbis, by the PIC's home team. A Manager's default is their own team; the VP and VP Secretary default to All. An activity a Manager gives to a member of the other team shows under that member's team. The team choice also applies to History and is saved in this browser.",
+    'Batang Activity open dipecah menurut pemberi activity: warna per Manager pemberi, VP / lainnya, dan abu-abu muda untuk inisiatif sendiri (dibuat PIC sendiri). Keterangan warna di atas tabel. Panel ini pengaman agar anggota tidak kelebihan activity dari dua Manager.':
+      'The Open activities bar is split by who assigned them: one colour per assigning Manager, VP / others, and light grey for self-initiated work (created by the PIC). The colour key is above the table. This panel is the safeguard against members getting overloaded by two Managers.',
+    'Saringan tim Semua · Renstra · Pengbis di kanan judul halaman, untuk semua akun (bawaan Semua). Berlaku untuk Minggu ini, Peta target, papan minggu, dan angka di dalam tab, menurut tim Manager penanggung jawab target. Activity di luar target ikut tim asal PIC. Sel Peta target tetap sama, tanpa tanda tim. Sidebar tidak ikut saringan.':
+      "The All · Renstra · Pengbis team filter to the right of the page title is available to every account (default All). It applies to This week, Target map, the week board, and the numbers in the tab, by the team of the target's responsible Manager. Activities outside targets follow the PIC's home team. Target map cells stay the same, with no team mark. The sidebar ignores the filter.",
+    'Ringkasan eksekutif punya saringan tim sendiri (bawaan Semua): target menurut tim Manager penanggung jawab, activity menurut tim asal PIC. Saat Semua, tabel "Per tim" membandingkan kedua tim dalam jumlah (bukan persentase).':
+      'The Executive summary has its own team filter (default All): targets by the responsible Manager\'s team, activities by the PIC\'s home team. With All selected, the "By team" table compares both teams in raw counts (not percentages).',
     // ---- 04/12/2026: dua Manager dan tim (spec dua-manager-tim, sesi 2) ----
     'Tim': 'Team',
     'Tanpa tim': 'No team',
@@ -1534,6 +1549,19 @@
     [/\. Klik untuk mengisi\./g, '. Click to fill in.'],
   ];
   const PH0 = [
+    // saringan tim (sesi 3)
+    [/^Dari (.+) \(Manager( .+)?\)$/, 'From $1 (Manager$2)'],
+    [/^Target (M\d\d.*?) tercapai$/, 'Target $1 achieved'],
+    [/^(\d+) dari (\d+)$/, '$1 of $2'],
+    [/^Hanya (.+) ✕$/, 'Only $1 ✕'],
+    [/^Belum ada target tim (\S+) minggu ini untuk (.+)\.$/, 'No Team $1 targets this week yet for $2.'],
+    [/^Belum ada target tim (\S+) (M\d\d.*?) untuk (.+)\.$/, 'No Team $1 targets in $2 yet for $3.'],
+    [/^Tidak ada target tim (\S+) (M\d\d.*?) untuk (.+)\.$/, 'No Team $1 targets in $2 for $3.'],
+    [/^Belum ada target tim (\S+) dalam rentang ini\.$/, 'No Team $1 targets in this range yet.'],
+    [/(\d+) activity tim (\S+) di semua portofolio\./g, '$1 Team $2 activities across all portfolios.'],
+    [/(\d+) activity tim (\S+) di /g, '$1 Team $2 activities in '],
+    [/(\d+) activity Anda di semua portofolio\./g, '$1 of your activities across all portfolios.'],
+    [/(\d+) activity Anda di /g, '$1 of your activities in '],
     // ---- dua Manager dan tim ----
     [/^Manager (.+?) memberi activity ke (.+?) \(tim (.+?)\): /, 'Manager $1 assigned work to $2 ($3 team): '],
     [/^Manager (.+) memberi activity ke (.+)$/, 'Manager $1 assigned work to $2'],
@@ -1595,8 +1623,9 @@
         }[a],
     ],
     [
-      /^Target (M\d\d(?: \d{4})?): (?:(\d+) dari (\d+) tercapai|belum ada target)/,
-      (m, w, a, b) => 'Target ' + w + ': ' + (a ? a + ' of ' + b + ' achieved' : 'no targets yet'),
+      /^(Tim \S+ · )?Target (M\d\d(?: \d{4})?): (?:(\d+) dari (\d+) tercapai|belum ada target)/,
+      (m, p, w, a, b) =>
+        (p ? 'Team ' + p.slice(4) : '') + 'Target ' + w + ': ' + (a ? a + ' of ' + b + ' achieved' : 'no targets yet'),
     ],
     [
       /minggu lalu (\d+) dari (\d+) tercapai \((\d+) dibawa, (\d+) tidak(?:, (\d+) perlu keputusan)?\)/,
