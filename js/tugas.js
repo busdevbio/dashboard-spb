@@ -414,6 +414,15 @@ function tgOpts(prog, sel, hanyaProg) {
   );
 }
 // ---- form Tambah / Ubah tugas (satu layar) ----
+// baris aksi kotak "Ditutup": review (kiri) + Hapus tugas (kanan, terpisah dari aksi utama)
+function aksiTutup(t) {
+  const rev =
+      t.review === 'menunggu' && can.review()
+        ? '<button class="btn" type="button" data-fr="ok">✓ Sudah oke</button><button class="btn g" type="button" data-fr="back">↩ Belum oke</button>'
+        : '',
+    hap = can.hapus(t) ? '<button class="btn d sm tbhapus" type="button" id="fHapus">Hapus tugas</button>' : '';
+  return rev || hap ? `<div class="row tbact">${rev}${hap}</div>` : '';
+}
 function openTask(id, pre) {
   const t = id ? tAny(id) : null;
   if (id && !t) return;
@@ -467,7 +476,7 @@ function openTask(id, pre) {
     pendingPic = t && (S.req || []).some((r) => r.jenis === 'pic' && r.task === t.id && r.status === 'menunggu');
   let info = '';
   if (t && !open)
-    info = `<div class="tutupbox"><p><b>Ditutup ${dmy(tglTutup(t))}</b> oleh ${esc(uName(t.ditutupOleh))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span> · ${t.review === 'ok' ? 'Sudah oke' + (t.reviewOleh ? ' (' + esc(uName(t.reviewOleh)) + ')' : '') : '<b class="warnc">Menunggu review Manager</b>'}</p>${t.catatanTutup ? `<p>Catatan: ${esc(t.catatanTutup)}</p>` : ''}${linkOk(t.tautanTutup) ? `<p><a href="${esc(t.tautanTutup)}" target="_blank" rel="noopener">↗ Link hasil</a></p>` : ''}${t.review === 'menunggu' && can.review() ? '<div class="row"><button class="btn" type="button" data-fr="ok">✓ Sudah oke</button><button class="btn g" type="button" data-fr="back">↩ Belum oke</button></div>' : ''}${can.hapus(t) ? '<div class="row"><button class="btn d sm" type="button" id="fHapus">Hapus tugas</button></div>' : ''}</div>`;
+    info = `<div class="tutupbox"><p><b>Ditutup ${dmy(tglTutup(t))}</b> oleh ${esc(uName(t.ditutupOleh))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span> · ${t.review === 'ok' ? 'Sudah oke' + (t.reviewOleh ? ' (' + esc(uName(t.reviewOleh)) + ')' : '') : '<b class="warnc">Menunggu review Manager</b>'}</p>${t.catatanTutup ? `<p>Catatan: ${esc(t.catatanTutup)}</p>` : ''}${linkOk(t.tautanTutup) ? `<p><a href="${esc(t.tautanTutup)}" target="_blank" rel="noopener">↗ Link hasil</a></p>` : ''}${aksiTutup(t)}</div>`;
   modal(
     `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah tugas')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
