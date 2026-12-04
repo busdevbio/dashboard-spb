@@ -97,7 +97,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   ok(
     'Ringkasan: kalimat utama target minggu ini & minggu lalu',
     hl.startsWith(
-      `Target ${mg}: ${A.tc} dari ${A.y} tercapai · minggu lalu ${AL.tc} dari ${AL.y} tercapai (${AL.d} dibawa, ${AL.t} tidak${AL.p ? ', ' + AL.p + ' perlu keputusan' : ''})`,
+      `Target ${mg}: ${A.tc} dari ${A.y} tercapai · minggu lalu ${AL.tc} dari ${AL.y} tercapai (${AL.d} dilanjutkan, ${AL.t} tidak tercapai${AL.p ? ', ' + AL.p + ' perlu keputusan' : ''})`,
     ) && /· \d+ activity open · \d+ dieskalasi\.$/.test(hl),
     hl,
   );
@@ -108,7 +108,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
       /^Kendala ?\d+ · \d+ > 5 hari kerja/.test(kp[0]) && (await p.$$('.kpis .kp:first-child svg.flag')).length === 1 &&
       /^Lewat deadline \d+ · \d+ > 3 hari/.test(kp[1]) &&
       kp[2].includes(`Progres target minggu ini ${A.tc} / ${A.y} tercapai`) &&
-      kp[2].includes(`dibawa ${AL.d} · tidak ${AL.t} · perlu keputusan ${AL.p}`) &&
+      kp[2].includes(`dilanjutkan ${AL.d} · tidak tercapai ${AL.t} · perlu keputusan ${AL.p}`) &&
       /^Arahan belum ditindaklanjuti/.test(kp[3]),
     kp,
   );
@@ -181,17 +181,17 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   ok(
     'Bahan rakor: angka sama (minggu lalu & minggu ini)',
     rk.includes(
-      `${AL.tc} dari ${AL.y} target tercapai · ${AL.d} dibawa · ${AL.t} tidak tercapai · ${AL.p} perlu keputusan`,
+      `${AL.tc} dari ${AL.y} target tercapai · ${AL.d} dilanjutkan · ${AL.t} tidak tercapai · ${AL.p} perlu keputusan`,
     ) && rk.includes(`${A.tc} dari ${A.y} target tercapai`),
   );
   ok(
     'Bahan rakor: hasil per target (otomatis/ditandai, dibawa ke, tidak tercapai + catatan, perlu keputusan)',
     /Tercapai otomatis/.test(rk) &&
       /Tercapai, ditandai Akhmad Kunio/.test(rk) &&
-      /Dibawa ke 1\.1\/M\d\d/.test(rk) &&
+      /Dilanjutkan ke 1\.1\/M\d\d/.test(rk) &&
       /Tidak tercapai; Mitra belum sepakat/.test(rk) &&
       /Perlu keputusan/.test(rk) &&
-      /dibawa 2×/.test(rk),
+      /dilanjutkan 2 kali/.test(rk),
     rk.slice(0, 900),
   );
   await p.keyboard.press('Escape');
@@ -288,7 +288,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
       /Hanya Manager/.test(v) &&
       /Tercapai kapan saja/.test(v) &&
       /Keputusan akhir minggu/.test(v) &&
-      /Bawa ke minggu depan/.test(v) &&
+      /Lanjutkan ke minggu depan/.test(v) &&
       /◆ Milestone/.test(v) &&
       /Membuat, mengubah, dan menghapus target mingguan/.test(v),
   );
@@ -303,7 +303,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   const att2 = await p.$$eval('.att li', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ')));
   ok(
     'target dibawa 3× muncul paling atas',
-    /^1\.2\/M\d\d .*Dibawa 3×/.test(att2.find((x) => /\/M\d\d/.test(x)) || ''),
+    /^1\.2\/M\d\d .*Dilanjutkan 3 kali/.test(att2.find((x) => /\/M\d\d/.test(x)) || ''),
     att2,
   );
   ok('VP: Penugasan dari Anda tetap di kolom kanan', /Penugasan dari Anda/.test(await vt(p)));
@@ -431,7 +431,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   kt = await vt(p);
   ok(
     'PIC tugas yang dipindah karena target dibawa: info',
-    /Rekonsiliasi volume PLTU Jeranjang.*activity dipindah ke 1\.1\/M\d\d karena target 1\.1\/M\d\d dibawa/.test(kt),
+    /Rekonsiliasi volume PLTU Jeranjang.*activity dipindah ke 1\.1\/M\d\d karena target 1\.1\/M\d\d dilanjutkan/.test(kt),
     kt.slice(0, 800),
   );
   ok('PIC target tercapai (otomatis): info', /Target 1\.5\/M\d\d tercapai otomatis/.test(kt));
@@ -446,7 +446,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   kt = await vt(p);
   ok(
     `Jumat: "${A.p} target belum tercapai minggu ini"`,
-    kt.includes(`${A.p} target belum tercapai minggu ini`) && kt.includes('Bawa ke minggu depan atau tutup sebagai tidak tercapai.'),
+    kt.includes(`${A.p} target belum tercapai minggu ini`) && kt.includes('Lanjutkan ke minggu depan atau tetapkan tidak tercapai.'),
     kt.slice(0, 600),
   );
   ok(
@@ -461,8 +461,8 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     await sql('select count(*)::int n from target_mingguan where hasil is null and minggu < $1', [seninDepan])
   )[0].n;
   ok(
-    `Senin: "${perlu} target minggu … perlu diputuskan" + "Bawa atau tutup"`,
-    new RegExp(`${perlu} target minggu (lalu|sebelumnya) perlu diputuskanBawa atau tutup sebagai tidak tercapai`).test(kt),
+    `Senin: "${perlu} target minggu … perlu diputuskan" + "Lanjutkan atau tetapkan"`,
+    new RegExp(`${perlu} target minggu (lalu|sebelumnya) perlu diputuskanLanjutkan atau tetapkan tidak tercapai`).test(kt),
     kt.slice(0, 600),
   );
   ok(

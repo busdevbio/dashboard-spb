@@ -25,7 +25,7 @@ function rsPerhatian(k) {
   };
   TA.filter((x) => x.kaliDibawa >= 3 && (!x.hasil || x.minggu >= mi))
     .sort((a, b) => b.kaliDibawa - a.kaliDibawa || urutTarget(a, b))
-    .forEach((x) => tg(x, `Dibawa ${x.kaliDibawa}× · ${stgName(statusTarget(x))}`));
+    .forEach((x) => tg(x, `Dilanjutkan ${x.kaliDibawa} kali · ${stgName(statusTarget(x))}`));
   TA.filter((x) => x.minggu === ml && x.hasil === 'tidak_tercapai')
     .sort(urutTarget)
     .forEach((x) => tg(x, `Tidak tercapai ${mgLabel(x.minggu)}${x.catatanEval ? ': ' + x.catatanEval : ''}`));
@@ -120,7 +120,9 @@ function vStrategis(v) {
       .filter(Boolean)
       .sort()[0];
   // kalimat utama; bagian eskalasi, minggu lalu, dan milestone hilang bila 0
-  const lalu = [AL.d + ' dibawa', AL.t + ' tidak', AL.p ? AL.p + ' perlu keputusan' : ''].filter(Boolean).join(', ');
+  const lalu = [AL.d + ' dilanjutkan', AL.t + ' tidak tercapai', AL.p ? AL.p + ' perlu keputusan' : '']
+    .filter(Boolean)
+    .join(', ');
   const head =
     [
       (k ? 'Tim ' + timName(k) + ' · ' : '') +
@@ -180,7 +182,7 @@ function vStrategis(v) {
     .sort((a, b) => b.d.localeCompare(a.d))
     .slice(0, 8);
   v.innerHTML = `${tops().some((g) => can.arahan(g.id)) && !staff(me) ? '<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btn y" type="button" data-arahan>+ Beri arahan</button><button class="btn" type="button" data-asg>+ Beri activity</button><button class="btn g" type="button" data-cmp>+ Kirim pesan</button><button class="btn g" type="button" data-rakor>Bahan rakor</button></div>' : ''}<p class="headline">${esc(head)}</p>
-<div class="kpis k4"><div class="kp${kd.length ? ' alert' : ''}"><span>Kendala ${bendera()}</span><b>${kd.length}<small> · ${kd5} &gt; 5 hari kerja</small></b></div><div class="kp${lt.length ? ' alert' : ''}"><span>Lewat deadline</span><b>${lt.length}<small> · ${lt3} &gt; 3 hari</small></b></div><div class="kp"><span>Progres target minggu ini</span><b>${A.tc}<small> / ${A.y} tercapai</small></b>${AL.y ? `<small class="note">minggu lalu: dibawa ${AL.d} · tidak ${AL.t} · perlu keputusan ${AL.p}</small>` : ''}</div><div class="kp"><span>Arahan belum ditindaklanjuti</span><b>${N.length}</b>${old ? `<small class="note">tertua ${dd(old, td)} hari</small>` : ''}</div></div>
+<div class="kpis k4"><div class="kp${kd.length ? ' alert' : ''}"><span>Kendala ${bendera()}</span><b>${kd.length}<small> · ${kd5} &gt; 5 hari kerja</small></b></div><div class="kp${lt.length ? ' alert' : ''}"><span>Lewat deadline</span><b>${lt.length}<small> · ${lt3} &gt; 3 hari</small></b></div><div class="kp"><span>Progres target minggu ini</span><b>${A.tc}<small> / ${A.y} tercapai</small></b>${AL.y ? `<small class="note">minggu lalu: dilanjutkan ${AL.d} · tidak tercapai ${AL.t} · perlu keputusan ${AL.p}</small>` : ''}</div><div class="kp"><span>Arahan belum ditindaklanjuti</span><b>${N.length}</b>${old ? `<small class="note">tertua ${dd(old, td)} hari</small>` : ''}</div></div>
 ${!k && (S.tim || []).length ? rsPerTim() : ''}
 <div class="two"><div class="stackv"><div class="panel"><h2>Perlu perhatian atau keputusan</h2><ul class="att">${
     att
@@ -349,7 +351,7 @@ ${
   ss
     .map((s, i) => {
       const a = S.tasks.filter((t) => t.subgrup === s.id);
-      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b><div class="p">${s.deskripsi ? esc(s.deskripsi) + ' · ' : ''}${s.pj ? 'Penanggung jawab ' + esc(uName(s.pj)) + ' · ' : ''}${s.target ? ' · target ' + dmy(s.target) : ''} · ${a.filter(isOpen).length} activity open · ${pct(a)}% selesai</div></div><div class="acts">${mgr ? `<button class="btn g sm" type="button" data-naik="${esc(s.id)}" aria-label="Naikkan ${esc(s.kode)}" title="Naikkan" ${i ? '' : 'disabled'}>↑</button><button class="btn g sm" type="button" data-turun="${esc(s.id)}" aria-label="Turunkan ${esc(s.kode)}" title="Turunkan" ${i < ss.length - 1 ? '' : 'disabled'}>↓</button>` : ''}${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
+      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b><div class="p">${[s.deskripsi ? esc(s.deskripsi) : '', s.pj ? 'Penanggung jawab ' + esc(uName(s.pj)) : '', s.target ? 'target ' + dmy(s.target) : '', a.filter(isOpen).length + ' activity open', pct(a) + '% selesai'].filter(Boolean).join(' · ')}</div></div><div class="acts">${mgr ? `<button class="btn g sm" type="button" data-naik="${esc(s.id)}" aria-label="Naikkan ${esc(s.kode)}" title="Naikkan" ${i ? '' : 'disabled'}>↑</button><button class="btn g sm" type="button" data-turun="${esc(s.id)}" aria-label="Turunkan ${esc(s.kode)}" title="Turunkan" ${i < ss.length - 1 ? '' : 'disabled'}>↓</button>` : ''}${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
     })
     .join('') || '<p class="empty">Belum ada project.</p>'
 }</div>`;
@@ -429,7 +431,7 @@ ${
     : `<div class="g2"><label for="gPj">Penanggung jawab (opsional)<select id="gPj">${userOpts(g?.pj || '', 'Belum ditentukan')}</select></label><label for="gT">Target selesai<input type="date" id="gT" value="${esc(g?.target || '')}"></label></div>`
 }
 <label for="gD">Deskripsi singkat<input id="gD" maxlength="160" value="${esc(g?.deskripsi || '')}"></label><p class="note bad" id="gM"></p>
-<div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gA" ${active || tgAkt ? 'disabled' : ''}>Arsipkan</button>` : ''}</div>${g && active ? `<p class="note">Tidak bisa diarsipkan: masih ada ${active} activity aktif.</p>` : ''}${g && tgAkt ? `<p class="note">Tidak bisa diarsipkan: masih ada ${tgAkt} target yang belum tercapai atau diputuskan.</p>` : ''}</form>`,
+<div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gA" ${active || tgAkt ? 'disabled' : ''}>Arsipkan</button>` : ''}</div>${g && active ? `<p class="note">Tidak dapat diarsipkan: masih ada ${active} activity aktif.</p>` : ''}${g && tgAkt ? `<p class="note">Tidak dapat diarsipkan: masih ada ${tgAkt} target yang belum tercapai atau diputuskan.</p>` : ''}</form>`,
     (b) => {
       b.querySelector('#gA')?.addEventListener('click', () => {
         g.arsip = true;
@@ -533,7 +535,7 @@ function vUsers(v) {
       tg.disabled = true;
       try {
         await DB.admin('set_aktif', { id: u.id, aktif: to });
-        toast(u.nama + (to ? ' diaktifkan.' : ' dinonaktifkan dan tidak bisa login.'));
+        toast(u.nama + (to ? ' diaktifkan.' : ' dinonaktifkan dan tidak dapat login.'));
         DB.refresh();
       } catch (err) {
         toast(err.message);
@@ -568,7 +570,7 @@ function editUser(id) {
       ([k]) => k !== 'admin' || u?.role === 'admin',
     )
       .map(([k, l]) => `<option value="${k}"${(u?.role || 'anggota') === k ? ' selected' : ''}>${l}</option>`)
-      .join('')}</select></label>${lastSA ? '<p class="note">Super Admin terakhir tidak bisa diubah rolenya.</p>' : ''}
+      .join('')}</select></label>${lastSA ? '<p class="note">Super Admin terakhir tidak dapat diubah rolenya.</p>' : ''}
 <label for="uT">Tim<select id="uT"><option value="">Tanpa tim</option>${(S.tim || [])
       .map((x) => `<option value="${esc(x.id)}"${u?.tim === x.id ? ' selected' : ''}>${esc(x.nama)}</option>`)
       .join('')}</select></label>
@@ -680,7 +682,7 @@ function vAkses(v) {
       [
         'Memberi arahan dan activity langsung ke tim (memilih PIC dan deadline).',
         'Mengalihkan PIC activity yang ia berikan.',
-        'Memantau Ringkasan eksekutif dan memutuskan isu yang dibawa Manager.',
+        'Memantau Ringkasan eksekutif dan memutuskan isu yang diajukan Manager.',
       ],
       'Tidak menilai hasil activity: semua activity yang ditutup dinilai Manager.',
     ],
@@ -692,7 +694,7 @@ function vAkses(v) {
       [
         'Menerjemahkan arahan VP, Direksi, dan rakor menjadi activity paling lambat 2 hari kerja, lalu menunjuk PIC.',
         'Memberi activity ke anggota tim mana pun (lintas tim: Manager tim asal anggota itu mendapat info di Kotak masuk), mengalihkan PIC, dan rebaseline.',
-        'Menetapkan target mingguan di portofolio dan project mana pun (wajib Outcome, PIC, dan Manager penanggung jawab; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.',
+        'Menetapkan target mingguan di portofolio dan project mana pun (wajib Outcome, PIC, dan Manager penanggung jawab; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: lanjutkan ke minggu depan atau tidak tercapai.',
         'Menilai activity yang ia berikan, serta activity yang dibuat sendiri atau diberikan VP kepada anggota timnya: ✓ Terima atau ↩ Kembalikan dengan catatan, paling lambat 1 hari kerja.',
         'Memutuskan permintaan pengalihan PIC untuk activity yang ia berikan atau milik anggota timnya.',
         'Menangani eskalasi anggota timnya (lewat deadline lebih dari 3 hari, kendala lebih dari 5 hari kerja) dan memimpin rakor dengan Bahan rakor.',
@@ -724,7 +726,7 @@ function vAkses(v) {
         'Membuat activity untuk dirinya sendiri (PIC otomatis dirinya), dikaitkan ke target mingguan bila ada.',
         'Menggeser deadline bila perlu; setiap pergeseran tercatat dan deadline awal tetap disimpan.',
         'Menandai kendala beserta bantuan yang dibutuhkan.',
-        'Menutup activity: Selesai atau Tidak bisa diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.',
+        'Menyelesaikan activity: Selesai atau Tidak dapat diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.',
         'Mengajukan pengalihan PIC ke Manager bila perlu.',
       ],
       'Tidak memberi activity ke rekan. Butuh bantuan rekan: tulis di kendala.',
@@ -735,7 +737,7 @@ function vAkses(v) {
       '–',
       'Hanya melihat',
       ['Melihat Ringkasan eksekutif, target mingguan, Peta target, dan riwayat.'],
-      'Tidak bisa mengubah apa pun.',
+      'Tidak dapat mengubah apa pun.',
     ],
   ];
   const R = [
@@ -759,7 +761,7 @@ function vAkses(v) {
       N,
     ],
     [
-      'Menutup activity (Selesai / Tidak bisa)',
+      'Menyelesaikan activity (Selesai / Tidak dapat diselesaikan)',
       G('Semua activity'),
       G('Semua activity'),
       G('Activity yang ia berikan'),
@@ -768,7 +770,7 @@ function vAkses(v) {
     ],
     ['Menilai activity yang ditutup (✓ / ↩)', Y, N, N, N, N],
     ['Membuat, mengubah, dan menghapus target mingguan', Y, N, N, N, N],
-    ['Menandai target tercapai dan keputusan akhir minggu (bawa / tidak tercapai)', Y, N, N, N, N],
+    ['Menandai target tercapai dan keputusan akhir minggu (lanjutkan / tidak tercapai)', Y, N, N, N, N],
     ['Mengaitkan activity ke target', Y, N, G('Activity yang ia berikan'), G('Activity miliknya'), N],
     ['Rebaseline', Y, N, N, N, N],
     ['Mencatat arahan', Y, Y, Y, Y, N],
@@ -786,7 +788,7 @@ function vAkses(v) {
   ];
   const A = [
     [
-      'Activity ditutup (Selesai atau Tidak bisa)',
+      'Activity ditutup (Selesai atau Tidak dapat diselesaikan)',
       'Manager pemberi activity menilai ✓ Terima / ↩ Kembalikan; activity yang dibuat PIC sendiri atau diberikan VP dinilai Manager tim asal PIC',
       '1 hari kerja',
     ],
@@ -820,7 +822,7 @@ function vAkses(v) {
     ],
     [
       'Target belum tercapai di akhir minggu',
-      'Manager (Kotak masuk Manager penanggung jawab): bawa ke minggu depan (activity open ikut pindah) atau tidak tercapai (catatan wajib)',
+      'Manager (Kotak masuk Manager penanggung jawab): lanjutkan ke minggu depan (activity open ikut pindah) atau tidak tercapai (catatan wajib)',
       'Jumat s.d. Senin berikutnya',
     ],
     ['Rebaseline', 'Manager', 'Bila perlu'],
@@ -845,9 +847,9 @@ ${me.role === 'superadmin' ? `<div class="panel" style="margin-bottom:14px"><h2>
         )
         .join('')}</tr>`,
   ).join('')}</tbody></table></div></div>
-<div class="panel"><h2>Aturan target mingguan</h2><ul class="howto"><li><b>Hanya Manager</b> yang membuat, mengubah, menghapus, menandai tercapai, dan memutuskan target. VP dan anggota melihat; anggota mengaitkan activity-nya ke target.</li><li><b>Satu target = satu project, satu minggu</b> (Senin–Jumat), dengan nama target, counterpart dan lokasi (opsional), <b>Outcome</b>, PIC, dan <b>Manager penanggung jawab</b> (bawaan: pembuatnya; dialihkan hanya oleh Manager penanggung jawab saat ini). Keputusan akhir minggu masuk ke Kotak masuk Manager penanggung jawab. Direncanakan paling jauh 8 minggu ke depan.</li><li><b>Tercapai kapan saja</b>: otomatis saat semua activity untuk target itu ditutup dan diterima Manager, atau ditandai Manager. Tercapai otomatis kembali berjalan bila ada activity baru atau activity-nya dibuka lagi.</li><li><b>Keputusan akhir minggu</b> (mulai Jumat, hanya untuk target yang belum tercapai): <b>Bawa ke minggu depan</b> (target baru, activity open ikut pindah, hitungan dibawa n× bertambah) atau <b>Tidak tercapai</b> (catatan wajib). Target minggu lalu yang belum diputuskan muncul di Kotak masuk Manager sampai diputuskan.</li><li><b>◆ Milestone</b> = target penting, boleh sampai 52 minggu ke depan. Centang milestone di activity tidak dipakai lagi.</li><li>Activity tanpa target tetap boleh (rutin, administrasi). Target tidak diberi angka penilaian; yang ditampilkan hanya fakta: tercapai x dari y, dibawa n×.</li></ul></div>
+<div class="panel"><h2>Aturan target mingguan</h2><ul class="howto"><li><b>Hanya Manager</b> yang membuat, mengubah, menghapus, menandai tercapai, dan memutuskan target. VP dan anggota melihat; anggota mengaitkan activity-nya ke target.</li><li><b>Satu target = satu project, satu minggu</b> (Senin–Jumat), dengan nama target, counterpart dan lokasi (opsional), <b>Outcome</b>, PIC, dan <b>Manager penanggung jawab</b> (bawaan: pembuatnya; dialihkan hanya oleh Manager penanggung jawab saat ini). Keputusan akhir minggu masuk ke Kotak masuk Manager penanggung jawab. Direncanakan paling jauh 8 minggu ke depan.</li><li><b>Tercapai kapan saja</b>: otomatis saat semua activity untuk target itu ditutup dan diterima Manager, atau ditandai Manager. Tercapai otomatis kembali berjalan bila ada activity baru atau activity-nya dibuka lagi.</li><li><b>Keputusan akhir minggu</b> (mulai Jumat, hanya untuk target yang belum tercapai): <b>Lanjutkan ke minggu depan</b> (target baru, activity open ikut pindah, hitungan dilanjutkan bertambah) atau <b>Tidak tercapai</b> (catatan wajib). Target minggu lalu yang belum diputuskan muncul di Kotak masuk Manager sampai diputuskan.</li><li><b>◆ Milestone</b> = target penting, boleh sampai 52 minggu ke depan. Centang milestone di activity tidak dipakai lagi.</li><li>Activity tanpa target tetap boleh (rutin, administrasi). Target tidak diberi angka penilaian; yang ditampilkan hanya fakta: tercapai x dari y, dilanjutkan n kali.</li></ul></div>
 <div class="panel"><h2>Siapa memutuskan apa</h2><div class="scroll"><table class="tkr"><thead><tr><th>Kejadian</th><th>Yang memutuskan</th><th>Batas waktu</th></tr></thead><tbody>${A.map((a) => `<tr><td>${a[0]}</td><td data-l="Yang memutuskan">${a[1]}</td><td class="nw" data-l="Batas waktu">${a[2]}</td></tr>`).join('')}</tbody></table></div></div></div>
-<div class="stackv"><div class="panel"><h2>Ritme kerja</h2><ul class="howto"><li><b>Setiap pagi</b>: buka Kotak masuk, tangani butir dari atas sampai bersih.</li><li><b>Setiap hari</b>: Manager menilai activity yang ditutup paling lambat 1 hari kerja.</li><li><b>Jumat</b>: anggota tim menutup activity yang selesai, menggeser deadline yang perlu, dan menandai kendala. Manager memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.</li><li><b>Senin, rakor mingguan</b>: dibuka dari Bahan rakor; mulai dari hasil target minggu lalu, lalu target minggu ini, kendala, lewat deadline, dan keputusan yang dibutuhkan. Manager memutuskan target minggu lalu yang belum diputuskan dan memastikan setiap portofolio wajib target punya target minggu ini.</li><li><b>Akhir bulan</b>: Ringkasan eksekutif dan Riwayat dibahas bersama VP.</li><li><b>Awal kuartal</b>: Manager menetapkan target milestone ◆ (boleh sampai 52 minggu ke depan).</li></ul></div>
+<div class="stackv"><div class="panel"><h2>Ritme kerja</h2><ul class="howto"><li><b>Setiap pagi</b>: buka Kotak masuk, tindak lanjuti butir dari atas sampai tuntas.</li><li><b>Setiap hari</b>: Manager menilai activity yang ditutup paling lambat 1 hari kerja.</li><li><b>Jumat</b>: anggota tim menutup activity yang selesai, menggeser deadline yang perlu, dan menandai kendala. Manager memutuskan target yang belum tercapai: lanjutkan ke minggu depan atau tidak tercapai.</li><li><b>Senin, rakor mingguan</b>: dibuka dari Bahan rakor; mulai dari hasil target minggu lalu, lalu target minggu ini, kendala, lewat deadline, dan keputusan yang dibutuhkan. Manager memutuskan target minggu lalu yang belum diputuskan dan memastikan setiap portofolio wajib target punya target minggu ini.</li><li><b>Akhir bulan</b>: Ringkasan eksekutif dan Riwayat dibahas bersama VP.</li><li><b>Awal kuartal</b>: Manager menetapkan target milestone ◆ (boleh sampai 52 minggu ke depan).</li></ul></div>
 <div class="panel"><h2>Tim saat ini</h2><div class="scroll"><table><thead><tr><th>Nama</th><th>Role</th><th>Tim</th></tr></thead><tbody>${P}</tbody></table></div></div>
 <details class="panel"><summary>Catatan teknis untuk pengembang</summary><ul class="howto"><li><b>Database:</b> Supabase (PostgreSQL). Tabel utama: pengguna (+ tim asal di tim), portofolio, program (berisi project), target_mingguan (+ target_riwayat), tugas (+ tugas_riwayat, tugas_riwayat_tenggat, tugas_dilihat), permintaan, arahan, agenda (+ agenda_peserta, agenda_ruangan, ruangan), pesan (+ pesan_penerima, pesan_balasan), tautan, pengaturan, log_aktivitas. View siap pakai: v_tugas, v_target. Semua aksi activity lewat fungsi RPC (tambah_tugas, ubah_tugas, geser_tenggat, set_kendala, hapus_kendala, tutup_tugas, review_tugas) dan target lewat tambah_target, ubah_target, hapus_target, tandai_tercapai, batal_tercapai, putuskan_target (hanya is_manager()); rinciannya di docs/STRUKTUR-DATA.md.</li><li><b>Login:</b> username + password lewat Supabase Auth (password di-hash di server). Supabase mewajibkan alamat email, jadi setiap akun diberi alamat internal otomatis username@domain-unit yang tidak dipakai untuk mengirim email. Akun dibuat dan direset lewat Edge Function admin-pengguna.</li><li><b>Hak akses dan aturan main</b> (PIC terkunci, target mingguan, rebaseline, dan penilaian hanya Manager, catatan wajib saat menutup activity dan saat dikembalikan, tidak ada hapus activity) diperiksa di database lewat RLS, trigger, dan fungsi RPC.</li><li><b>Sinkron:</b> setiap perubahan langsung disimpan; perubahan orang lain masuk otomatis lewat Realtime.</li><li><b>Bot WA (tahap berikutnya):</b> kolom pengguna.no_wa sudah disiapkan; bot memanggil fungsi RPC yang sama dengan sumber = wa.</li></ul></details></div></div>`;
   v.querySelector('#cfS')?.addEventListener('click', () => {
@@ -918,11 +920,11 @@ const PANDUAN = [
     ['tugas'],
     [
       'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir, atau sesuai rentang Dari–Sampai; sisanya di Riwayat).',
-      'Klik kartu untuk membuka form activity. Kendala, Tutup activity, dan penilaian Manager (Terima / Kembalikan) dilakukan dari form itu.',
+      'Klik kartu untuk membuka form activity. Kendala, Selesaikan, dan penilaian Manager (Terima / Kembalikan) dilakukan dari form itu.',
       'Anggota tim hanya melihat activity yang ia kerjakan sendiri (PIC dirinya). Manager, VP, dan Sekretaris VP memilih tim: Semua · Renstra · Pengbis, menurut tim asal PIC. Bawaan Manager = timnya sendiri, VP dan Sekretaris VP = Semua. Activity yang diberikan Manager ke anggota tim lain tampil di tim anggota itu. Pilihan tim berlaku juga di Riwayat dan disimpan di browser ini.',
       'Saringan: Target, tim, Dari–Sampai, dan Saringan lain (cari, project, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.',
       'Kotak kendala dan lewat deadline di sidebar, dan klik nama di Beban kerja, membuka Activity dengan saringan sementara (tanda "Hanya … ✕"). Angka di sidebar selalu semua tim, tidak ikut saringan tim.',
-      'Semua activity yang sudah ditutup: Selesai dan Tidak bisa, yang sudah diterima maupun yang menunggu review.',
+      'Semua activity yang sudah ditutup: Selesai dan Tidak dapat diselesaikan, yang sudah diterima maupun yang menunggu review.',
     ],
   ],
   [
@@ -996,7 +998,7 @@ const PANDUAN = [
     'Aktivitas',
     ['aktivitas'],
     [
-      'Jejak siapa mengubah apa, tersimpan di server dan tidak bisa diubah atau dihapus pengguna. Ditampilkan 300 terakhir.',
+      'Jejak siapa mengubah apa, tersimpan di server dan tidak dapat diubah atau dihapus pengguna. Ditampilkan 300 terakhir.',
     ],
   ],
   [

@@ -76,7 +76,7 @@ function hasilTargetTeks(x) {
     return x.otomatis ? 'Tercapai otomatis (semua activity diterima)' : 'Tercapai, ditandai ' + uName(x.evalOleh);
   if (x.hasil === 'dibawa') {
     const b = dibawaKe(x);
-    return 'Dibawa' + (b ? ' ke ' + kodeTarget(b) : '');
+    return 'Dilanjutkan' + (b ? ' ke ' + kodeTarget(b) : '');
   }
   if (x.hasil === 'tidak_tercapai') return 'Tidak tercapai';
   return statusTarget(x) === 'perlu_keputusan' ? 'Perlu keputusan' : stgName(statusTarget(x));
@@ -114,15 +114,15 @@ function rakor() {
   };
   tgSec(
     'Hasil target minggu lalu (' + mgLabel(R.ml) + ')',
-    `${R.AL.tc} dari ${R.AL.y} target tercapai · ${R.AL.d} dibawa · ${R.AL.t} tidak tercapai · ${R.AL.p} perlu keputusan`,
+    `${R.AL.tc} dari ${R.AL.y} target tercapai · ${R.AL.d} dilanjutkan · ${R.AL.t} tidak tercapai · ${R.AL.p} perlu keputusan`,
     R.tgL,
     (x) =>
-      `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — ${hasilTargetTeks(x)}${x.catatanEval ? '; ' + x.catatanEval : ''}${x.kaliDibawa ? '; dibawa ' + x.kaliDibawa + '×' : ''}`,
+      `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — ${hasilTargetTeks(x)}${x.catatanEval ? '; ' + x.catatanEval : ''}${x.kaliDibawa ? '; dilanjutkan ' + x.kaliDibawa + ' kali' : ''}`,
   );
   tgSec('Target minggu ini (' + mgLabel(R.mi) + ')', `${R.AI.tc} dari ${R.AI.y} target tercapai`, R.tgI, (x) => {
     const A = tugasTarget(x.id),
       k = A.filter(adaKendala).length;
-    return `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — PIC ${uName(x.pic)}; ${A.filter(selesaiOk).length}/${A.length} activity diterima${k ? '; 🚩 ' + k : ''}${x.kaliDibawa ? '; dibawa ' + x.kaliDibawa + '×' : ''}; ${x.hasil === 'tercapai' ? hasilTargetTeks(x) : 'belum tercapai'}`;
+    return `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — PIC ${uName(x.pic)}; ${A.filter(selesaiOk).length}/${A.length} activity diterima${k ? '; 🚩 ' + k : ''}${x.kaliDibawa ? '; dilanjutkan ' + x.kaliDibawa + ' kali' : ''}; ${x.hasil === 'tercapai' ? hasilTargetTeks(x) : 'belum tercapai'}`;
   });
   R.grp.forEach((x) => {
     const st = `${x.n} project · ${x.nOpen} activity open · 🚩 ${x.nKd} · lewat ${x.nLt}`;
@@ -131,7 +131,7 @@ function rakor() {
         'Selesai & diterima 7 hari terakhir',
         x.done.map(
           (t) =>
-            `${tcode(t)} ${t.judul} — ${pic(t)}${t.hasilTutup === 'tidak_bisa' ? ' (tidak bisa)' : ''}${t.catatanTutup ? '; ' + t.catatanTutup : ''}`,
+            `${tcode(t)} ${t.judul} — ${pic(t)}${t.hasilTutup === 'tidak_bisa' ? ' (tidak dapat diselesaikan)' : ''}${t.catatanTutup ? '; ' + t.catatanTutup : ''}`,
         ),
       ],
       [
@@ -256,7 +256,7 @@ function lapSlides(uids, from, to) {
     .sort((a, b) => (a.tenggat || '9').localeCompare(b.tenggat || '9'));
   const doneRow = (t) => {
     const lt = base(t) && tglTutup(t) > base(t) ? dd(base(t), tglTutup(t)) : 0;
-    return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span>${team ? esc(uName(t.pic)) + ' · ' : ''}ditutup ${dmy(tglTutup(t))} · ${lt ? 'telat ' + lt + ' hari dari deadline awal' : 'tepat waktu'}</span></td><td class="nw">${hasilName(t.hasilTutup)}<br><span class="${t.review === 'ok' ? '' : 'bad'}">${t.review === 'ok' ? 'Diterima' : 'Menunggu review'}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td></tr>`;
+    return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span>${team ? esc(uName(t.pic)) + ' · ' : ''}ditutup ${dmy(tglTutup(t))} · ${lt ? 'terlambat ' + lt + ' hari dari deadline awal' : 'tepat waktu'}</span></td><td class="nw">${hasilName(t.hasilTutup)}<br><span class="${t.review === 'ok' ? '' : 'bad'}">${t.review === 'ok' ? 'Diterima' : 'Menunggu review'}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td></tr>`;
   };
   const probRow = (t) =>
     `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${team ? '<br><span>' + esc(uName(t.pic)) + '</span>' : ''}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}${isLate(t) ? '<br>lewat ' + lateDays(t) + ' hari' : ''}</td><td class="kes">${adaKendala(t) ? '🚩 ' + esc(t.alasan) + '<br><span>sejak ' + dmy(tglWIB(t.terhambatSejak)) + '</span>' : '–'}</td></tr>`;
@@ -273,10 +273,10 @@ function lapSlides(uids, from, to) {
   // 1. ringkasan
   S0(
     `Ringkasan · ${nm}`,
-    `<p class="stg"><b>Target tercapai ${AW.tc} dari ${AW.y}</b> · ${esc(mgLabel(senin(from)))}${team ? '' : ' (target dengan PIC ' + esc(D[0].u.nama) + ')'}${AW.y && AW.tc < AW.y ? ` · ${AW.p} belum tercapai${AW.d ? ' · ' + AW.d + ' dibawa' : ''}${AW.t ? ' · ' + AW.t + ' tidak tercapai' : ''}` : ''}</p><div class="skpis">${kartu('Activity open', sum('open'))}${kartu('Ditutup minggu ini', sum('tutup'))}${kartu('🚩 Kendala', sum('kd'), 'bad')}${kartu('Lewat deadline', sum('late'), 'bad')}</div><p class="ssub">Ditutup minggu ini: ${sum('sel')} selesai · ${sum('tb')} tidak bisa diselesaikan.</p>${
+    `<p class="stg"><b>Target tercapai ${AW.tc} dari ${AW.y}</b> · ${esc(mgLabel(senin(from)))}${team ? '' : ' (target dengan PIC ' + esc(D[0].u.nama) + ')'}${AW.y && AW.tc < AW.y ? ` · ${AW.p} belum tercapai${AW.d ? ' · ' + AW.d + ' dilanjutkan' : ''}${AW.t ? ' · ' + AW.t + ' tidak tercapai' : ''}` : ''}</p><div class="skpis">${kartu('Activity open', sum('open'))}${kartu('Ditutup minggu ini', sum('tutup'))}${kartu('🚩 Kendala', sum('kd'), 'bad')}${kartu('Lewat deadline', sum('late'), 'bad')}</div><p class="ssub">Ditutup minggu ini: ${sum('sel')} selesai · ${sum('tb')} tidak dapat diselesaikan.</p>${
       team
         ? tbl(
-            ['Anggota', 'Open', 'Ditutup (Selesai / Tidak bisa)', '🚩', 'Lewat deadline'],
+            ['Anggota', 'Open', 'Ditutup (Selesai / Tidak dapat diselesaikan)', '🚩', 'Lewat deadline'],
             D.map(
               (x) =>
                 `<tr><td><b>${esc(x.u.nama)}</b></td><td class="c">${x.open.length}</td><td class="c">${x.tutup.length} (${x.sel.length} / ${x.tb.length})</td><td class="c ${x.kd.length ? 'bad' : ''}">${x.kd.length}</td><td class="c ${x.late.length ? 'bad' : ''}">${x.late.length}</td></tr>`,
@@ -315,7 +315,7 @@ function lapSlides(uids, from, to) {
           ['Kode', 'Target', 'PIC', 'Outcome'],
           TN.slice(0, 5).map(
             (x) =>
-              `<tr><td class="nw">${esc(kodeTarget(x))}</td><td><b>${esc(x.sasaran)}</b>${x.milestone ? ' <em>◆ Milestone</em>' : ''}${x.kaliDibawa ? ` <em>dibawa ${x.kaliDibawa}×</em>` : ''}</td><td>${esc(uName(x.pic))}</td><td class="kes">${esc(x.selesaiBila)}</td></tr>`,
+              `<tr><td class="nw">${esc(kodeTarget(x))}</td><td><b>${esc(x.sasaran)}</b>${x.milestone ? ' <em>◆ Milestone</em>' : ''}${x.kaliDibawa ? ` <em>dilanjutkan ${x.kaliDibawa} kali</em>` : ''}</td><td>${esc(uName(x.pic))}</td><td class="kes">${esc(x.selesaiBila)}</td></tr>`,
           ),
           '',
         ) +
@@ -487,11 +487,15 @@ function vTim(v) {
     }
   });
   R.filter((r) => r.lt >= 2).forEach((r) =>
-    ins.push(`<b>${esc(r.u.nama)}</b>: ${r.lt} activity lewat deadline. Cek apakah perlu dibantu atau dialihkan.`),
+    ins.push(
+      `<b>${esc(r.u.nama)}</b>: ${r.lt} activity lewat deadline. Periksa apakah perlu dukungan atau pengalihan PIC.`,
+    ),
   );
-  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} activity ada kendala ${bendera()}.`));
+  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} activity memiliki kendala.`));
   R.filter((r) => r.heat.every((x) => x === 0)).forEach((r) =>
-    ins.push(`<b>${esc(r.u.nama)}</b> belum punya activity open 2 minggu ke depan, bisa menerima activity baru.`),
+    ins.push(
+      `<b>${esc(r.u.nama)}</b> belum memiliki activity open dalam 2 minggu ke depan dan dapat menerima activity baru.`,
+    ),
   );
   if (noPic) ins.push(`${noPic} activity open belum punya PIC.`);
   const hc = (n) => (n === 0 ? 'q0' : n <= 3 ? 'q1' : n <= 6 ? 'q2' : 'q3');

@@ -245,7 +245,7 @@ function card(t) {
     kd = adaKendala(t);
   const tg = !open
     ? k === 'selesai'
-      ? (t.hasilTutup === 'tidak_bisa' ? 'tidak bisa ' : 'diterima ') +
+      ? (t.hasilTutup === 'tidak_bisa' ? 'tidak selesai ' : 'diterima ') +
         tglPendek(t.reviewPada ? tglWIB(t.reviewPada) : tglTutup(t))
       : 'ditutup ' + tglPendek(tglTutup(t))
     : late
@@ -304,7 +304,7 @@ function drawTasks() {
   if (TF.layout === 'daftar') {
     const baris = (t) => {
       const x = t.target && tgById(t.target);
-      return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code tk1">${esc(tcode(t))}</td><td class="tk2"><b>${esc(t.judul)}</b></td><td class="tkx">${esc(gById(t.subgrup)?.nama || '')}</td><td class="nw ${x ? 'tk3' : 'tkx'}">${x ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>` : '<span class="note">–</span>'}</td><td class="tk3">${esc(uName(t.pic))}</td><td class="nw tkx">${dmy(t.mulai)}</td><td class="nw tk3 ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c tkp">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c tkp">${adaKendala(t) ? `<span title="${esc(t.alasan)}">${bendera()}</span>` : ''}</td><td class="nw tk3">${kolName(kolomOf(t))}${isOpen(t) ? '' : ' · ' + hasilName(t.hasilTutup)}</td></tr>`;
+      return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code tk1">${esc(tcode(t))}</td><td class="tk2"><b>${esc(t.judul)}</b></td><td class="tkx">${esc(gById(t.subgrup)?.nama || '')}</td><td class="nw ${x ? 'tk3' : 'tkx'}">${x ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>` : '<span class="note">–</span>'}</td><td class="tk3">${esc(uName(t.pic))}</td><td class="nw tkx">${dmy(t.mulai)}</td><td class="nw tk3 ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c tkp">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c tkp">${adaKendala(t) ? `<span title="${esc(t.alasan)}">${bendera()}</span>` : ''}</td><td class="nw tk3">${esc(stTugasTarget(t))}</td></tr>`;
     };
     const urut = (a, b) =>
       tcode(a).localeCompare(tcode(b), undefined, { numeric: true }) ||
@@ -431,7 +431,7 @@ function openTask(id, pre) {
   const t = id ? tAny(id) : null;
   if (id && !t) return;
   if (!t && !anyCreate()) {
-    toast('Role Anda tidak bisa membuat activity.');
+    toast('Role Anda tidak dapat membuat activity.');
     return;
   }
   pre = pre || {};
@@ -493,9 +493,9 @@ ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (b
 <label for="fC">Catatan (opsional)<textarea id="fC" maxlength="4000" ${dis}>${esc(d.catatan)}</textarea></label>
 <label for="fL">Link file (opsional)<input id="fL" type="url" maxlength="400" placeholder="https://..." value="${esc(d.tautan)}" ${dis}></label>${t && linkOk(t.tautan) ? `<p class="note"><a href="${esc(t.tautan)}" target="_blank" rel="noopener">↗ Buka link file</a></p>` : ''}
 ${t && open && adaKendala(t) ? `<p class="kdl">${bendera()} ${esc(t.alasan)} · sejak ${dmy(tglWIB(t.terhambatSejak))} ${can.kendala(t) ? '<button type="button" class="lk" id="fKd">Ubah / teratasi</button>' : ''}</p>` : ''}${t && open && t.reviewCatatan ? `<p class="rvl">↩ Catatan Manager: ${esc(t.reviewCatatan)}</p>` : ''}
-${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatPada))} — terakhir diubah ${esc(uName(t.diubahOleh))} · ${esc(wib(t.diubahPada))}</p>` : ''}
+${t ? `<p class="note">${esc(jejakUbah(t))}</p>` : ''}
 <p class="note bad fmsg" id="fM" role="alert"></p>
-<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? '<button class="btn g" type="button" id="fKd2">${bendera()} Kendala</button>' : ''}${t && can.tutup(t) ? '<button class="btn d" type="button" id="fTutup">Tutup activity</button>' : ''}`}</div></form>`,
+<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? `<button class="btn g" type="button" id="fKd2">${bendera()} Kendala</button>` : ''}${t && can.tutup(t) ? '<button class="btn d tok" type="button" id="fTutup">Selesaikan</button>' : ''}`}</div></form>`,
     (b) => {
       const q = (s) => b.querySelector(s),
         fJ = q('#fJ'),
@@ -641,29 +641,29 @@ function openKendala(id) {
   );
 }
 
-// ---- pop-up Tutup tugas ----
+// ---- pop-up Selesaikan activity (tutup_tugas: Selesai / Tidak dapat diselesaikan) ----
 function openTutup(id) {
   const t = tAny(id);
   if (!t || !can.tutup(t)) return;
   const mPic = S.users.some((u) => u.id === t.pic && u.aktif && u.role === 'superadmin' && u.eskalasi);
   modal(
     `<form id="xF" novalidate>${head('Tutup activity ' + tcode(t))}<p class="note">${esc(t.judul)}</p>
-<fieldset class="hasil"><legend>Hasil</legend><label class="ck"><input type="radio" name="xH" value="selesai" checked> Selesai</label><label class="ck"><input type="radio" name="xH" value="tidak_bisa"> Tidak bisa diselesaikan</label></fieldset>
+<fieldset class="hasil"><legend>Hasil</legend><label class="ck"><input type="radio" name="xH" value="selesai" checked> Selesai</label><label class="ck"><input type="radio" name="xH" value="tidak_bisa"> Tidak dapat diselesaikan</label></fieldset>
 <label for="xC"><span>Catatan <span class="note" id="xCn">(wajib: hasil yang dicapai)</span></span><textarea id="xC" maxlength="2000" placeholder="Hasil, kesimpulan, atau tindak lanjut"></textarea></label>
 <label for="xL"><span>Link <span class="note">(opsional)</span></span><input id="xL" type="url" maxlength="400" placeholder="https://..."></label>
 <p class="note">${mPic ? 'Activity milik Manager langsung diterima.' : 'Setelah ditutup, activity masuk Menunggu review dan dinilai Manager.'}</p>
 <p class="note bad fmsg" role="alert"></p>
-<div class="row act"><button class="btn" type="submit">Tutup activity</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
+<div class="row act"><button class="btn" type="submit">Tutup</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const h = () => b.querySelector('input[name=xH]:checked').value,
         sync = () => {
           const tb = h() === 'tidak_bisa';
           b.querySelector('.fmsg').textContent = '';
           b.querySelector('#xCn').textContent = tb
-            ? '(wajib: alasan tidak bisa diselesaikan)'
+            ? '(wajib: alasan tidak dapat diselesaikan)'
             : '(wajib: hasil yang dicapai)';
           b.querySelector('#xC').placeholder = tr(
-            tb ? 'Alasan activity tidak bisa diselesaikan' : 'Hasil, kesimpulan, atau tindak lanjut',
+            tb ? 'Alasan activity tidak dapat diselesaikan' : 'Hasil, kesimpulan, atau tindak lanjut',
           );
         };
       b.querySelectorAll('input[name=xH]').forEach((x) => (x.onchange = sync));
@@ -676,8 +676,8 @@ function openTutup(id) {
         if (!c) {
           m.textContent =
             h() === 'tidak_bisa'
-              ? 'Catatan (alasan) wajib diisi bila activity tidak bisa diselesaikan.'
-              : 'Catatan (hasil) wajib diisi saat menutup activity.';
+              ? 'Catatan (alasan) wajib diisi bila activity tidak dapat diselesaikan.'
+              : 'Catatan (hasil) wajib diisi saat menyelesaikan activity.';
           b.querySelector('#xC').focus();
           return;
         }
@@ -689,12 +689,12 @@ function openTutup(id) {
           b,
           'tutup_tugas',
           { p_id: t.id, p_hasil: h(), p_catatan: c, p_tautan: l },
-          'menutup activity (' + hasilName(h()) + ')',
+          'menyelesaikan activity (' + hasilName(h()) + ')',
           t.judul,
           (r) =>
             r && r.review === 'ok'
-              ? 'Activity ditutup dan langsung diterima.'
-              : 'Activity ditutup. Menunggu review Manager.',
+              ? 'Activity diselesaikan dan langsung diterima.'
+              : 'Activity diselesaikan. Menunggu review Manager.',
         );
       };
     },

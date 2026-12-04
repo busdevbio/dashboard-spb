@@ -102,6 +102,15 @@ const uName = (id) => {
   const u = uById(id);
   return u ? u.nama : 'Belum ditentukan';
 };
+// baris jejak di form activity: "Dibuat oleh X · waktu", ditambah "diubah terakhir oleh Y · waktu" hanya bila
+// activity pernah diubah sesudah dibuat (waktu berbeda pada tingkat menit)
+const jejakUbah = (t) => {
+  const a = 'Dibuat' + (uById(t.dibuatOleh) ? ' oleh ' + uName(t.dibuatOleh) : '') + ' · ' + wib(t.dibuatPada);
+  if (!t.diubahPada || wib(t.diubahPada) === wib(t.dibuatPada)) return a;
+  return (
+    a + ' — diubah terakhir' + (uById(t.diubahOleh) ? ' oleh ' + uName(t.diubahOleh) : '') + ' · ' + wib(t.diubahPada)
+  );
+};
 // nama pendek (kartu target, tabel tugas): nama depan; + inisial kata kedua bila nama depan dipakai pengguna lain
 const uPendek = (id) => {
   const u = uById(id);
@@ -225,7 +234,7 @@ const kolomOf = (t) =>
       : 'selesai';
 const kolName = (k) => (KOL.find((x) => x[0] === k) || KOL[1])[1];
 const adaKendala = (t) => isOpen(t) && !!t.terhambatSejak && !!String(t.alasan || '').trim();
-const hasilName = (h) => (h === 'tidak_bisa' ? 'Tidak bisa' : 'Selesai');
+const hasilName = (h) => (h === 'tidak_bisa' ? 'Tidak dapat diselesaikan' : 'Selesai');
 // semua tugas (open dan closed) ada di S.tasks
 const semuaT = () => S.tasks;
 const tAny = (id) => S.tasks.find((t) => t.id === id);
@@ -314,7 +323,7 @@ const mgrTimKetat = (id) => {
 };
 // penerima butir per jenis (spec §2):
 //  review   → Manager pemberi activity; inisiatif sendiri / dari VP / pemberi bukan Manager → Manager tim asal PIC
-//            (VP tidak bisa menilai di server: activity dari VP dinilai Manager, spec penyederhanaan A6)
+//            (VP tidak dapat menilai di server: activity dari VP dinilai Manager, spec penyederhanaan A6)
 //  eskalasi → Manager tim asal PIC (tembusan: lihat tembusanEsk)
 //  pic      → pengalihan PIC: Manager pemberi activity + Manager tim asal PIC
 //  lintas   → info penugasan lintas tim: Manager tim asal PIC selain pemberi (hanya bila PIC punya tim)
@@ -498,7 +507,7 @@ const STG = [
   ['berjalan', 'Berjalan'],
   ['perlu_keputusan', 'Perlu keputusan'],
   ['tercapai', 'Tercapai'],
-  ['dibawa', 'Dibawa'],
+  ['dibawa', 'Dilanjutkan'],
   ['tidak_tercapai', 'Tidak tercapai'],
 ];
 // status target (sama dengan v_target.status): hasil bila sudah tercapai/diputuskan; selain itu rencana / berjalan /

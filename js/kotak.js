@@ -158,11 +158,11 @@ function allMsgs0() {
           tag: 'Keputusan akhir minggu',
           jenis: 'Target',
           judul: `${belum.length} target belum tercapai minggu ini`,
-          ket: 'Bawa ke minggu depan atau tutup sebagai tidak tercapai.',
+          ket: 'Lanjutkan ke minggu depan atau tetapkan tidak tercapai.',
           c: 'mid',
           sg: '',
           d: td,
-          teks: `${belum.length} target belum tercapai minggu ini: bawa ke minggu depan atau tidak tercapai?`,
+          teks: `${belum.length} target belum tercapai minggu ini: lanjutkan ke minggu depan atau tidak tercapai?`,
           act: [['tgmg', mi, 'Buka Portofolio']],
         });
       // mulai Senin, tetap muncul sampai diputuskan: target minggu lalu (atau lebih lama) yang belum tercapai
@@ -177,14 +177,14 @@ function allMsgs0() {
           tag: 'Target perlu keputusan',
           jenis: 'Target',
           judul: `${pk.length} target ${pk.every((x) => x.minggu === addDays(mi, -7)) ? 'minggu lalu' : 'minggu sebelumnya'} perlu diputuskan`,
-          ket: `Bawa atau tutup sebagai tidak tercapai: ${pk
+          ket: `Lanjutkan atau tetapkan tidak tercapai: ${pk
             .slice(0, 3)
             .map((x) => kodeTarget(x))
             .join(', ')}${pk.length > 3 ? ', …' : ''}.`,
           c: 'lo',
           sg: '',
           d: pk[0].minggu,
-          teks: `${pk.length} target ${lalu ? 'minggu lalu' : 'minggu sebelumnya'} perlu diputuskan: bawa atau tutup (tidak tercapai). ${pk
+          teks: `${pk.length} target ${lalu ? 'minggu lalu' : 'minggu sebelumnya'} perlu diputuskan: lanjutkan atau tetapkan tidak tercapai. ${pk
             .slice(0, 3)
             .map((x) => kodeTarget(x))
             .join(', ')}${pk.length > 3 ? ', …' : ''}`,
@@ -221,12 +221,12 @@ function allMsgs0() {
         P({
           id: 'tgp:' + x.id,
           p: 2,
-          tag: x.asal ? 'Target dibawa' : 'Target baru',
+          tag: x.asal ? 'Target lanjutan' : 'Target baru',
           ts: x.dibuatPada,
           c: 'info',
           sg: x.prog,
           d: (x.dibuatPada || '').slice(0, 10),
-          teks: `Anda PIC target ${kd}: ${x.sasaran}${x.asal ? ` (dibawa ${x.kaliDibawa}× dari ${kodeTarget(tgById(x.asal))})` : ''}.`,
+          teks: `Anda PIC target ${kd}: ${x.sasaran}${x.asal ? ` (lanjutan dari ${kodeTarget(tgById(x.asal))})` : ''}.`,
           act: [['tgbuka', x.id, 'Lihat target']],
         });
       if (x.hasil === 'tercapai' && (x.otomatis || x.evalOleh !== me.id) && baru(x.evalPada, 7))
@@ -256,7 +256,7 @@ function allMsgs0() {
         c: 'info',
         sg: t.subgrup,
         d: (x.dibuatPada || '').slice(0, 10),
-        teks: `${tcode(t)} ${t.judul}: activity dipindah ke ${kodeTarget(x)} karena target ${kodeTarget(tgById(x.asal))} dibawa ke minggu berikutnya.`,
+        teks: `${tcode(t)} ${t.judul}: activity dipindah ke ${kodeTarget(x)} karena target ${kodeTarget(tgById(x.asal))} dilanjutkan ke minggu berikutnya.`,
         act: [['task', t.id, 'Buka activity']],
       });
     });
@@ -297,7 +297,7 @@ function allMsgs0() {
           tag: hk > 1 ? 'Review tertunda · ' + hk + ' hari kerja' : 'Perlu review',
           jenis: hk > 1 ? 'Review tertunda ' + hk + ' hari kerja' : 'Review activity',
           ts: t.ditutupPada,
-          ket: `Ditutup ${uPendek(t.ditutupOleh || t.pic)} sebagai ${hasilName(t.hasilTutup)}${t.target && tgById(t.target) ? ', untuk target ' + kodeTarget(tgById(t.target)) : ''}${t.tenggat && tglTutup(t) > base(t) ? ', terlambat dari deadline' : ''}.`,
+          ket: `Ditutup oleh ${uPendek(t.ditutupOleh || t.pic)} dengan hasil ${hasilName(t.hasilTutup)}${t.target && tgById(t.target) ? ', untuk target ' + kodeTarget(tgById(t.target)) : ''}${t.tenggat && tglTutup(t) > base(t) ? ', melewati deadline' : ''}.`,
           cat: t.catatanTutup ? (t.hasilTutup === 'tidak_bisa' ? 'Alasan: ' : 'Hasil: ') + t.catatanTutup : '',
           bukti: /^https:\/\/\S+$/i.test(t.tautanTutup || '') ? t.tautanTutup : '',
           by: 'Ditutup oleh ' + uName(t.ditutupOleh || t.pic),
@@ -430,11 +430,11 @@ function allMsgs0() {
         tag: 'Lewat deadline ' + ld + ' hari' + (ld > 3 ? ' · dieskalasi ke Manager' : ''),
         jenis: 'Lewat deadline ' + ld + ' hari',
         judul: c + ' ' + t.judul,
-        ket: `Deadline ${dmy(t.tenggat)}${ld > 3 ? ', dieskalasi ke Manager' : ''}. Geser deadline, tandai kendala, atau tutup activity-nya.`,
+        ket: `Deadline ${dmy(t.tenggat)}${ld > 3 ? ', dieskalasi ke Manager' : ''}. Geser deadline, tandai kendala, atau selesaikan activity.`,
         c: ld > 3 ? 'lo' : 'mid',
         sg,
         d: t.tenggat,
-        teks: `${c} ${t.judul} lewat deadline ${dmy(t.tenggat)}. Geser deadline, tandai kendala, atau tutup activity-nya.`,
+        teks: `${c} ${t.judul} lewat deadline ${dmy(t.tenggat)}. Geser deadline, tandai kendala, atau selesaikan activity.`,
         act: buka,
       });
     // deadline 3 hari ke depan → PIC
@@ -657,7 +657,7 @@ function decideReq(id, ok) {
   if (!isOpen(t)) {
     putus('ditolak');
     commit('menolak pengalihan PIC (activity sudah ditutup)', t.judul);
-    toast('Activity sudah ditutup, PIC tidak bisa dialihkan.');
+    toast('Activity sudah ditutup, PIC tidak dapat dialihkan.');
     return;
   }
   DB.tugas('ubah_tugas', { p_id: t.id, p_perubahan: { pic_id: r.ke } })
@@ -769,9 +769,9 @@ const rowsH = (m) =>
     .join('')}</dl>`;
 const GOLD = [
   ['Satu activity, satu PIC, satu deadline', 'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.'],
-  ['Ada kendala? Tandai kendala dan tulis butuh bantuan apa', 'Tulis juga dari siapa bantuannya, supaya bisa dibantu.'],
+  ['Tandai kendala sejak dini', 'Uraikan kendala serta dukungan yang dibutuhkan dan dari siapa.'],
   [
-    'Selesai atau tidak bisa? Tutup dengan catatan, Manager menilai',
+    'Selesaikan dengan catatan hasil; Manager menilai',
     'Lampirkan link hasil bila ada. Manager memberi ✓ Terima atau ↩ Kembalikan dengan catatan.',
   ],
 ];
@@ -800,7 +800,7 @@ const KM_JENIS = {
 };
 // tombol utama butir (paling kanan); tombol lain sekunder di depannya. "Buka tugas" lewat judul.
 const KM_UTAMA = ['rvok', 'rok', 'nmk', 'lsiap', 'preply', 'tgmg'];
-const KM_LABEL = { rvok: 'Terima', rvback: 'Kembalikan', ndone: 'Catat saja', tgadd: 'Tambah target' };
+const KM_LABEL = { rvok: 'Terima', rvback: 'Kembalikan', ndone: 'Tandai ditindaklanjuti', tgadd: 'Tambah target' };
 const kmPf = (m) => m.id.split(':')[0];
 // waktu butir: "dd/mm hh.mm" (WIB) bila ada cap waktu, selain itu "dd/mm"
 function kmWaktu(m) {
