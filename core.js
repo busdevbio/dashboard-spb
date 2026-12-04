@@ -198,6 +198,11 @@ const tcode = (t) => {
   return (s ? s.kode : '?') + '-' + (t.no || 0);
 };
 const gLabel = (g) => (g.kode ? g.kode + ' ' : '') + g.nama;
+// label project di dropdown: kode + nama portofolio + nama project, mis. "7.1 Pendukung · Kajian"
+const projLabel = (s) => {
+  const p = s && s.parent ? gById(s.parent) : null;
+  return p ? (s.kode ? s.kode + ' ' : '') + p.nama + ' · ' + s.nama : gLabel(s);
+};
 const inScope = (t) => !scope || t.subgrup === scope || topId(t.subgrup) === scope;
 // tugas terbuka: memakai kolom keadaan (open/closed); data tanpa keadaan memakai status lama
 const isOpen = (t) => t.keadaan !== 'closed';
@@ -496,7 +501,7 @@ function subOpts(sel, filter) {
     .map((g) => {
       const ss = subs(g.id).filter((s) => s.id === sel || filter(s));
       return ss.length
-        ? `<optgroup label="${esc(gLabel(g))}">${ss.map((s) => `<option value="${esc(s.id)}"${s.id === sel ? ' selected' : ''}>${esc(gLabel(s))}</option>`).join('')}</optgroup>`
+        ? `<optgroup label="${esc(gLabel(g))}">${ss.map((s) => `<option value="${esc(s.id)}"${s.id === sel ? ' selected' : ''}>${esc(projLabel(s))}</option>`).join('')}</optgroup>`
         : '';
     })
     .join('');
