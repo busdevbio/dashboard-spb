@@ -647,13 +647,13 @@ function openTutup(id) {
   if (!t || !can.tutup(t)) return;
   const mPic = S.users.some((u) => u.id === t.pic && u.aktif && u.role === 'superadmin' && u.eskalasi);
   modal(
-    `<form id="xF" novalidate>${head('Selesaikan activity ' + tcode(t))}<p class="note">${esc(t.judul)}</p>
+    `<form id="xF" novalidate>${head('Tutup activity ' + tcode(t))}<p class="note">${esc(t.judul)}</p>
 <fieldset class="hasil"><legend>Hasil</legend><label class="ck"><input type="radio" name="xH" value="selesai" checked> Selesai</label><label class="ck"><input type="radio" name="xH" value="tidak_bisa"> Tidak dapat diselesaikan</label></fieldset>
 <label for="xC"><span>Catatan <span class="note" id="xCn">(wajib: hasil yang dicapai)</span></span><textarea id="xC" maxlength="2000" placeholder="Hasil, kesimpulan, atau tindak lanjut"></textarea></label>
 <label for="xL"><span>Link <span class="note">(opsional)</span></span><input id="xL" type="url" maxlength="400" placeholder="https://..."></label>
-<p class="note">${mPic ? 'Activity milik Manager langsung diterima.' : 'Setelah diselesaikan, activity masuk Menunggu review dan dinilai Manager.'}</p>
+<p class="note">${mPic ? 'Activity milik Manager langsung diterima.' : 'Setelah ditutup, activity masuk Menunggu review dan dinilai Manager.'}</p>
 <p class="note bad fmsg" role="alert"></p>
-<div class="row act"><button class="btn" type="submit">Selesaikan</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
+<div class="row act"><button class="btn" type="submit">Tutup</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const h = () => b.querySelector('input[name=xH]:checked').value,
         sync = () => {

@@ -378,8 +378,8 @@
     'Hasil, kesimpulan, atau tindak lanjut': 'Result, conclusion, or follow-up',
     'Alasan activity tidak dapat diselesaikan': 'Why the activity could not be completed',
     'Activity milik Manager langsung diterima.': "The Manager's own activities are accepted right away.",
-    'Setelah diselesaikan, activity masuk Menunggu review dan dinilai Manager.':
-      'Once completed, the activity moves to Awaiting review and is assessed by the Manager.',
+    'Setelah ditutup, activity masuk Menunggu review dan dinilai Manager.':
+      'Once closed, the activity moves to Awaiting review and is assessed by the Manager.',
     'Catatan (alasan) wajib diisi bila activity tidak dapat diselesaikan.':
       'A note (reason) is required when the activity could not be completed.',
     'Catatan (hasil) wajib diisi saat menyelesaikan activity.':
@@ -1844,7 +1844,7 @@
     [/^Ubah activity (\S+)$/, 'Edit activity $1'],
     [/^Rincian activity (\S+)$/, 'Activity details $1'],
     [/^Kendala (\d+\.\d+-\d+)$/, 'Blocker $1'],
-    [/^Selesaikan activity (\d+\.\d+-\d+)$/, 'Complete activity $1'],
+    [/^Tutup activity (\d+\.\d+-\d+)$/, 'Close activity $1'],
     [/^Deadline awal (\S+) \(bergeser ([+-]?\d+) hari\)$/, 'Original deadline $1 (shifted $2 days)'],
     [/^Deadline awal (\S+)$/, 'Original deadline $1'],
     [/^↩ Catatan Manager: /, '↩ Manager note: '],
