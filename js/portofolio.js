@@ -59,7 +59,9 @@ async function pfAksi(fn, args, log, judul, pesan) {
 function stTugasTarget(t) {
   if (isOpen(t)) return kolName(kolomOf(t));
   if (t.review === 'menunggu') return 'Menunggu review';
-  return hasilName(t.hasilTutup) + (t.review === 'ok' ? ' · oke' : '');
+  return (
+    (t.hasilTutup === 'tidak_bisa' ? 'Tidak bisa diselesaikan' : 'Selesai') + (t.review === 'ok' ? ' · diterima' : '')
+  );
 }
 // warna label status tugas: on progress biru, menunggu review amber, selesai · oke hijau, lainnya netral
 const lbTugas = (t) =>
@@ -106,8 +108,8 @@ function tabelTugasTarget(x, T) {
   }).join('');
   return (
     (rows
-      ? `<table class="tgtb"><thead><tr><th class="tgkd">Kode</th><th>Tugas</th><th class="tpic">PIC</th><th class="tdl">Deadline</th><th class="tst">Status</th></tr></thead><tbody>${rows}</tbody></table>`
-      : '<p class="empty">Belum ada tugas untuk target ini.</p>') + tambah
+      ? `<table class="tgtb"><thead><tr><th class="tgkd">Kode</th><th>Activity</th><th class="tpic">PIC</th><th class="tdl">Deadline</th><th class="tst">Status</th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<p class="empty">Belum ada activity untuk target ini.</p>') + tambah
   );
 }
 // counterpart & lokasi di baris meta kartu (hanya bila diisi)
@@ -123,21 +125,21 @@ function tcardT(x) {
     st = statusTarget(x),
     mgr = can.target(),
     baru = dibawaKe(x),
-    meta = `<div class="tgf"><span class="tgkode num">${esc(kodeTarget(x))}</span><span class="tgp">${esc(s.nama)}</span>${infoTarget(x)}${picTarget(x.pic)}${x.milestone ? '<span class="tgms">◆ Milestone</span>' : ''}${x.kaliDibawa ? `<span class="tgb" title="Dibawa dari minggu sebelumnya">Dibawa ${x.kaliDibawa}×</span>` : ''}${st === 'tercapai' && nOpen ? `<span class="warnc">Masih ada ${nOpen} tugas open</span>` : ''}</div>`,
+    meta = `<div class="tgf"><span class="tgkode num">${esc(kodeTarget(x))}</span><span class="tgp">${esc(s.nama)}</span>${infoTarget(x)}${picTarget(x.pic)}${x.milestone ? '<span class="tgms">◆ Milestone</span>' : ''}${x.kaliDibawa ? `<span class="tgb" title="Dibawa dari minggu sebelumnya">Dibawa ${x.kaliDibawa}×</span>` : ''}${st === 'tercapai' && nOpen ? `<span class="warnc">Masih ada ${nOpen} activity open</span>` : ''}</div>`,
     judul = `<div class="tgt1">${labelTarget(x)}<h3 class="tgsas">${esc(x.sasaran)}</h3></div>`,
     diam = isDiam(x.prog)
-      ? `<p class="note warnc">Project diam: tidak ada aktivitas tugas sejak ${dmy(aktivitasTerakhir(x.prog))}</p>`
+      ? `<p class="note warnc">Project diam: tidak ada perubahan activity sejak ${dmy(aktivitasTerakhir(x.prog))}</p>`
       : '';
   // tercapai: diringkas satu baris
   if (st === 'tercapai') {
     const buka = PF_LIHAT.has(x.id) || PF.buka === x.id;
     return `<article class="tgk ok ringkas${PF.buka === x.id ? ' on' : ''}" data-tg="${esc(x.id)}">
 <div class="tgh"><div class="tgki">${judul}${meta}${diam}</div>
-<div class="tgka tgkr"><span>${x.otomatis ? 'Otomatis, semua tugas oke' : 'Ditandai Manager'}</span><button type="button" class="tglk" data-tlihat="${esc(x.id)}" aria-expanded="${buka}">${buka ? 'Tutup tugas' : 'Lihat tugas'}</button>${mgr ? `<button type="button" class="tglk tglk2" data-tbatal="${esc(x.id)}">Batalkan</button>` : ''}</div></div>
+<div class="tgka tgkr"><span>${x.otomatis ? 'Otomatis, semua activity diterima' : 'Ditandai Manager'}</span><button type="button" class="tglk" data-tlihat="${esc(x.id)}" aria-expanded="${buka}">${buka ? 'Tutup activity' : 'Lihat activity'}</button>${mgr ? `<button type="button" class="tglk tglk2" data-tbatal="${esc(x.id)}">Batalkan</button>` : ''}</div></div>
 ${buka ? `<div class="tgr">${tabelTugasTarget(x, T)}</div>` : ''}</article>`;
   }
   // kanan: progres + aksi Manager
-  let kanan = `<div class="tgpr"><div class="tgpr1"><span class="num"><b>${nOk}/${T.length}</b> <span class="m">tugas oke</span></span>${kd ? `<span class="bad">${kd} kendala</span>` : ''}</div><span class="pb"><i style="width:${T.length ? ((nOk / T.length) * 100).toFixed(1) : 0}%"></i></span></div>`;
+  let kanan = `<div class="tgpr"><div class="tgpr1"><span class="num"><b>${nOk}/${T.length}</b> <span class="m">activity diterima</span></span>${kd ? `<span class="bad">${kd} kendala</span>` : ''}</div><span class="pb"><i style="width:${T.length ? ((nOk / T.length) * 100).toFixed(1) : 0}%"></i></span></div>`;
   if (mgr && !x.hasil)
     kanan += `<button type="button" class="btn tok" data-tok="${esc(x.id)}">Tandai tercapai</button><button type="button" class="btn g ikb" data-tedit="${esc(x.id)}" title="Ubah target" aria-label="Ubah target">${ikon('ubah')}</button>`;
   // bawah tabel: keputusan akhir minggu (Manager) atau hasil keputusan
@@ -186,10 +188,10 @@ function pfPapan(W, TT, m, luar) {
   const kiri = W.length
     ? `<div class="ppn"><span class="num"><b>${A.tc}</b><span>/${A.y}</span></span><span class="ppnl">target tercapai</span></div>
 <div class="ppseg" aria-hidden="true">${W.map((x, i) => `<i${i < A.tc ? ' class="ok"' : ''}></i>`).join('')}</div>
-<div class="ppr"><b class="num">${nOk}/${TT.length}</b><span>tugas untuk target sudah oke</span><b class="num${N.kd ? ' bad' : ''}">${N.kd}</b><span>${N.kd ? '<button type="button" class="ppln" data-ken="kendala">kendala aktif</button>' : 'kendala aktif'}</span>${m < mi ? `<b class="num">${A.p}</b><span>perlu keputusan</span>` : `<b class="num">${sisaHariKerja(m)}</b><span>hari kerja tersisa</span>`}</div>`
+<div class="ppr"><b class="num">${nOk}/${TT.length}</b><span>activity untuk target sudah diterima</span><b class="num${N.kd ? ' bad' : ''}">${N.kd}</b><span>${N.kd ? '<button type="button" class="ppln" data-ken="kendala">kendala aktif</button>' : 'kendala aktif'}</span>${m < mi ? `<b class="num">${A.p}</b><span>perlu keputusan</span>` : `<b class="num">${sisaHariKerja(m)}</b><span>hari kerja tersisa</span>`}</div>`
     : `<p class="ppkos">${m < mi ? 'Tidak ada target ' + esc(mgLabel(m)) : 'Belum ada target ' + (m === mi ? 'minggu ini' : esc(mgLabel(m)))}</p>`;
-  return `<section class="papan" aria-label="Papan minggu ${esc(mgLabel(m))}"><div class="ppk">${kiri}${luar ? `<button type="button" class="ppln pplu" data-luar>${luar} tugas open di luar target</button>` : ''}</div>
-<div class="pph">${hari}<div class="ppd blm"><div class="ppdh"><b>Belum</b><span class="num">${blm.length} target</span></div>${blm.map((x) => keping(x, 'blm')).join('')}</div></div>${W.length ? `<p class="pprh num">${nOk} dari ${TT.length} tugas oke. ${N.kd} kendala, ${m < mi ? A.p + ' perlu keputusan' : 'sisa ' + sisaHariKerja(m) + ' hari kerja'}.</p>` : ''}</section>`;
+  return `<section class="papan" aria-label="Papan minggu ${esc(mgLabel(m))}"><div class="ppk">${kiri}${luar ? `<button type="button" class="ppln pplu" data-luar>${luar} activity open di luar target</button>` : ''}</div>
+<div class="pph">${hari}<div class="ppd blm"><div class="ppdh"><b>Belum</b><span class="num">${blm.length} target</span></div>${blm.map((x) => keping(x, 'blm')).join('')}</div></div>${W.length ? `<p class="pprh num">${nOk} dari ${TT.length} activity diterima. ${N.kd} kendala, ${m < mi ? A.p + ' perlu keputusan' : 'sisa ' + sisaHariKerja(m) + ' hari kerja'}.</p>` : ''}</section>`;
 }
 
 // ---- tampilan Minggu ini ----
@@ -479,7 +481,7 @@ function openTarget(id, pre) {
 <div class="g2"><label for="gtPf">Portofolio<select id="gtPf" ${kunci}>${pf0 ? '' : '<option value="">Pilih portofolio</option>'}${tops()
       .map((x) => `<option value="${esc(x.id)}"${x.id === pf0 ? ' selected' : ''}>${esc(gLabel(x))}</option>`)
       .join('')}</select></label>
-<label for="gtP">Project<select id="gtP" ${kunci}>${temaOpts(pf0, d.prog)}</select></label></div>${T.length ? '<p class="note">Portofolio dan project tidak bisa diganti karena sudah ada tugas yang tertaut.</p>' : ''}
+<label for="gtP">Project<select id="gtP" ${kunci}>${temaOpts(pf0, d.prog)}</select></label></div>${T.length ? '<p class="note">Portofolio dan project tidak bisa diganti karena sudah ada activity yang tertaut.</p>' : ''}
 <label for="gtM">Minggu<select id="gtM">${mgOpts(d.minggu, d.ms, g && g.minggu < mi ? g.minggu : '')}</select></label>
 <label for="gtS"><span>Nama target <span class="note">(wajib)</span></span><input id="gtS" maxlength="300" value="${esc(d.sasaran)}" placeholder="mis. TOR KKP Hub Lamongan final"></label>
 <div class="g2"><label for="gtCp"><span>Counterpart <span class="note">(opsional)</span></span><input id="gtCp" maxlength="300" list="gtCpL" autocomplete="off" value="${esc(d.cp)}" placeholder="mis. EBTKE, PIP, PT BEST">${dl('gtCpL', 'counterpart')}</label>
@@ -488,7 +490,7 @@ function openTarget(id, pre) {
 <label for="gtC"><span>PIC target <span class="note">(wajib)</span></span><select id="gtC">${userOpts(d.pic)}</select></label>
 <label class="ck"><input type="checkbox" id="gtMs" ${d.ms ? 'checked' : ''}> ◆ Milestone <span class="note">(boleh sampai 52 minggu ke depan; target biasa 8 minggu)</span></label>
 <p class="note warnc" id="gtW" aria-live="polite"></p><p class="note bad fmsg" role="alert"></p>
-<div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gtH" ${T.length ? 'disabled' : ''}>Hapus target</button>` : ''}</div>${g && T.length ? '<p class="note">Target yang sudah punya tugas tidak bisa dihapus.</p>' : ''}</form>`,
+<div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gtH" ${T.length ? 'disabled' : ''}>Hapus target</button>` : ''}</div>${g && T.length ? '<p class="note">Target yang sudah punya activity tidak bisa dihapus.</p>' : ''}</form>`,
     (b) => {
       const q = (s) => b.querySelector(s);
       let yakin = false;
@@ -588,7 +590,7 @@ function openPutuskan(id, kep) {
   const nOpen = tugasTarget(g.id).filter(isOpen).length;
   modal(
     `<form id="kpF" novalidate>${head('Keputusan target ' + kodeTarget(g))}<p><b>${esc(g.sasaran)}</b></p><p class="note">Outcome: ${esc(g.selesaiBila)}</p>
-<fieldset class="hasil"><legend>Keputusan</legend><label class="ck"><input type="radio" name="kpK" value="bawa" ${kep === 'bawa' ? 'checked' : ''}> Bawa ke minggu depan <span class="note">(target baru; ${nOpen} tugas open ikut pindah)</span></label><label class="ck"><input type="radio" name="kpK" value="tidak_tercapai" ${kep === 'tidak_tercapai' ? 'checked' : ''}> Tidak tercapai</label></fieldset>
+<fieldset class="hasil"><legend>Keputusan</legend><label class="ck"><input type="radio" name="kpK" value="bawa" ${kep === 'bawa' ? 'checked' : ''}> Bawa ke minggu depan <span class="note">(target baru; ${nOpen} activity open ikut pindah)</span></label><label class="ck"><input type="radio" name="kpK" value="tidak_tercapai" ${kep === 'tidak_tercapai' ? 'checked' : ''}> Tidak tercapai</label></fieldset>
 <label for="kpC"><span>Catatan <span class="note" id="kpCn"></span></span><textarea id="kpC" maxlength="1000" placeholder="Apa yang belum tercapai dan kenapa"></textarea></label>
 <p class="note bad fmsg" role="alert"></p>
 <div class="row act"><button class="btn" type="submit">Simpan keputusan</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
@@ -640,8 +642,8 @@ function openTargetRinci(ids) {
           mgr = can.target();
         return `<section class="tgd"><p><span class="code">${esc(kodeTarget(x))}</span> ${labelTarget(x) || `<span class="tgs ${st}">${stgName(st)}</span>`}${x.milestone ? ' <span class="msk" title="Milestone">◆</span>' : ''}${x.kaliDibawa ? ` <span class="tgb">dibawa ${x.kaliDibawa}×</span>` : ''} <span class="note">${esc(gLabel(gById(x.prog) || { nama: '' }))} · ${mgRentang(x.minggu)} · PIC ${esc(uName(x.pic))}</span></p>
 <p class="tgsas">${esc(x.sasaran)}</p>${x.counterpart || x.lokasi ? `<p class="note">${x.counterpart ? '<b>Counterpart:</b> ' + esc(x.counterpart) : ''}${x.counterpart && x.lokasi ? ' · ' : ''}${x.lokasi ? '<b>Lokasi:</b> ' + esc(x.lokasi) : ''}</p>` : ''}<p class="note"><b>Outcome:</b> ${esc(x.selesaiBila)}</p>
-${x.hasil === 'tercapai' ? `<p class="note">${x.otomatis ? 'Tercapai otomatis: semua tugas oke' : 'Ditandai tercapai oleh ' + esc(uName(x.evalOleh))} · ${esc(wib(x.evalPada))}</p>` : ''}${x.hasil && x.hasil !== 'tercapai' ? `<p><b>Hasil:</b> ${stgName(x.hasil)}${x.catatanEval ? ' — ' + esc(x.catatanEval) : ''} <span class="note">(${esc(uName(x.evalOleh))}, ${esc(wib(x.evalPada))})</span></p>` : ''}${baru ? `<p class="note">Dibawa ke ${esc(kodeTarget(baru))}</p>` : ''}${x.asal && tgById(x.asal) ? `<p class="note">Dibawa dari ${esc(kodeTarget(tgById(x.asal)))}</p>` : ''}
-${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${dmy(t.tenggat)} · ${esc(stTugasTarget(t))}${adaKendala(t) ? ' · ' + bendera() : ''}</span></button></li>`).join('')}</ul>` : '<p class="note">Belum ada tugas untuk target ini.</p>'}
+${x.hasil === 'tercapai' ? `<p class="note">${x.otomatis ? 'Tercapai otomatis: semua activity diterima' : 'Ditandai tercapai oleh ' + esc(uName(x.evalOleh))} · ${esc(wib(x.evalPada))}</p>` : ''}${x.hasil && x.hasil !== 'tercapai' ? `<p><b>Hasil:</b> ${stgName(x.hasil)}${x.catatanEval ? ' — ' + esc(x.catatanEval) : ''} <span class="note">(${esc(uName(x.evalOleh))}, ${esc(wib(x.evalPada))})</span></p>` : ''}${baru ? `<p class="note">Dibawa ke ${esc(kodeTarget(baru))}</p>` : ''}${x.asal && tgById(x.asal) ? `<p class="note">Dibawa dari ${esc(kodeTarget(tgById(x.asal)))}</p>` : ''}
+${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${dmy(t.tenggat)} · ${esc(stTugasTarget(t))}${adaKendala(t) ? ' · ' + bendera() : ''}</span></button></li>`).join('')}</ul>` : '<p class="note">Belum ada activity untuk target ini.</p>'}
 <div class="row"><button type="button" class="btn g sm" data-lihat="${esc(x.id)}">Lihat di Minggu ini</button>${mgr && !x.hasil ? `<button type="button" class="btn sm" data-rok="${esc(x.id)}">Tandai tercapai</button><button type="button" class="btn g sm" data-ubh="${esc(x.id)}">Ubah target</button>` : ''}${mgr && x.hasil === 'tercapai' ? `<button type="button" class="btn g sm" data-rbatal="${esc(x.id)}">Batalkan tercapai</button>` : ''}${mgr && bisaPutus(x) ? `<button type="button" class="btn g sm" data-rput="${esc(x.id)}">Putuskan…</button>` : ''}</div></section>`;
       },
     ).join('')}<div class="row act"><button class="btn g" type="button" data-close>Tutup</button></div></div>`,
@@ -668,5 +670,5 @@ ${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt=
 }
 // cara membaca target mingguan, ditampilkan di Pengaturan › Panduan
 function panduanTarget() {
-  return `<li><b>Target</b> = hasil yang ingin dicapai satu project dalam satu minggu (Senin–Jumat): <b>Nama target</b>, <b>Outcome</b> (hasil yang bisa dicek), dan bila ada <b>Counterpart</b> (mis. EBTKE, PIP, PT BEST) serta <b>Lokasi</b> (mis. PLTU Suralaya, PLTGU Belawan). Hanya Manager yang membuat, mengubah, menandai, dan memutuskan target.</li><li><b>Tercapai</b> kapan saja: otomatis saat semua tugas untuk target itu sudah ditutup dan dinilai oke, atau ditandai Manager (bisa ditarik kembali). Target tercapai otomatis kembali berjalan bila mendapat tugas baru atau tugasnya dibuka lagi.</li><li><b>Status target</b>: Rencana (minggu depan), Berjalan (minggu ini), Tercapai, dan Perlu keputusan (minggu sudah lewat, belum tercapai). Mulai Jumat, Manager memutuskan target yang belum tercapai: <b>Bawa ke minggu depan</b> (target baru; tugas open ikut pindah) atau <b>Tidak tercapai</b> (catatan wajib).</li><li><b>Dibawa n×</b>: berapa kali target ini sudah dibawa dari minggu sebelumnya.</li><li><b>Papan minggu</b>: angka besar = target tercapai dari semua target minggu itu; kolom Sen–Jum berisi target yang tercapai pada hari itu, kolom Belum berisi target yang belum tercapai. Kolom hari ini terangkat. Target yang sudah tercapai diringkas satu baris; klik <b>Lihat tugas</b> untuk melihat tugasnya.</li><li><b>◆ Milestone</b>: target penting; boleh direncanakan sampai 52 minggu ke depan (target biasa 8 minggu).</li><li><b>Project diam</b>: ada tugas open, tetapi tidak ada tugas yang dibuat, diubah, atau ditutup lebih dari ${HARI_DIAM} hari.</li><li><b>Tugas di luar target</b>: tugas open yang tidak dikaitkan ke target (rutin, administrasi). Tetap boleh.</li><li><b>Peta target</b>: hijau tercapai, kuning dibawa ke minggu berikut, merah tidak tercapai, biru berjalan, garis putus-putus rencana, abu-abu tua bergaris tebal perlu keputusan; sel berisi nama target (◆ = milestone), dan bila satu project punya lebih dari satu target di minggu yang sama, selnya ditumpuk. Rentang 8 minggu = 3 minggu lalu s.d. 4 minggu ke depan; 6 bulan = 8 minggu lalu s.d. 17 minggu ke depan.</li>`;
+  return `<li><b>Target</b> = hasil yang ingin dicapai satu project dalam satu minggu (Senin–Jumat): <b>Nama target</b>, <b>Outcome</b> (hasil yang bisa dicek), dan bila ada <b>Counterpart</b> (mis. EBTKE, PIP, PT BEST) serta <b>Lokasi</b> (mis. PLTU Suralaya, PLTGU Belawan). Hanya Manager yang membuat, mengubah, menandai, dan memutuskan target.</li><li><b>Tercapai</b> kapan saja: otomatis saat semua activity untuk target itu sudah ditutup dan diterima Manager, atau ditandai Manager (bisa ditarik kembali). Target tercapai otomatis kembali berjalan bila mendapat activity baru atau activity-nya dibuka lagi.</li><li><b>Status target</b>: Rencana (minggu depan), Berjalan (minggu ini), Tercapai, dan Perlu keputusan (minggu sudah lewat, belum tercapai). Mulai Jumat, Manager memutuskan target yang belum tercapai: <b>Bawa ke minggu depan</b> (target baru; activity open ikut pindah) atau <b>Tidak tercapai</b> (catatan wajib).</li><li><b>Dibawa n×</b>: berapa kali target ini sudah dibawa dari minggu sebelumnya.</li><li><b>Papan minggu</b>: angka besar = target tercapai dari semua target minggu itu; kolom Sen–Jum berisi target yang tercapai pada hari itu, kolom Belum berisi target yang belum tercapai. Kolom hari ini terangkat. Target yang sudah tercapai diringkas satu baris; klik <b>Lihat activity</b> untuk melihat activity-nya.</li><li><b>◆ Milestone</b>: target penting; boleh direncanakan sampai 52 minggu ke depan (target biasa 8 minggu).</li><li><b>Project diam</b>: ada activity open, tetapi tidak ada activity yang dibuat, diubah, atau ditutup lebih dari ${HARI_DIAM} hari.</li><li><b>Activity di luar target</b>: activity open yang tidak dikaitkan ke target (rutin, administrasi). Tetap boleh.</li><li><b>Peta target</b>: hijau tercapai, kuning dibawa ke minggu berikut, merah tidak tercapai, biru berjalan, garis putus-putus rencana, abu-abu tua bergaris tebal perlu keputusan; sel berisi nama target (◆ = milestone), dan bila satu project punya lebih dari satu target di minggu yang sama, selnya ditumpuk. Rentang 8 minggu = 3 minggu lalu s.d. 4 minggu ke depan; 6 bulan = 8 minggu lalu s.d. 17 minggu ke depan.</li>`;
 }

@@ -90,7 +90,7 @@ const LUBER = () => {
       if (nama === 'tugas-daftar' || nama === 'tugas-riwayat') ok(`${nama}: tabel jadi baris (kepala tabel disembunyikan)`, await p.$eval('table.tbum', (t) => getComputedStyle(t.tHead).display === 'none' && t.getBoundingClientRect().height > 100));
       if (nama === 'portofolio-minggu-ini') {
         const pp = await p.$eval('.pprh', (e) => ({ v: getComputedStyle(e).display !== 'none', t: e.textContent }));
-        ok('papan: kalimat ringkas "x dari y tugas oke. n kendala, sisa n hari kerja."', pp.v && /^\d+ dari \d+ tugas oke\. \d+ kendala, (sisa \d+ hari kerja|\d+ perlu keputusan)\.$/.test(pp.t), pp);
+        ok('papan: kalimat ringkas "x dari y activity diterima. n kendala, sisa n hari kerja."', pp.v && /^\d+ dari \d+ activity diterima\. \d+ kendala, (sisa \d+ hari kerja|\d+ perlu keputusan)\.$/.test(pp.t), pp);
         ok('papan: kolom hari ini terangkat', await p.$eval('.ppd.kini', (e) => parseFloat(getComputedStyle(e).marginTop) < 0));
         ok('pemilih minggu selebar layar', await p.$eval('.pfmg', (e) => e.getBoundingClientRect().width > 340));
       }

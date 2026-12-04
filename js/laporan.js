@@ -73,7 +73,7 @@ function rakorData() {
 // hasil target satu baris (Bahan rakor): tercapai otomatis/ditandai, dibawa, tidak tercapai, perlu keputusan
 function hasilTargetTeks(x) {
   if (x.hasil === 'tercapai')
-    return x.otomatis ? 'Tercapai otomatis (semua tugas oke)' : 'Tercapai, ditandai ' + uName(x.evalOleh);
+    return x.otomatis ? 'Tercapai otomatis (semua activity diterima)' : 'Tercapai, ditandai ' + uName(x.evalOleh);
   if (x.hasil === 'dibawa') {
     const b = dibawaKe(x);
     return 'Dibawa' + (b ? ' ke ' + kodeTarget(b) : '');
@@ -122,13 +122,13 @@ function rakor() {
   tgSec('Target minggu ini (' + mgLabel(R.mi) + ')', `${R.AI.tc} dari ${R.AI.y} target tercapai`, R.tgI, (x) => {
     const A = tugasTarget(x.id),
       k = A.filter(adaKendala).length;
-    return `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — PIC ${uName(x.pic)}; ${A.filter(selesaiOk).length}/${A.length} tugas oke${k ? '; 🚩 ' + k : ''}${x.kaliDibawa ? '; dibawa ' + x.kaliDibawa + '×' : ''}; ${x.hasil === 'tercapai' ? hasilTargetTeks(x) : 'belum tercapai'}`;
+    return `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — PIC ${uName(x.pic)}; ${A.filter(selesaiOk).length}/${A.length} activity diterima${k ? '; 🚩 ' + k : ''}${x.kaliDibawa ? '; dibawa ' + x.kaliDibawa + '×' : ''}; ${x.hasil === 'tercapai' ? hasilTargetTeks(x) : 'belum tercapai'}`;
   });
   R.grp.forEach((x) => {
-    const st = `${x.n} project · ${x.nOpen} tugas open · 🚩 ${x.nKd} · lewat ${x.nLt}`;
+    const st = `${x.n} project · ${x.nOpen} activity open · 🚩 ${x.nKd} · lewat ${x.nLt}`;
     const sec = [
       [
-        'Selesai & oke 7 hari terakhir',
+        'Selesai & diterima 7 hari terakhir',
         x.done.map(
           (t) =>
             `${tcode(t)} ${t.judul} — ${pic(t)}${t.hasilTutup === 'tidak_bisa' ? ' (tidak bisa)' : ''}${t.catatanTutup ? '; ' + t.catatanTutup : ''}`,
@@ -256,7 +256,7 @@ function lapSlides(uids, from, to) {
     .sort((a, b) => (a.tenggat || '9').localeCompare(b.tenggat || '9'));
   const doneRow = (t) => {
     const lt = base(t) && tglTutup(t) > base(t) ? dd(base(t), tglTutup(t)) : 0;
-    return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span>${team ? esc(uName(t.pic)) + ' · ' : ''}ditutup ${dmy(tglTutup(t))} · ${lt ? 'telat ' + lt + ' hari dari deadline awal' : 'tepat waktu'}</span></td><td class="nw">${hasilName(t.hasilTutup)}<br><span class="${t.review === 'ok' ? '' : 'bad'}">${t.review === 'ok' ? 'Sudah oke' : 'Menunggu review'}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td></tr>`;
+    return `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b><br><span>${team ? esc(uName(t.pic)) + ' · ' : ''}ditutup ${dmy(tglTutup(t))} · ${lt ? 'telat ' + lt + ' hari dari deadline awal' : 'tepat waktu'}</span></td><td class="nw">${hasilName(t.hasilTutup)}<br><span class="${t.review === 'ok' ? '' : 'bad'}">${t.review === 'ok' ? 'Diterima' : 'Menunggu review'}</span></td><td class="kes">${esc(t.catatanTutup || '–')}</td></tr>`;
   };
   const probRow = (t) =>
     `<tr><td class="nw">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b>${team ? '<br><span>' + esc(uName(t.pic)) + '</span>' : ''}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}${isLate(t) ? '<br>lewat ' + lateDays(t) + ' hari' : ''}</td><td class="kes">${adaKendala(t) ? '🚩 ' + esc(t.alasan) + '<br><span>sejak ' + dmy(tglWIB(t.terhambatSejak)) + '</span>' : '–'}</td></tr>`;
@@ -273,7 +273,7 @@ function lapSlides(uids, from, to) {
   // 1. ringkasan
   S0(
     `Ringkasan · ${nm}`,
-    `<p class="stg"><b>Target tercapai ${AW.tc} dari ${AW.y}</b> · ${esc(mgLabel(senin(from)))}${team ? '' : ' (target dengan PIC ' + esc(D[0].u.nama) + ')'}${AW.y && AW.tc < AW.y ? ` · ${AW.p} belum tercapai${AW.d ? ' · ' + AW.d + ' dibawa' : ''}${AW.t ? ' · ' + AW.t + ' tidak tercapai' : ''}` : ''}</p><div class="skpis">${kartu('Tugas open', sum('open'))}${kartu('Ditutup minggu ini', sum('tutup'))}${kartu('🚩 Kendala', sum('kd'), 'bad')}${kartu('Lewat deadline', sum('late'), 'bad')}</div><p class="ssub">Ditutup minggu ini: ${sum('sel')} selesai · ${sum('tb')} tidak bisa diselesaikan.</p>${
+    `<p class="stg"><b>Target tercapai ${AW.tc} dari ${AW.y}</b> · ${esc(mgLabel(senin(from)))}${team ? '' : ' (target dengan PIC ' + esc(D[0].u.nama) + ')'}${AW.y && AW.tc < AW.y ? ` · ${AW.p} belum tercapai${AW.d ? ' · ' + AW.d + ' dibawa' : ''}${AW.t ? ' · ' + AW.t + ' tidak tercapai' : ''}` : ''}</p><div class="skpis">${kartu('Activity open', sum('open'))}${kartu('Ditutup minggu ini', sum('tutup'))}${kartu('🚩 Kendala', sum('kd'), 'bad')}${kartu('Lewat deadline', sum('late'), 'bad')}</div><p class="ssub">Ditutup minggu ini: ${sum('sel')} selesai · ${sum('tb')} tidak bisa diselesaikan.</p>${
       team
         ? tbl(
             ['Anggota', 'Open', 'Ditutup (Selesai / Tidak bisa)', '🚩', 'Lewat deadline'],
@@ -290,18 +290,21 @@ function lapSlides(uids, from, to) {
   const dn = all('tutup');
   S0(
     `Selesai minggu ini · ${nm}`,
-    tbl(['Kode', 'Tugas', 'Hasil', 'Catatan'], dn.slice(0, 7).map(doneRow), 'Belum ada tugas ditutup minggu ini.') +
-      more(dn.length, 7, 'tugas'),
+    tbl(
+      ['Kode', 'Activity', 'Hasil', 'Catatan'],
+      dn.slice(0, 7).map(doneRow),
+      'Belum ada activity ditutup minggu ini.',
+    ) + more(dn.length, 7, 'activity'),
   );
   // 3. kendala & lewat deadline
   const pb = all('prob');
   S0(
     `Kendala & lewat deadline · ${nm}`,
     tbl(
-      ['Kode', 'Tugas', 'Deadline', 'Kendala'],
+      ['Kode', 'Activity', 'Deadline', 'Kendala'],
       pb.slice(0, 7).map(probRow),
-      'Tidak ada kendala atau tugas lewat deadline.',
-    ) + more(pb.length, 7, 'tugas'),
+      'Tidak ada kendala atau activity lewat deadline.',
+    ) + more(pb.length, 7, 'activity'),
   );
   // 4. rencana minggu depan
   S0(
@@ -318,13 +321,13 @@ function lapSlides(uids, from, to) {
         ) +
         more(TN.length, 5, 'target')
       : '') +
-      `<p class="ssub">Tugas dengan mulai atau deadline ${dmy(n1)} – ${dmy(n7)}</p>` +
+      `<p class="ssub">Activity dengan mulai atau deadline ${dmy(n1)} – ${dmy(n7)}</p>` +
       tbl(
-        ['Kode', 'Tugas', ...(team ? ['PIC'] : []), 'Mulai', 'Deadline'],
+        ['Kode', 'Activity', ...(team ? ['PIC'] : []), 'Mulai', 'Deadline'],
         plan.slice(0, TN.length ? 5 : 8).map(planRow),
-        'Belum ada tugas terjadwal minggu depan.',
+        'Belum ada activity terjadwal minggu depan.',
       ) +
-      more(plan.length, TN.length ? 5 : 8, 'tugas'),
+      more(plan.length, TN.length ? 5 : 8, 'activity'),
   );
   const N = slides.length,
     who = team ? 'Tim Bidang SPB Bio' : D[0].u.nama + (D[0].u.jabatan ? ' · ' + D[0].u.jabatan : '');
@@ -369,7 +372,7 @@ function openLap() {
       };
       if (!staffOk && me.role !== 'anggota' && !W.some((u) => u.id === me.id)) {
         b.querySelector('#lpV').innerHTML =
-          '<p class="empty">Laporan mingguan tersedia untuk anggota yang memegang tugas.</p>';
+          '<p class="empty">Laporan mingguan tersedia untuk anggota yang memegang activity.</p>';
         return;
       }
       draw();
@@ -447,25 +450,25 @@ function vTim(v) {
   const top = R[0];
   if (top && tot && top.act.length / tot >= 0.35)
     ins.push(
-      `<b>${esc(top.u.nama)}</b> memegang ${Math.round((top.act.length / tot) * 100)}% tugas open tim (${top.act.length} dari ${tot}). Pertimbangkan membagi tugas baru ke anggota lain.`,
+      `<b>${esc(top.u.nama)}</b> memegang ${Math.round((top.act.length / tot) * 100)}% activity open tim (${top.act.length} dari ${tot}). Pertimbangkan membagi activity baru ke anggota lain.`,
     );
   R.forEach((r) => {
     const m = Math.max(...r.heat);
     if (m >= 7) {
       const d = DAYS[r.heat.indexOf(m)];
-      ins.push(`<b>${esc(r.u.nama)}</b>: ${m} tugas berjalan bersamaan pada ${dmy(d)}.`);
+      ins.push(`<b>${esc(r.u.nama)}</b>: ${m} activity berjalan bersamaan pada ${dmy(d)}.`);
     }
   });
   R.filter((r) => r.lt >= 2).forEach((r) =>
-    ins.push(`<b>${esc(r.u.nama)}</b>: ${r.lt} tugas lewat deadline. Cek apakah perlu dibantu atau dialihkan.`),
+    ins.push(`<b>${esc(r.u.nama)}</b>: ${r.lt} activity lewat deadline. Cek apakah perlu dibantu atau dialihkan.`),
   );
-  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} tugas ada kendala ${bendera()}.`));
+  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} activity ada kendala ${bendera()}.`));
   R.filter((r) => r.heat.every((x) => x === 0)).forEach((r) =>
-    ins.push(`<b>${esc(r.u.nama)}</b> belum punya tugas open 2 minggu ke depan, bisa menerima tugas baru.`),
+    ins.push(`<b>${esc(r.u.nama)}</b> belum punya activity open 2 minggu ke depan, bisa menerima activity baru.`),
   );
-  if (noPic) ins.push(`${noPic} tugas open belum punya PIC.`);
+  if (noPic) ins.push(`${noPic} activity open belum punya PIC.`);
   const hc = (n) => (n === 0 ? 'q0' : n <= 3 ? 'q1' : n <= 6 ? 'q2' : 'q3');
-  v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn y" type="button" data-lap>Laporan mingguan (PDF)</button></div><div class="kpis k4"><div class="kp"><span>Tugas open tim</span><b>${tot}</b></div><div class="kp"><span>Rata-rata per orang</span><b>${fmt1(R.length ? Math.round((tot / R.length) * 10) / 10 : 0)}</b></div><div class="kp${over.length ? ' alert' : ''}"><span>Di atas kapasitas (lebih dari 7 tugas)</span><b>${over.length}<small> / ${R.length}</small></b></div><div class="kp${noPic ? ' alert' : ''}"><span>Tugas tanpa PIC</span><b>${noPic}</b></div></div>
+  v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:10px"><button class="btn y" type="button" data-lap>Laporan mingguan (PDF)</button></div><div class="kpis k4"><div class="kp"><span>Activity open tim</span><b>${tot}</b></div><div class="kp"><span>Rata-rata per orang</span><b>${fmt1(R.length ? Math.round((tot / R.length) * 10) / 10 : 0)}</b></div><div class="kp${over.length ? ' alert' : ''}"><span>Di atas kapasitas (lebih dari 7 activity)</span><b>${over.length}<small> / ${R.length}</small></b></div><div class="kp${noPic ? ' alert' : ''}"><span>Activity tanpa PIC</span><b>${noPic}</b></div></div>
 ${
   ins.length
     ? `<div class="panel" style="margin:14px 0"><h2>Temuan</h2><ul class="howto">${ins
@@ -474,11 +477,11 @@ ${
         .join('')}</ul></div>`
     : ''
 }
-<div class="panel scroll" style="margin-bottom:14px"><h2>Tugas open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Tugas open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">${bendera()} Kendala</th><th class="c" title="Persentase tugas open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Tugas ditutup dan sudah oke per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
+<div class="panel scroll" style="margin-bottom:14px"><h2>Activity open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Activity open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">${bendera()} Kendala</th><th class="c" title="Persentase activity open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Activity ditutup dan diterima per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
     (
       r,
     ) => `<tr class="rw" data-pic="${esc(r.u.id)}" tabindex="0"><td><b>${esc(r.u.nama)}</b><br><span class="note">${esc(r.u.jabatan || roleName(r.u.role))}</span></td>
-<td style="min-width:120px"><span class="pbw"><span class="ab"><i class="load" style="width:${(r.act.length / mxA) * 100}%"></i></span>${r.act.length}</span>${r.act.length > 7 ? '<span class="note warnc">Lebih dari 7 tugas open</span>' : ''}</td>
+<td style="min-width:120px"><span class="pbw"><span class="ab"><i class="load" style="width:${(r.act.length / mxA) * 100}%"></i></span>${r.act.length}</span>${r.act.length > 7 ? '<span class="note warnc">Lebih dari 7 activity open</span>' : ''}</td>
 <td class="c">${r.pri}</td><td class="c ${r.lt ? 'bad' : ''}">${r.lt}</td><td class="c ${r.kd ? 'bad' : ''}">${r.kd}</td><td class="c nw">${r.act.length ? Math.round((r.luar / r.act.length) * 100) + '%' : '–'}${r.act.length ? `<br><span class="note">${r.luar} dari ${r.act.length}</span>` : ''}</td>
 <td style="min-width:120px"><span class="gbar">${r.grp
       .filter((x) => x[1])
@@ -489,9 +492,9 @@ ${
         .map(([g, n]) => 'G' + esc(g.kode) + ' ' + n)
         .join(' · ') || '–'
     }</span></td>
-<td><span class="spk">${r.wk.map((n) => `<i style="height:${n ? Math.max(4, (n / mxW) * 26) : 2}px" title="${n} selesai"></i>`).join('')}</span><span class="note">${r.wk.reduce((a, b) => a + b, 0)} selesai</span></td>${can.msg() ? `<td>${can.assign() ? `<button class="btn sm" type="button" data-asgto="${esc(r.u.id)}">Beri tugas</button>` : ''}</td>` : ''}</tr>`,
+<td><span class="spk">${r.wk.map((n) => `<i style="height:${n ? Math.max(4, (n / mxW) * 26) : 2}px" title="${n} selesai"></i>`).join('')}</span><span class="note">${r.wk.reduce((a, b) => a + b, 0)} selesai</span></td>${can.msg() ? `<td>${can.assign() ? `<button class="btn sm" type="button" data-asgto="${esc(r.u.id)}">Beri activity</button>` : ''}</td>` : ''}</tr>`,
   ).join('')}</tbody></table></div>
-<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><div class="hleg"><span><i class="q1"></i>1–3 tugas</span><span><i class="q2"></i>4–6</span><span><i class="q3"></i>≥ 7</span></div><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b></td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} tugas">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+<div class="panel scroll" style="margin-bottom:14px"><h2>Peta beban 10 hari kerja ke depan</h2><div class="hleg"><span><i class="q1"></i>1–3 activity</span><span><i class="q2"></i>4–6</span><span><i class="q3"></i>≥ 7</span></div><table class="hm"><thead><tr><th>Anggota</th>${DAYS.map((d) => `<th class="c">${HARI[new Date(d + 'T00:00:00Z').getUTCDay()].slice(0, 3)}<br>${d.slice(8)}/${d.slice(5, 7)}</th>`).join('')}</tr></thead><tbody>${R.map((r) => `<tr><td><b>${esc(r.u.nama)}</b></td>${r.heat.map((n, i) => `<td class="c"><span class="hc ${hc(n)}" title="${esc(r.u.nama)}, ${dmy(DAYS[i])}: ${n} activity">${n || ''}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   v.onclick = (e) => {
     if (e.target.closest('[data-lap]')) {
       openLap();
