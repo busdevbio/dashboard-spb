@@ -121,6 +121,9 @@ from n where n.id = t.id;
 
 drop table _tema;
 
+-- periksa constraint nomor unik (deferrable) sekarang: ALTER TABLE ditolak selama masih ada pemeriksaan tertunda
+set constraints all immediate;
+
 alter table public.target_mingguan enable trigger trg_jaga_target;
 alter table public.target_mingguan enable trigger trg_riwayat_target;
 alter table public.tugas enable trigger trg_jaga_tugas;
