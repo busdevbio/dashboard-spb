@@ -386,7 +386,7 @@ function allMsgs0() {
         sg,
         d: t.tenggat || '9',
         teks: `${c} ${t.judul} (PIC ${pic})`,
-        act: [...buka, ['tprog', sg, 'Tugas program ini']],
+        act: [...buka, ['tprog', sg, 'Tugas tema ini']],
       });
     if (t.pic !== me.id) return;
     // lewat deadline → PIC
@@ -464,7 +464,7 @@ function noteToTask(n) {
   const ok = (s) => s.parent === n.grup && can.create(s.id),
     sg = guessProg(n.teks, ok) || (subs(n.grup).find((s) => can.create(s.id)) || {}).id;
   if (!sg) {
-    toast('Buat program dulu di grup ini.');
+    toast('Buat tema dulu di portofolio ini.');
     return;
   }
   openTask(null, {
@@ -641,7 +641,7 @@ function compose(pre) {
     `<form id="cF">${head('Kirim pesan ke tim')}<fieldset class="steps"><legend>Kepada</legend><label class="ck"><input type="checkbox" id="cAll"> Semua tim</label>${R.map((u) => `<label class="ck"><input type="checkbox" class="cTo" value="${esc(u.id)}" ${sel.includes(u.id) ? 'checked' : ''}> ${esc(u.nama)} <span class="note">· ${esc(u.jabatan || roleName(u.role))}</span></label>`).join('')}</fieldset>
 <label for="cT">Pesan<textarea id="cT" maxlength="1000" required></textarea></label>
 ${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan juga tugas untuk setiap penerima (prioritas)</label>' : '<input type="checkbox" id="cTask" hidden>'}
-<div id="cTk" class="steps" hidden style="display:flex;flex-direction:column;gap:10px"><label for="cJ">Judul tugas<input id="cJ" maxlength="300"></label><div class="g2"><label for="cS">Program<select id="cS">${subOpts('', (s) => can.create(s.id))}</select></label><label for="cD">Deadline<input type="date" id="cD" value="${addDays(today(), 7)}"></label></div></div>
+<div id="cTk" class="steps" hidden style="display:flex;flex-direction:column;gap:10px"><label for="cJ">Judul tugas<input id="cJ" maxlength="300"></label><div class="g2"><label for="cS">Tema<select id="cS">${subOpts('', (s) => can.create(s.id))}</select></label><label for="cD">Deadline<input type="date" id="cD" value="${addDays(today(), 7)}"></label></div></div>
 <p class="note bad" id="cM"></p><div class="row act"><button class="btn" type="submit">Kirim</button><button class="btn g" type="button" data-close>Batal</button></div></form>`,
     (b) => {
       const all = b.querySelector('#cAll');
@@ -682,7 +682,7 @@ ${can.assign() ? '<label class="ck"><input type="checkbox" id="cTask"> Jadikan j
               })
             : [];
         if (tk.checked && (!sg || !dl || dl < today())) {
-          m.textContent = 'Pilih program dan deadline (hari ini atau sesudahnya) untuk tugasnya.';
+          m.textContent = 'Pilih tema dan deadline (hari ini atau sesudahnya) untuk tugasnya.';
           return;
         }
         const now = new Date().toISOString();

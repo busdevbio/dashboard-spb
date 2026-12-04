@@ -127,15 +127,15 @@ function tugasAksi() {
     else if (e.target.closest('#tcopy')) rakor();
   };
 }
-// jumlah saringan di "Saringan lain" (cari, program, prioritas) yang sedang aktif
+// jumlah saringan di "Saringan lain" (cari, tema, prioritas) yang sedang aktif
 const nLain = () => !!TF.q.trim() + !!TF.prog + !!TF.pri;
 function vTugas(v) {
   tugasAksi();
   if (v.dataset.v !== 'tugas') {
     v.dataset.v = 'tugas';
     // bar saringan satu panel (mockup tugas-kanban): Target · PIC · Dari · Sampai · Saringan lain ·
-    // centang "Kendala dan lewat deadline paling atas"; baris kedua (cari, program, prioritas) dibuka lewat Saringan lain
-    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, program, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tprog" aria-label="Saring program"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
+    // centang "Kendala dan lewat deadline paling atas"; baris kedua (cari, tema, prioritas) dibuka lewat Saringan lain
+    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, tema, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tprog" aria-label="Saring tema"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
     $('tq').value = TF.q;
     let qT;
     $('tq').oninput = (e) => {
@@ -256,7 +256,7 @@ function drawTasks() {
     userOpts(TF.pic);
   $('tpic').value = TF.mine ? 'saya' : TF.pic;
   $('tprog').innerHTML =
-    '<option value="">Semua program</option>' +
+    '<option value="">Semua tema</option>' +
     tops()
       .map(
         (g) =>
@@ -313,7 +313,7 @@ function drawTasks() {
       }).join('');
     } else rows = [...L].sort(urut).map(baris).join('');
     $('tbody').innerHTML =
-      `<div class="panel scroll" style="padding:0"><table class="tbum"><thead><tr><th>Kode</th><th>Judul</th><th>Program</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${bendera()}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
+      `<div class="panel scroll" style="padding:0"><table class="tbum"><thead><tr><th>Kode</th><th>Judul</th><th>Tema</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${bendera()}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
     return;
   }
   const d14 = addDays(today(), -14),
@@ -409,10 +409,8 @@ function tgOpts(prog, sel, hanyaProg) {
       `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(kodeTarget(g))}${g.milestone ? ' ◆' : ''} · ${esc(g.sasaran.length > 70 ? g.sasaran.slice(0, 69) + '…' : g.sasaran)}</option>`;
   return (
     '<option value="">Tanpa target</option>' +
-    (sama.length ? `<optgroup label="Target program ini">${sama.map(o).join('')}</optgroup>` : '') +
-    (lain.length
-      ? `<optgroup label="Target program lain (program ikut diganti)">${lain.map(o).join('')}</optgroup>`
-      : '')
+    (sama.length ? `<optgroup label="Target tema ini">${sama.map(o).join('')}</optgroup>` : '') +
+    (lain.length ? `<optgroup label="Target tema lain (tema ikut diganti)">${lain.map(o).join('')}</optgroup>` : '')
   );
 }
 // ---- form Tambah / Ubah tugas (satu layar) ----
@@ -473,7 +471,7 @@ function openTask(id, pre) {
   modal(
     `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah tugas')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
-<label for="fS">Program<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
+<label for="fS">Tema<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
 <label for="fTg"><span>Untuk target <span class="note">(opsional)</span></span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target, lockC)}</select></label>
 <label for="fPic">PIC<select id="fPic" ${ro || lockP || selfOnly ? 'disabled' : ''}>${userOpts(d.pic, t ? 'Belum ditentukan' : '')}</select></label>${lockP && open ? `<p class="note">PIC terkunci. ${pendingPic ? '<b class="warnc">Pengalihan PIC sedang menunggu persetujuan Manager.</b>' : '<button type="button" class="lk" id="fAlih">Ajukan pengalihan PIC ke Manager</button>'}</p>` : ''}${selfOnly ? '<p class="note">Tugas yang Anda buat menjadi tugas Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.</p>' : ''}
 <div class="g2"><label for="fM0">Mulai<input type="date" id="fM0" value="${esc(d.mulai)}" ${dis}></label><label for="fT">Deadline<input type="date" id="fT" value="${esc(d.tenggat)}" ${dis}></label></div><p class="note warnc" id="fTw" aria-live="polite"></p>
@@ -529,7 +527,7 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
         if (g && g !== fS.value) {
           fS.value = g;
           fTg.innerHTML = tgOpts(g, '', lockC);
-          sg.textContent = 'Program ditebak dari judul. Ganti bila kurang tepat.';
+          sg.textContent = 'Tema ditebak dari judul. Ganti bila kurang tepat.';
         }
       });
       q('#fAlih')?.addEventListener('click', () => {
@@ -555,7 +553,7 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
           pri = q('#fP').checked,
           tgt = fTg.value;
         if (!judul) return ((m.textContent = 'Judul wajib diisi.'), fJ.focus());
-        if (!prog) return (m.textContent = 'Pilih program.');
+        if (!prog) return (m.textContent = 'Pilih tema.');
         if (!mul || !ten) return (m.textContent = 'Isi tanggal mulai dan deadline.');
         if (ten < mul) return (m.textContent = 'Deadline harus sama dengan atau setelah tanggal mulai.');
         if (link && !linkOk(link)) return ((m.textContent = 'Link harus diawali https://'), q('#fL').focus());

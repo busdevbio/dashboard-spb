@@ -133,6 +133,8 @@
       no: r.no,
       sasaran: r.sasaran,
       selesaiBila: r.selesai_bila,
+      counterpart: r.counterpart || '',
+      lokasi: r.lokasi || '',
       pic: E(r.pic_id),
       milestone: B(r.milestone),
       hasil: E(r.hasil),

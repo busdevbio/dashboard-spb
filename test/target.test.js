@@ -28,15 +28,15 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
     [o.p||'s12',o.m||MI,o.s??'TOR KKP Hub Lamongan & Subang final diserahkan ke TVV',o.sb??'TOR final terkirim ke TVV lewat nota dinas',o.pic??null,!!o.ms,o.src||'web']);
   const tambahErr=(uid,o)=>tambah(uid,o).then(()=>'',e=>e.message);
   // target & tugas untuk uji evaluasi dibuat lewat service role (tanpa auth.uid), seperti data uji / bot
-  const tSvc=async(o)=>{const r=(await db(`insert into target_mingguan(program_id,minggu,sasaran,selesai_bila,pic_id,milestone,asal_id,dibuat_oleh) values($1,$2,$3,'x',$4,$5,$6,$7) returning id`,
-    [o.p||'s12',o.m,o.s||'Target uji',o.pic||U.isna,!!o.ms,o.asal||null,U.mgr]))[0];return r.id};
+  const tSvc=async(o)=>{const r=(await db(`insert into target_mingguan(program_id,minggu,sasaran,selesai_bila,pic_id,milestone,asal_id,dibuat_oleh,counterpart,lokasi) values($1,$2,$3,'x',$4,$5,$6,$7,$8,$9) returning id`,
+    [o.p||'s12',o.m,o.s||'Target uji',o.pic||U.isna,!!o.ms,o.asal||null,U.mgr,o.cp||'',o.lok||'']))[0];return r.id};
   const tgsSvc=async(o)=>(await db(`insert into tugas(program_id,judul,pic_id,mulai,tenggat,dibuat_oleh,target_id) values($1,$2,$3,$4,$5,$3,$6) returning id`,
     [o.p||'s12',o.j||'Tugas uji',o.pic||U.isna,o.mu||W(-1),o.t||addD(W(-1),4),o.tg]))[0].id;
   const VT=async(id,uid=U.tut)=>one(uid,"select * from v_target where id=$1",[id]);
 
   console.log('Struktur & is_manager()');
   const st=await db("select (select count(*) from portofolio where not arsip)::int np,(select count(*) from program where not arsip)::int npr,(select string_agg(kode,',' order by urut) from portofolio where not wajib_target) nw,(select count(distinct warna) from portofolio)::int nwarna");
-  ok('7 portofolio / 35 program aktif; hanya 7 Pendukung tanpa wajib target; warna berbeda',st[0].np===7&&st[0].npr===35&&st[0].nw==='7'&&st[0].nwarna===7,st[0]);
+  ok('7 portofolio / 63 tema aktif (9 per portofolio); hanya 7 Pendukung tanpa wajib target; warna berbeda',st[0].np===7&&st[0].npr===63&&st[0].nw==='7'&&st[0].nwarna===7,st[0]);
   ok('roadmap kosong di semua portofolio (bukan acuan, migrasi 20261201000006)',(await db("select count(*)::int n from portofolio where roadmap<>''"))[0].n===0);
   const im=async u=>(await one(u,"select is_manager() m, adalah_manager() a")).m;
   ok('is_manager(): true hanya untuk superadmin + penerima eskalasi',(await im(U.mgr))===true&&(await im(U.sek))===false&&(await im(U.vp))===false&&(await im(U.adm))===false&&(await im(U.isna))===false);
@@ -61,8 +61,8 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   ok('Admin (superadmin tanpa eskalasi): insert tabel langsung ditolak',!!(await err(U.sek,"insert into target_mingguan(program_id,minggu,sasaran,selesai_bila) values('s12',$1,'x','y')",[MI])));
   ok('akun nonaktif ditolak',/tidak aktif/.test(await tambahErr(U.off,{})));
   ok('anon tidak bisa memanggil tambah_target',!!(await err('anon',"select tambah_target('s12',current_date,'x','y')")));
-  ok('tanpa "Selesai bila" ditolak',/Selesai bila/.test(await tambahErr(U.mgr,{sb:'  '})));
-  ok('tanpa sasaran ditolak',/Sasaran wajib/.test(await tambahErr(U.mgr,{s:''})));
+  ok('tanpa Outcome ditolak',/Outcome wajib/.test(await tambahErr(U.mgr,{sb:'  '})));
+  ok('tanpa nama target ditolak',/Nama target wajib/.test(await tambahErr(U.mgr,{s:''})));
   ok('tanpa "Selesai bila" lewat tabel langsung ditolak',!!(await err(U.mgr,"insert into target_mingguan(program_id,minggu,sasaran,selesai_bila) values('s12',$1,'x','')",[MI])));
   ok('target untuk minggu lalu ditolak',/sudah lewat/.test(await tambahErr(U.mgr,{m:W(-1)})));
   ok('target biasa 8 minggu ke depan diterima',(await tambah(U.mgr,{m:W(8),p:'s13'})).status==='rencana');
@@ -73,6 +73,22 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   ok('target minggu bukan Senin lewat tabel ditolak',!!(await err(U.mgr,"insert into target_mingguan(program_id,minggu,sasaran,selesai_bila) values('s12',$1,'x','y')",[addD(MI,1)])));
   ok('program tidak dikenal ditolak',/Program tidak/.test(await tambahErr(U.mgr,{p:'s99'})));
   ok('sumber wa tercatat',(await tambah(U.mgr,{p:'s32',s:'HoA PNRE siap paraf',src:'wa'})).sumber==='wa');
+
+  console.log('Tema, counterpart, lokasi (04/12/2026)');
+  const tm=await db("select p.id,p.kode,p.nama from program p where not p.arsip and p.portofolio_id='g1' order by p.urut");
+  ok('9 tema per portofolio (1.1 Kajian … 1.9 Persuratan & nota dinas), 63 tema aktif',tm.length===9&&tm[0].kode==='1.1'&&tm[0].nama==='Kajian'&&tm[1].nama==='TOR'&&tm[8].nama==='Persuratan & nota dinas'&&(await db("select count(*)::int n from program where not arsip"))[0].n===63,tm);
+  const cp=await one(U.mgr,"select * from tambah_target(p_program_id=>'s22',p_minggu=>$1,p_sasaran=>'TOR KKP Hub Lamongan final',p_selesai_bila=>'TOR disetujui VP',p_counterpart=>' EBTKE, UI ',p_lokasi=>'PLTU Suralaya')",[MI]);
+  ok('tambah_target: counterpart & lokasi tersimpan (dirapikan), tampil di v_target; tema di kolom program',cp.counterpart==='EBTKE, UI'&&cp.lokasi==='PLTU Suralaya'&&cp.program==='TOR',cp);
+  ok('tambah_target tanpa counterpart/lokasi (pemanggil lama) tetap jalan, isinya kosong',a.counterpart===''&&a.lokasi==='',a);
+  const cp2=await one(U.mgr,"select * from ubah_target($1,$2)",[cp.id,{counterpart:'PLN IP',lokasi:''}]);
+  ok('ubah_target: counterpart & lokasi bisa diubah/dikosongkan',cp2.counterpart==='PLN IP'&&cp2.lokasi==='',cp2);
+  const rwc=await db("select rincian from target_riwayat where target_id=$1 and aksi='diubah' order by pada desc limit 1",[cp.id]);
+  ok('perubahan counterpart & lokasi tercatat di riwayat target',rwc.length===1&&!!rwc[0].rincian.counterpart&&!!rwc[0].rincian.lokasi,rwc);
+  ok('anggota: ubah counterpart lewat tabel langsung tidak mengubah apa pun',(await as(U.isna,"update target_mingguan set counterpart='x' where id=$1",[cp.id])).rowCount===0);
+  await one(U.mgr,"select * from tandai_tercapai($1)",[cp.id]);
+  ok('counterpart target yang sudah tercapai tidak bisa diubah (tabel langsung)',/tidak bisa diubah/.test(await db("update target_mingguan set counterpart='y' where id=$1",[cp.id]).then(()=>'',e=>e.message)));
+  await one(U.mgr,"select * from batal_tercapai($1)",[cp.id]);
+  await one(U.mgr,"select * from hapus_target($1)",[cp.id]);
 
   console.log('ubah_target');
   const u1=await one(U.mgr,"select * from ubah_target($1,$2)",[a2.id,{sasaran:'Draft KKP Hub Subang disetujui internal',pic_id:U.tut}]);
@@ -164,7 +180,7 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   console.log('putuskan_target (akhir minggu)');
   ok('putuskan sebelum Jumat minggu target ditolak',/mulai Jumat/.test(await err(U.mgr,"select putuskan_target($1,'tidak_tercapai','Mitra mundur')",[mv.id])));
   ok('putuskan target berjalan minggu ini sebelum Jumat ditolak (bawa)',/mulai Jumat/.test(await err(U.mgr,"select putuskan_target($1,'bawa')",[B1.id])));
-  const P=await tSvc({m:W(-1),s:'Usulan harga jual Bio-H2 ke PKC disepakati internal',p:'s61',pic:U.isna});
+  const P=await tSvc({m:W(-1),s:'Usulan harga jual Bio-H2 ke PKC disepakati internal',p:'s61',pic:U.isna,cp:'PKC',lok:'Cikampek'});
   const pOpen=await tgsSvc({p:'s61',tg:P,j:'Hitung harga keekonomian Bio-H2'});
   const pOpen2=await tgsSvc({p:'s61',tg:P,j:'Paparan internal harga',pic:U.tut});
   const pClosed=await tgsSvc({p:'s61',tg:P,j:'Kumpulkan data biaya CISRI'});
@@ -184,7 +200,7 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   const ev=(await as(U.mgr,"select * from putuskan_target($1,'bawa','Harga disepakati, menunggu persetujuan VP')",[P])).rows;
   const [e0,e1]=ev;
   ok('bawa → 2 baris: target lama dibawa, target baru dibawa 1×',ev.length===2&&e0.hasil==='dibawa'&&e0.status==='dibawa'&&e0.dievaluasi_oleh===U.mgr&&e1.kali_dibawa===1&&e1.asal_id===P&&e1.asal_kode===e0.kode,ev);
-  ok('target baru: minggu berikutnya (= minggu ini), sasaran/selesai bila/PIC/milestone sama, berjalan',iso(e1.minggu)===MI&&e1.sasaran===e0.sasaran&&e1.selesai_bila===e0.selesai_bila&&e1.pic_id===U.isna&&e1.milestone===false&&e1.status==='berjalan',e1);
+  ok('target baru: minggu berikutnya (= minggu ini), nama/outcome/PIC/milestone/counterpart/lokasi sama, berjalan',iso(e1.minggu)===MI&&e1.sasaran===e0.sasaran&&e1.selesai_bila===e0.selesai_bila&&e1.pic_id===U.isna&&e1.milestone===false&&e1.status==='berjalan'&&e1.counterpart==='PKC'&&e1.lokasi==='Cikampek',e1);
   const tl=await db("select id,target_id from tugas where id = any($1)",[[pOpen,pOpen2,pClosed]]);
   const tOf=id=>tl.find(r=>r.id===id).target_id;
   ok('bawa memindah tugas open ke target baru; tugas yang ditutup tetap di target lama',tOf(pOpen)===e1.id&&tOf(pOpen2)===e1.id&&tOf(pClosed)===P);

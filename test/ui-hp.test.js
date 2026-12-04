@@ -91,7 +91,7 @@ const LUBER = () => {
       if (nama === 'portofolio-minggu-ini') {
         const pp = await p.$eval('.pprh', (e) => ({ v: getComputedStyle(e).display !== 'none', t: e.textContent }));
         ok('papan: kalimat ringkas "x dari y tugas oke. n kendala, sisa n hari kerja."', pp.v && /^\d+ dari \d+ tugas oke\. \d+ kendala, (sisa \d+ hari kerja|\d+ perlu keputusan)\.$/.test(pp.t), pp);
-        ok('papan: kolom hari ini terangkat', await p.$eval('.ppd.kini', (e) => getComputedStyle(e).transform !== 'none'));
+        ok('papan: kolom hari ini terangkat', await p.$eval('.ppd.kini', (e) => parseFloat(getComputedStyle(e).marginTop) < 0));
         ok('pemilih minggu selebar layar', await p.$eval('.pfmg', (e) => e.getBoundingClientRect().width > 340));
       }
       if (nama === 'aturan' || nama === 'pengguna') ok(`${nama}: tabel jadi kartu`, await p.$$eval('table.tkr', (T) => T.length > 0 && T.every((t) => getComputedStyle(t.tHead).display === 'none')));
