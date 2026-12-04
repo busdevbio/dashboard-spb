@@ -103,9 +103,9 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   );
   const kp = await p.$$eval('.kpis .kp', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ')));
   ok(
-    'empat kotak: Kendala 🚩 (n · x > 5 hari kerja) · Lewat deadline (n · x > 3 hari) · Progres target x/y · Arahan',
+    'empat kotak: Kendala + ikon bendera (n · x > 5 hari kerja) · Lewat deadline (n · x > 3 hari) · Progres target x/y · Arahan',
     kp.length === 4 &&
-      /^Kendala 🚩 \d+ · \d+ > 5 hari kerja/.test(kp[0]) &&
+      /^Kendala ?\d+ · \d+ > 5 hari kerja/.test(kp[0]) && (await p.$$('.kpis .kp:first-child svg.flag')).length === 1 &&
       /^Lewat deadline \d+ · \d+ > 3 hari/.test(kp[1]) &&
       kp[2].includes(`Progres target minggu ini ${A.tc} / ${A.y} tercapai`) &&
       kp[2].includes(`dibawa ${AL.d} · tidak ${AL.t} · perlu keputusan ${AL.p}`) &&
@@ -136,9 +136,9 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     [peta, harus],
   );
   ok(
-    'Peta program: kolom Program · Target minggu ini · Open · 🚩 · Lewat · Aktivitas terakhir; status target',
+    'Peta program: kolom Program · Target minggu ini · Open · bendera · Lewat · Aktivitas terakhir; status target',
     (await p.$$eval('.ppt-t thead th', (L) => L.map((e) => e.textContent).join('|'))) ===
-      'Program|Target minggu ini|Open|🚩|Lewat|Aktivitas terakhir' &&
+      'Program|Target minggu ini|Open||Lewat|Aktivitas terakhir' &&
       /Tercapai/.test(await p.textContent('.ppt-t')) &&
       /Berjalan/.test(await p.textContent('.ppt-t')),
   );

@@ -459,7 +459,7 @@ function vTim(v) {
   R.filter((r) => r.lt >= 2).forEach((r) =>
     ins.push(`<b>${esc(r.u.nama)}</b>: ${r.lt} tugas lewat deadline. Cek apakah perlu dibantu atau dialihkan.`),
   );
-  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} tugas ada kendala 🚩.`));
+  R.filter((r) => r.kd).forEach((r) => ins.push(`<b>${esc(r.u.nama)}</b>: ${r.kd} tugas ada kendala ${bendera()}.`));
   R.filter((r) => r.heat.every((x) => x === 0)).forEach((r) =>
     ins.push(`<b>${esc(r.u.nama)}</b> belum punya tugas open 2 minggu ke depan, bisa menerima tugas baru.`),
   );
@@ -474,7 +474,7 @@ ${
         .join('')}</ul></div>`
     : ''
 }
-<div class="panel scroll" style="margin-bottom:14px"><h2>Tugas open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Tugas open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">🚩 Kendala</th><th class="c" title="Persentase tugas open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Tugas ditutup dan sudah oke per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
+<div class="panel scroll" style="margin-bottom:14px"><h2>Tugas open per orang</h2><table class="wlt"><thead><tr><th>Anggota</th><th>Tugas open</th><th class="c" title="Prioritas">★ Prioritas</th><th class="c">Lewat deadline</th><th class="c">${bendera()} Kendala</th><th class="c" title="Persentase tugas open yang tidak dikaitkan ke target mingguan">Di luar target</th><th>Sebaran portofolio</th><th title="Tugas ditutup dan sudah oke per minggu, 4 minggu terakhir">Selesai 4 minggu</th>${can.msg() ? '<th></th>' : ''}</tr></thead><tbody>${R.map(
     (
       r,
     ) => `<tr class="rw" data-pic="${esc(r.u.id)}" tabindex="0"><td><b>${esc(r.u.nama)}</b><br><span class="note">${esc(r.u.jabatan || roleName(r.u.role))}</span></td>

@@ -217,7 +217,7 @@
     'Satu tugas, satu PIC, satu deadline': 'One task, one PIC, one deadline',
     'Deadline boleh digeser bila perlu; deadline awal tetap tercatat.':
       'Deadlines may be moved when needed; the original deadline stays on record.',
-    'Ada kendala? Tandai 🚩 dan tulis butuh bantuan apa': 'Stuck? Flag 🚩 and write what help you need',
+    'Ada kendala? Tandai kendala dan tulis butuh bantuan apa': 'Stuck? Flag a blocker and write what help you need',
     'Tulis juga dari siapa bantuannya, supaya bisa dibantu.': 'Also write who should help, so someone can.',
     'Selesai atau tidak bisa? Tutup dengan catatan, Manager menilai':
       "Done or can't be done? Close it with a note; the Manager reviews",
@@ -227,10 +227,6 @@
       'Escalations and reminders are run by the system and appear in the Inbox when needed.',
     'Hanya tiga ini yang perlu diingat tim. Eskalasi dan pengingat dijalankan sistem dan muncul di Kotak masuk saat diperlukan.':
       'These three are all the team needs to remember. Escalations and reminders are run by the system and appear in the Inbox when needed.',
-    'Tugas yang menunggu penilaian Anda, pengalihan PIC, dan permintaan layanan.':
-      'Tasks awaiting your review, PIC reassignments, and service requests.',
-    'Kabar terbaru: tugas baru, tugas sudah oke, deadline dekat, keputusan, balasan, dan pengingat jadwal. Tidak perlu ditindaklanjuti satu per satu.':
-      'Latest news: new tasks, approved tasks, upcoming deadlines, decisions, replies, and schedule reminders. No need to act on each one.',
     'Tugas saya': 'My tasks',
     'Tugas open': 'Open tasks',
     'Selesai 7 hari': 'Done, 7 days',
@@ -293,14 +289,14 @@
       'Creates tasks for themselves (they are the PIC automatically).',
     'Menggeser deadline bila perlu; setiap pergeseran tercatat dan deadline awal tetap disimpan.':
       'Moves deadlines when needed; every change is recorded and the original deadline is kept.',
-    'Menandai 🚩 kendala beserta bantuan yang dibutuhkan.': 'Flags 🚩 blockers with the help needed.',
+    'Menandai kendala beserta bantuan yang dibutuhkan.': 'Flags blockers with the help needed.',
     'Menutup tugas: Selesai atau Tidak bisa diselesaikan, selalu dengan catatan (hasil yang dicapai atau alasan). Lampirkan link hasil bila ada.':
       "Closes tasks: Done or Couldn't be done, always with a note (what was achieved or the reason). Attaches a result link if there is one.",
     'Mengajukan pengalihan PIC ke Manager bila perlu.': 'Asks the Manager to reassign the PIC when needed.',
-    'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala 🚩.':
-      "Does not assign tasks to colleagues. Need a colleague's help? Write it in the 🚩 blocker.",
+    'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala.':
+      "Does not assign tasks to colleagues. Need a colleague's help? Write it in the blocker.",
     'Mengubah judul, program, mulai, deadline, catatan, link': 'Change title, program, start, deadline, notes, link',
-    'Menandai dan menghapus kendala 🚩': 'Flag and clear 🚩 blockers',
+    'Menandai dan menghapus kendala': 'Flag and clear blockers',
     'Menutup tugas (Selesai / Tidak bisa)': "Close tasks (Done / Couldn't)",
     'Menilai tugas yang ditutup (✓ / ↩)': 'Review closed tasks (✓ / ↩)',
     'Lewat deadline lebih dari 3 hari, atau kendala lebih dari 5 hari kerja':
@@ -341,7 +337,6 @@
     'Bulan ini': 'This month',
     '3 bulan': '3 months',
     'Rentang cepat': 'Quick range',
-    'Klik kartu untuk membuka form Ubah tugas.': 'Click a card to open the Edit task form.',
     'Selesai 14 hari terakhir': 'Done in the last 14 days',
     'Buka link di tab baru': 'Open link in a new tab',
     'Ubah kendala': 'Edit blocker',
@@ -377,7 +372,7 @@
     'Kendala teratasi': 'Blocker resolved',
     'Kendala teratasi.': 'Blocker resolved.',
     'Kendala wajib diisi.': 'The blocker must be filled in.',
-    'Kendala tersimpan 🚩': 'Blocker saved 🚩',
+    'Kendala tersimpan.': 'Blocker saved.',
     'Hasil': 'Result',
     '(opsional)': '(optional)',
     '(wajib: alasan tidak bisa diselesaikan)': '(required: why it could not be completed)',
@@ -429,8 +424,6 @@
     'Tugas ditutup dan sudah oke per minggu, 4 minggu terakhir': 'Tasks closed and approved per week, last 4 weeks',
     'Jumlah tugas open yang berjalan bersamaan per hari (tugas lewat deadline dihitung setiap hari sampai ditutup). Hijau 1–3, kuning 4–6, merah 7 atau lebih.':
       'Number of open tasks running at the same time per day (past-deadline tasks count every day until closed). Green 1–3, yellow 4–6, red 7 or more.',
-    'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir; sisanya di Riwayat). Pakai tombol di kartu untuk kendala dan menutup tugas.':
-      'Kanban columns are derived from the data: Not started, In progress, Awaiting review, Done (last 14 days; the rest is in History). Use the card buttons to flag blockers and close tasks.',
     'Jadwal tugas dan milestone per program. Geser batang untuk mengubah mulai atau deadline.':
       'Task and milestone schedule per program. Drag a bar to change the start or deadline.',
     'Semua tugas yang sudah ditutup: Selesai dan Tidak bisa, yang sudah oke maupun yang menunggu review.':
@@ -652,10 +645,8 @@
     'Hanya tiga ini yang perlu diingat tim. Aturan lain dijalankan sistem dan muncul di Kotak masuk saat diperlukan.':
       'These three are all the team needs to remember. Other rules are enforced by the system and appear in the Inbox when needed.',
     'Keputusan yang menunggu Anda.': 'Decisions waiting for you.',
-    'Tugas, arahan, dan pesan yang perlu ditindaklanjuti.': 'Tasks, directives and messages that need follow-up.',
     'Ringkasan kabar hari ini: tugas selesai, keputusan, balasan, pengingat jadwal, dan tenggat dekat. Tidak perlu ditindaklanjuti satu per satu.':
       "Today's digest: completed tasks, decisions, replies, event reminders and upcoming due dates. No need to act on each one.",
-    'Hal yang perlu Anda tangani, urut dari yang paling mendesak.': 'What needs your attention, most urgent first.',
     'Jadwal': 'Schedule',
     'Ruangan': 'Room',
     'Konsumsi': 'Catering',
@@ -898,10 +889,6 @@
       'Team members attending get an Inbox reminder the day before and on the day.',
     'Admin menandai Proses, Siap, atau Tidak tersedia, dan pemohon otomatis mendapat pemberitahuan.':
       'The admin marks it In process, Ready or Not available, and the requester is notified automatically.',
-    'Semua agenda tim tampil di sini. Agenda yang Anda ikuti ditandai garis kuning. Klik agenda untuk melihat rincian, siapa yang hadir, serta status ruangan dan konsumsi.':
-      'All team events appear here. Events you attend have a yellow marker. Click an event to see details, who attends, and room and catering status.',
-    'Kalender tim per minggu atau per bulan, pengingat otomatis, serta permintaan ruangan dan konsumsi ke admin.':
-      'Team calendar by week or month, automatic reminders, and room and catering requests to the admin.',
     'Sen': 'Mon',
     'Sel': 'Tue',
     'Rab': 'Wed',
@@ -1170,6 +1157,106 @@
       'is still using a temporary password from the Super Admin. Create a new password before opening the dashboard.',
     'mis. Nota dinas 123/2026 terkirim ke PLN Group. Target 2027 disepakati; tiga PLTU perlu tambahan pasokan, lanjut ke TOR.':
       'e.g. Memo 123/2026 sent to PLN Group. 2027 target agreed; three power plants need extra supply, next step is the TOR.',
+
+    // ---- tampilan baru langkah 5: HP, Kotak masuk, Agenda, Aturan target, Panduan ----
+    'Saring target': 'Filter by target',
+    'Jadwal agenda': 'Agenda schedule',
+    'mis. PT Biomassa Nusantara; kosongkan bila rapat internal':
+      'e.g. PT Biomassa Nusantara; leave empty for an internal meeting',
+    'https://… (Zoom, Teams, atau Meet)': 'https://… (Zoom, Teams, or Meet)',
+    'mis. kapasitas 15 orang, perlu layar': 'e.g. capacity 15 people, needs a screen',
+    'Hanya Manager': 'Only the Manager',
+    'yang membuat, mengubah, menghapus, menandai tercapai, dan memutuskan target. VP dan anggota melihat; anggota mengaitkan tugasnya ke target.':
+      'creates, edits, deletes, marks achieved, and decides targets. The VP and members view; members link their tasks to a target.',
+    'Satu target = satu program, satu minggu': 'One target = one program, one week',
+    '(Senin–Jumat), dengan sasaran (hasil, bukan aktivitas),':
+      '(Monday–Friday), with an objective (a result, not an activity),',
+    ', dan PIC. Direncanakan paling jauh 8 minggu ke depan.': ', and a PIC. Planned at most 8 weeks ahead.',
+    'Tercapai kapan saja': 'Achieved at any time',
+    ': otomatis saat semua tugas untuk target itu ditutup dan dinilai oke, atau ditandai Manager. Tercapai otomatis kembali berjalan bila ada tugas baru atau tugasnya dibuka lagi.':
+      ': automatically when all tasks for the target are closed and approved, or marked by the Manager. An automatic achievement goes back to in progress when a new task is added or a task is reopened.',
+    '(mulai Jumat, hanya untuk target yang belum tercapai):': '(from Friday, only for targets not yet achieved):',
+    '(target baru, tugas open ikut pindah, hitungan dibawa n× bertambah) atau':
+      '(a new target; open tasks move with it and the carried-over count goes up) or',
+    '(catatan wajib). Target minggu lalu yang belum diputuskan muncul di Kotak masuk Manager sampai diputuskan.':
+      '(note required). Last week’s undecided targets appear in the Manager’s Inbox until decided.',
+    '= target penting, boleh sampai 52 minggu ke depan. Centang milestone di tugas tidak dipakai lagi.':
+      '= an important target, up to 52 weeks ahead. The milestone checkbox on tasks is no longer used.',
+    'Tugas tanpa target tetap boleh (rutin, administrasi). Target tidak diberi angka penilaian; yang ditampilkan hanya fakta: tercapai x dari y, dibawa n×.':
+      'Tasks without a target are still allowed (routine, administration). Targets are not rated; only facts are shown: x of y achieved, carried over n×.',
+    'Target mingguan dibuat (sasaran, Selesai bila, PIC; ◆ milestone)':
+      'Weekly target created (objective, Done when, PIC; ◆ milestone)',
+    'Sebelum Senin minggu target': 'Before Monday of the target week',
+    'Semua tugas untuk target ditutup dan dinilai oke': 'All tasks for the target closed and approved',
+    'Target tercapai otomatis (sistem)': 'Target achieved automatically (system)',
+    'Target sudah tercapai walau tugas belum semua oke': 'Target already achieved although not all tasks are approved',
+    'Manager menandai tercapai (bisa ditarik kembali)': 'The Manager marks it achieved (can be withdrawn)',
+    'Target belum tercapai di akhir minggu': 'Target not achieved at the end of the week',
+    'Manager: bawa ke minggu depan (tugas open ikut pindah) atau tidak tercapai (catatan wajib)':
+      'Manager: carry over to next week (open tasks move with it) or not achieved (note required)',
+    'Bila perlu': 'When needed',
+    'Jumat s.d. Senin berikutnya': 'Friday to the following Monday',
+    ': dibuka dari Bahan rakor; mulai dari hasil target minggu lalu, lalu target minggu ini, kendala, lewat deadline, dan keputusan yang dibutuhkan. Manager memutuskan target minggu lalu yang belum diputuskan dan memastikan setiap portofolio wajib target punya target minggu ini.':
+      ': opened from Meeting brief; start with last week’s target results, then this week’s targets, blockers, overdue tasks, and decisions needed. The Manager decides last week’s undecided targets and makes sure every portfolio that requires targets has a target this week.',
+    ': Manager menetapkan target milestone ◆ (boleh sampai 52 minggu ke depan).':
+      ': the Manager sets ◆ milestone targets (up to 52 weeks ahead).',
+    ': anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala. Manager memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
+      ': team members close finished tasks, move deadlines that need it, and flag blockers. The Manager decides targets not yet achieved: carry over to next week or not achieved.',
+    'Memberi tugas, mengalihkan PIC, dan rebaseline.': 'Assigns tasks, reassigns PICs, and rebaselines.',
+    'Menetapkan target mingguan per program (wajib "Selesai bila" dan PIC; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
+      'Sets weekly targets per program ("Done when" and PIC required; ◆ milestone for important targets), marks targets achieved, and from Friday decides targets not yet achieved: carry over to next week or not achieved.',
+    'Satu-satunya yang menilai hasil tugas dan membuat atau memutuskan target mingguan.':
+      'The only one who reviews task results and creates or decides weekly targets.',
+    'Membuat tugas untuk dirinya sendiri (PIC otomatis dirinya), dikaitkan ke target mingguan bila ada.':
+      'Creates tasks for themselves (PIC is automatically themselves), linked to a weekly target if there is one.',
+    'Melihat Ringkasan eksekutif, target mingguan, Peta target, dan riwayat.':
+      'Views the Executive summary, weekly targets, the Target map, and history.',
+    'Membuat, mengubah, dan menghapus target mingguan': 'Create, edit, and delete weekly targets',
+    'Menandai target tercapai dan keputusan akhir minggu (bawa / tidak tercapai)':
+      'Mark targets achieved and the end-of-week decision (carry over / not achieved)',
+    'Mengaitkan tugas ke target': 'Link tasks to a target',
+    'Status target': 'Target status',
+    'Dibawa n×': 'Carried over n×',
+    ': berapa kali target ini sudah dibawa dari minggu sebelumnya.':
+      ': how many times this target has been carried over from a previous week.',
+    'Papan minggu': 'Week board',
+    ': ada tugas open, tetapi tidak ada tugas yang dibuat, diubah, atau ditutup lebih dari 14 hari.':
+      ': has open tasks, but no task was created, edited, or closed for more than 14 days.',
+    'Tugas di luar target': 'Tasks outside targets',
+    ': tugas open yang tidak dikaitkan ke target (rutin, administrasi). Tetap boleh.':
+      ': open tasks not linked to a target (routine, administration). Still allowed.',
+    ': target penting; boleh direncanakan sampai 52 minggu ke depan (target biasa 8 minggu).':
+      ': an important target; can be planned up to 52 weeks ahead (regular targets 8 weeks).',
+    'Minta ruangan ke admin': 'Request a room from the admin',
+    'muncul di rincian agenda.': 'appears in the agenda details.',
+    'untuk melihat tugasnya.': 'to see its tasks.',
+    'Monitoring dan project management Bidang Perencanaan dan Pemasaran, Direktorat Biomassa PLN EPI.':
+      'Monitoring and project management for the Planning and Marketing Division, Biomass Directorate, PLN EPI.',
+
+    'Panel kiri "Perlu keputusan Anda" (Manager) atau "Perlu tindakan Anda": penilaian tugas, pengalihan PIC, arahan, permintaan ruangan, target yang perlu diputuskan, tugas lewat deadline. Yang paling lama di atas; angka di bawah judul halaman dan di badge merah sidebar.':
+      'Left panel "Needs your decision" (Manager) or "Needs your action": task reviews, PIC reassignments, directives, room requests, targets that need a decision, overdue tasks. Oldest first; the count is under the page title and on the red sidebar badge.',
+    'Panel "Info": kabar terbaru (tugas baru, sudah oke, deadline dekat, keputusan, balasan, pengingat jadwal), terbaru di atas. Tutup per butir dengan ×, atau Tandai semua sudah dilihat.':
+      'The "Info" panel: latest news (new tasks, approved, deadlines soon, decisions, replies, schedule reminders), newest first. Close each item with ×, or Mark all as seen.',
+    'Tunda sampai besok memindahkan butir ke bagian "Ditunda sampai besok" di bawah panel.':
+      'Snooze until tomorrow moves an item to the "Snoozed until tomorrow" section below the panel.',
+    'Kolom kanan: Agenda hari ini (agenda terdekat disorot), Deadline sampai Jumat, dan Pesan terkirim. Beri tugas, Kirim pesan, dan Laporan mingguan ada di kanan judul halaman.':
+      "Right column: Today's agenda (the next event is highlighted), Deadlines through Friday, and Sent messages. Assign task, Send message, and Weekly report are to the right of the page title.",
+    'Kolom Kanban diturunkan otomatis dari data: Belum dimulai, On progress, Menunggu review, Selesai (14 hari terakhir, atau sesuai rentang Dari–Sampai; sisanya di Riwayat).':
+      'Kanban columns are derived automatically from the data: Not started, On progress, Awaiting review, Done (last 14 days, or the From–To range; the rest is in History).',
+    'Klik kartu untuk membuka form tugas. Kendala, Tutup tugas, dan penilaian Manager (Sudah oke / Belum oke) dilakukan dari form itu.':
+      "Click a card to open the task form. Blockers, Close task, and the Manager's review (Approved / Not yet) are done from that form.",
+    'Saringan: Target, PIC, Dari–Sampai, dan Saringan lain (cari, program, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.':
+      'Filters: Target, PIC, From–To, and More filters (search, program, priority). "Blockers and overdue first" puts problem cards on top; when off, cards are sorted by deadline.',
+    'Kotak kendala dan lewat deadline di sidebar membuka Tugas dengan saringan sementara (tanda "Hanya … ✕").':
+      'The blocker and overdue boxes in the sidebar open Tasks with a temporary filter (an "Only … ✕" chip).',
+    'Jadwal: kolom paling kiri hari ini; ‹ › menggeser satu hari, Ke hari ini kembali. Tampil 4 hari kerja; Sabtu–Minggu tanpa agenda dirapatkan menjadi strip tipis.':
+      'Schedule: the leftmost column is today; ‹ › shifts one day, Go to today returns. 4 working days are shown; an empty Saturday–Sunday collapses into a thin strip.',
+    'Klik kartu agenda untuk melihat rinciannya di panel kanan (di HP: lembar dari bawah): waktu, lokasi, konsumsi, mitra, yang hadir dari tim, dan tombol sesuai peran. Bulan dan Hari untuk melihat sebulan atau satu tanggal.':
+      'Click an event card to see its details in the right panel (on a phone: a sheet from the bottom): time, location, catering, partners, attendees from the team, and buttons for your role. Month and Day show a month or a single date.',
+    'Centang "Hanya agenda yang saya hadiri" untuk menyembunyikan agenda lain.':
+      'Tick "Only events I attend" to hide other events.',
+    'Di HP semua menu tersusun bertumpuk tanpa geser ke samping: kolom Kanban dan hari Agenda bertumpuk, tabel tugas menjadi baris (judul; PIC · deadline · status), tabel Aturan dan Pengguna menjadi kartu. Tabel yang lebar (Peta target, peta beban) bisa digeser di dalam kotaknya sendiri.':
+      'On a phone every menu is stacked with no sideways scrolling: Kanban columns and Agenda days stack, task tables become rows (title; PIC · deadline · status), and the Rules and Users tables become cards. Wide tables (Target map, workload map) scroll inside their own box.',
   };
   // ---- frasa di dalam kalimat (urut dari yang paling panjang) ----
   const PH = [
@@ -1467,6 +1554,40 @@
     [/\. Klik untuk mengisi\./g, '. Click to fill in.'],
   ];
   const PH0 = [
+    // ---- langkah 5: kalimat yang harus diterjemahkan utuh sebelum aturan kata umum ----
+    [/^(\d+) tugas open di luar target$/, '$1 open tasks outside targets'],
+    [
+      /^(\d+) target minggu lalu perlu diputuskan$/,
+      (m, n) => `${n} target${n === '1' ? '' : 's'} from last week need${n === '1' ? 's' : ''} a decision`,
+    ],
+    [/^Bawa atau tutup sebagai tidak tercapai: (.+)\.$/, 'Carry over or close as not achieved: $1.'],
+    [/^Dari (.+)\. Belum dijadikan tugas\.$/, 'From $1. Not yet turned into a task.'],
+    [
+      /^Ditutup (.+?) sebagai (Selesai|Tidak bisa diselesaikan)(?:, untuk target (.+))?\.$/,
+      (m, a, h, t) =>
+        `Closed by ${a} as ${h === 'Selesai' ? 'Done' : 'Could not be completed'}${t ? ', for target ' + t : ''}.`,
+    ],
+    [/^(.+) \((\d\d\/\d\d\/\d{4})\): siap oleh (.+?)\.(.*)$/, '$1 ($2): ready by $3.$4'],
+    [
+      /^Deadline dekat: (.+) deadline (\S+), (\d+) hari lagi\.$/,
+      (m, a, d, n) => `Deadline soon: ${a} due ${d}, in ${n} day${n === '1' ? '' : 's'}.`,
+    ],
+    [
+      /^(Sabtu|Minggu) (\S+) dan (Sabtu|Minggu) (\S+): tidak ada agenda$/,
+      (m, a, x, b, y) =>
+        `${a === 'Sabtu' ? 'Saturday' : 'Sunday'} ${x} and ${b === 'Sabtu' ? 'Saturday' : 'Sunday'} ${y}: no events`,
+    ],
+    [/^Lihat jadwal mulai (\S+)$/, 'View schedule from $1'],
+    [/^Papan minggu (.+)$/, 'Week board $1'],
+    [/^Perlu keputusan (M\d+)/, 'Needs a decision $1'],
+    [/^Selesai bila: /, 'Done when: '],
+    [/^oleh (.+?)( ·)?$/, 'by $1$2'],
+    [/^: (\d+) tugas ada kendala\.?$/, (m, n) => `: ${n} task${n === '1' ? ' has' : 's have'} a blocker`],
+    [
+      /^(\d+) dari (\d+) tugas oke\. (\d+) kendala, (sisa (\d+) hari kerja|(\d+) perlu keputusan)\.$/,
+      (m, a, b, k, x, h, p) =>
+        `${a} of ${b} tasks approved. ${k} blocker${k === '1' ? '' : 's'}, ${h !== undefined ? h + ' working day' + (h === '1' ? '' : 's') + ' left' : p + ' need a decision'}.`,
+    ],
     // ---- target mingguan langkah 3 ----
     [/(\d+) tugas open\b/g, '$1 open tasks'],
     [
@@ -1653,8 +1774,8 @@
       ': the Manager reviews closed tasks within 1 working day.',
     ],
     [
-      /^: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala 🚩\.$/,
-      ': team members close finished tasks, move deadlines that need it, and flag 🚩 blockers.',
+      /^: anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala\.$/,
+      ': team members close finished tasks, move deadlines that need it, and flag blockers.',
     ],
     [
       /^: dibuka dari Bahan rakor; bahas hanya kendala, lewat deadline, dan keputusan yang dibutuhkan\.$/,
@@ -1839,6 +1960,43 @@
     [/^(\d+) selesai$/, '$1 done'],
     [/^(\d+) agenda$/, '$1 events'],
     [/^(\d+) diberikan ·$/, '$1 assigned ·'],
+    // ---- langkah 5 ----
+    [/Ruangan menunggu konfirmasi/g, 'Room awaiting confirmation'],
+    [/ \+ Daring\b/g, ' + Online'],
+    [/, Daring\.$/, ', Online.'],
+    [/ · Daring$/, ' · Online'],
+    [/, ruangan siap$/, ', room ready'],
+    [/: Siap$/, ': Ready'],
+    [
+      / \((Tercapai|Dibawa|Tidak tercapai|Berjalan|Perlu keputusan|Rencana)\)$/,
+      (m, a) =>
+        ' (' +
+        {
+          Tercapai: 'Achieved',
+          Dibawa: 'Carried over',
+          'Tidak tercapai': 'Not achieved',
+          Berjalan: 'In progress',
+          'Perlu keputusan': 'Needs a decision',
+          Rencana: 'Planned',
+        }[a] +
+        ')',
+    ],
+    [/ — Tercapai, /g, ' — Achieved, '],
+    [/ — Dibawa ke /g, ' — Carried over to '],
+    [/ — Tidak tercapai/g, ' — Not achieved'],
+    [/ — Perlu keputusan$/, ' — Needs a decision'],
+    [/Tercapai otomatis \(semua tasks oke\)/g, 'Achieved automatically (all tasks approved)'],
+    [/; belum tercapai$/, '; not yet achieved'],
+    [/; dibawa (\d+)×/g, '; carried over $1×'],
+    [/ · lewat (\d+)$/, ' · overdue $1'],
+    [/; sejak /g, '; since '],
+    [/; lewat deadline (\d+) hari/g, '; overdue $1 days'],
+    [/, selesai\), ditutup /g, ', done), closed '],
+    [/, tidak_bisa\), ditutup /g, ', could not be completed), closed '],
+    [/\(target dengan PIC (.+?)\)/g, '(targets with PIC $1)'],
+    [/ · (\d+) belum tercapai$/, ' · $1 not yet achieved'],
+    [/\(target baru; (\d+) open tasks ikut pindah\)/, '(a new target; $1 open tasks move with it)'],
+    [/^((?:No targets|No target)[^.]*?),? dan /, (m, a) => a + (a.includes(',') ? ', and ' : ' and ')],
   ];
   const tx1 = (s) => {
     const lead = s.match(/^\s*/)[0],
@@ -1852,7 +2010,7 @@
   };
   const tx = (s) => String(s).split('\n').map(tx1).join('\n');
   window.tr = tx;
-  const ATTR = ['placeholder', 'title', 'aria-label'];
+  const ATTR = ['placeholder', 'title', 'aria-label', 'data-l'];
   function walk(n) {
     if (!n) return;
     if (n.nodeType === 3) {

@@ -186,7 +186,7 @@ async function rpc(uid, q, p) {
   await p.selectOption('#tpic', ''); await p.waitForTimeout(150);
   // Daftar
   await p.click('#subnav [data-sl=daftar]'); await p.waitForSelector('#tbody table');
-  ok('Daftar: Kode · Judul · Program · Target · PIC · Mulai · Deadline · ★ · 🚩 · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent))).join('|') === 'Kode|Judul|Program|Target|PIC|Mulai|Deadline|★|🚩|Kolom');
+  ok('Daftar: Kode · Judul · Program · Target · PIC · Mulai · Deadline · ★ · bendera · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent || (e.querySelector('svg.flag') ? 'bendera' : '')))).join('|') === 'Kode|Judul|Program|Target|PIC|Mulai|Deadline|★|bendera|Kolom');
   // Timeline disembunyikan (target langkah 3): rute lama diarahkan ke Portofolio › Peta target
   await p.goto(BASE + '/dashboard.html#timeline'); await p.waitForTimeout(400);
   ok('rute lama #timeline → Portofolio › Peta target', /#program$/.test(p.url()) && (await p.$eval('#subnav [aria-pressed=true]', e => e.textContent)) === 'Peta target');

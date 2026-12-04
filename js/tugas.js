@@ -295,7 +295,7 @@ function drawTasks() {
   if (TF.layout === 'daftar') {
     const baris = (t) => {
       const x = t.target && tgById(t.target);
-      return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code">${esc(tcode(t))}</td><td><b>${esc(t.judul)}</b></td><td>${esc(gById(t.subgrup)?.nama || '')}</td><td class="nw">${x ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>` : '<span class="note">–</span>'}</td><td>${esc(uName(t.pic))}</td><td class="nw">${dmy(t.mulai)}</td><td class="nw ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c">${adaKendala(t) ? `<span title="${esc(t.alasan)}">🚩</span>` : ''}</td><td class="nw">${kolName(kolomOf(t))}${isOpen(t) ? '' : ' · ' + hasilName(t.hasilTutup)}</td></tr>`;
+      return `<tr class="rw" data-id="${esc(t.id)}" tabindex="0"><td class="nw code tk1">${esc(tcode(t))}</td><td class="tk2"><b>${esc(t.judul)}</b></td><td class="tkx">${esc(gById(t.subgrup)?.nama || '')}</td><td class="nw ${x ? 'tk3' : 'tkx'}">${x ? `<span class="code" title="${esc(x.sasaran)}">${esc(kodeTarget(x))}</span>` : '<span class="note">–</span>'}</td><td class="tk3">${esc(uName(t.pic))}</td><td class="nw tkx">${dmy(t.mulai)}</td><td class="nw tk3 ${isLate(t) ? 'bad' : ''}">${dmy(t.tenggat)}</td><td class="c tkp">${t.prioritas === 'tinggi' ? '<span class="star" title="Prioritas">★</span>' : ''}</td><td class="c tkp">${adaKendala(t) ? `<span title="${esc(t.alasan)}">${bendera()}</span>` : ''}</td><td class="nw tk3">${kolName(kolomOf(t))}${isOpen(t) ? '' : ' · ' + hasilName(t.hasilTutup)}</td></tr>`;
     };
     const urut = (a, b) =>
       tcode(a).localeCompare(tcode(b), undefined, { numeric: true }) ||
@@ -313,7 +313,7 @@ function drawTasks() {
       }).join('');
     } else rows = [...L].sort(urut).map(baris).join('');
     $('tbody').innerHTML =
-      `<div class="panel scroll" style="padding:0"><table><thead><tr><th>Kode</th><th>Judul</th><th>Program</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">🚩</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
+      `<div class="panel scroll" style="padding:0"><table class="tbum"><thead><tr><th>Kode</th><th>Judul</th><th>Program</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${bendera()}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
     return;
   }
   const d14 = addDays(today(), -14),
@@ -481,10 +481,10 @@ ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (b
 <div class="row ckrow"><label class="ck"><input type="checkbox" id="fP" ${d.pri ? 'checked' : ''} ${dis}> Prioritas</label></div>
 <label for="fC">Catatan (opsional)<textarea id="fC" maxlength="4000" ${dis}>${esc(d.catatan)}</textarea></label>
 <label for="fL">Link file (opsional)<input id="fL" type="url" maxlength="400" placeholder="https://..." value="${esc(d.tautan)}" ${dis}></label>${t && linkOk(t.tautan) ? `<p class="note"><a href="${esc(t.tautan)}" target="_blank" rel="noopener">↗ Buka link file</a></p>` : ''}
-${t && open && adaKendala(t) ? `<p class="kdl">🚩 ${esc(t.alasan)} · sejak ${dmy(tglWIB(t.terhambatSejak))} ${can.kendala(t) ? '<button type="button" class="lk" id="fKd">Ubah / teratasi</button>' : ''}</p>` : ''}${t && open && t.reviewCatatan ? `<p class="rvl">↩ Catatan Manager: ${esc(t.reviewCatatan)}</p>` : ''}
+${t && open && adaKendala(t) ? `<p class="kdl">${bendera()} ${esc(t.alasan)} · sejak ${dmy(tglWIB(t.terhambatSejak))} ${can.kendala(t) ? '<button type="button" class="lk" id="fKd">Ubah / teratasi</button>' : ''}</p>` : ''}${t && open && t.reviewCatatan ? `<p class="rvl">↩ Catatan Manager: ${esc(t.reviewCatatan)}</p>` : ''}
 ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatPada))} — terakhir diubah ${esc(uName(t.diubahOleh))} · ${esc(wib(t.diubahPada))}</p>` : ''}
 <p class="note bad fmsg" id="fM" role="alert"></p>
-<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? '<button class="btn g" type="button" id="fKd2">🚩 Kendala</button>' : ''}${t && can.tutup(t) ? '<button class="btn d" type="button" id="fTutup">Tutup tugas</button>' : ''}`}</div></form>`,
+<div class="row act">${ro ? '<button class="btn g" type="button" data-close>Tutup</button>' : `<button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${t && can.kendala(t) && !adaKendala(t) ? '<button class="btn g" type="button" id="fKd2">${bendera()} Kendala</button>' : ''}${t && can.tutup(t) ? '<button class="btn d" type="button" id="fTutup">Tutup tugas</button>' : ''}`}</div></form>`,
     (b) => {
       const q = (s) => b.querySelector(s),
         fJ = q('#fJ'),
@@ -628,7 +628,7 @@ function openKendala(id) {
           b.querySelector('.fmsg').textContent = 'Kendala wajib diisi.';
           return;
         }
-        aksiTugas(b, 'set_kendala', { p_id: t.id, p_kendala: x }, 'mencatat kendala', t.judul, 'Kendala tersimpan 🚩');
+        aksiTugas(b, 'set_kendala', { p_id: t.id, p_kendala: x }, 'mencatat kendala', t.judul, 'Kendala tersimpan.');
       };
       b.querySelector('#kOk')?.addEventListener('click', () =>
         aksiTugas(b, 'hapus_kendala', { p_id: t.id }, 'kendala teratasi', t.judul, 'Kendala teratasi.'),
