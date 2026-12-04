@@ -1192,6 +1192,51 @@
       'Tick "Only events I attend" to hide other events.',
     'Di HP semua menu tersusun bertumpuk tanpa geser ke samping: kolom Kanban dan hari Agenda bertumpuk, tabel activity menjadi baris (judul; PIC · deadline · status), tabel Aturan dan Pengguna menjadi kartu. Tabel yang lebar (Peta target, peta beban) bisa digeser di dalam kotaknya sendiri.':
       'On a phone every menu is stacked with no sideways scrolling: Kanban columns and Agenda days stack, activity tables become rows (title; PIC · deadline · status), and the Rules and Users tables become cards. Wide tables (Target map, workload map) scroll inside their own box.',
+    // ---- 04/12/2026: dua Manager dan tim (spec dua-manager-tim, sesi 2) ----
+    'Tim': 'Team',
+    'Tanpa tim': 'No team',
+    'Tim saat ini': 'Current team',
+    'Manager penanggung jawab': 'Responsible Manager',
+    'Manager penanggung jawab:': 'Responsible Manager:',
+    'Manager penanggung jawab saat ini': 'The current responsible Manager',
+    'Manager penanggung jawab target dialihkan': "A target's responsible Manager is reassigned",
+    'Sebelum target tercapai atau diputuskan': 'Before the target is achieved or decided',
+    'Pilih Manager penanggung jawab.': 'Choose the responsible Manager.',
+    'Tembusan eskalasi': 'Escalation copy',
+    'Manager Renstra dan Manager Pengbis': 'Renstra Manager and Pengbis Manager',
+    'Memberi activity ke anggota tim mana pun (lintas tim: Manager tim asal anggota itu mendapat info di Kotak masuk), mengalihkan PIC, dan rebaseline.':
+      "Assigns activities to members of any team (across teams: the member's home-team Manager gets a notice in the Inbox), reassigns PICs, and rebaselines.",
+    'Menetapkan target mingguan di portofolio dan project mana pun (wajib Outcome, PIC, dan Manager penanggung jawab; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
+      'Sets weekly targets in any portfolio and project (Outcome, PIC, and responsible Manager required; milestone ◆ for important targets), marks targets achieved, and from Friday decides targets not yet achieved: carry over to next week or not achieved.',
+    'Menilai activity yang ia berikan, serta activity yang dibuat sendiri atau diberikan VP kepada anggota timnya: ✓ Terima atau ↩ Kembalikan dengan catatan, paling lambat 1 hari kerja.':
+      "Reviews the activities they assigned, plus self-created and VP-assigned activities of their team's members: ✓ Accept or ↩ Return with a note, within 1 working day.",
+    'Memutuskan permintaan pengalihan PIC untuk activity yang ia berikan atau milik anggota timnya.':
+      "Decides PIC reassignment requests for activities they assigned or that belong to their team's members.",
+    'Menangani eskalasi anggota timnya (lewat deadline lebih dari 3 hari, kendala lebih dari 5 hari kerja) dan memimpin rakor dengan Bahan rakor.':
+      "Handles escalations of their team's members (more than 3 days past deadline, blocker for more than 5 working days) and leads the coordination meeting with the Meeting brief.",
+    'Hanya Manager yang menilai hasil activity dan membuat atau memutuskan target mingguan. Hak Manager berlaku di semua tim; tim hanya menentukan ke Kotak masuk siapa butir dikirim.':
+      "Only Managers review activity results and create or decide weekly targets. A Manager's rights apply across all teams; the team only decides whose Inbox an item goes to.",
+    'Manager pemberi activity menilai ✓ Terima / ↩ Kembalikan; activity yang dibuat PIC sendiri atau diberikan VP dinilai Manager tim asal PIC':
+      "The assigning Manager reviews ✓ Accept / ↩ Return; self-started or VP-assigned activities are reviewed by the PIC's home-team Manager",
+    'Manager pemberi activity atau Manager tim asal PIC (VP langsung untuk activity yang ia berikan)':
+      "The assigning Manager or the PIC's home-team Manager (the VP directly for activities they assigned)",
+    'Manager memberi activity ke anggota tim lain': 'A Manager assigns an activity to a member of another team',
+    'Info ke Manager tim asal anggota itu': "Notice to that member's home-team Manager",
+    'Otomatis dieskalasi ke Manager tim asal PIC (tembusan ke Manager pemberi activity bila berbeda)':
+      "Automatically escalated to the PIC's home-team Manager (copy to the assigning Manager if different)",
+    'Target mingguan dibuat (nama target, Outcome, PIC, Manager penanggung jawab; ◆ milestone)':
+      'Weekly target created (target name, Outcome, PIC, responsible Manager; ◆ milestone)',
+    'Manager (Kotak masuk Manager penanggung jawab): bawa ke minggu depan (activity open ikut pindah) atau tidak tercapai (catatan wajib)':
+      "Manager (in the responsible Manager's Inbox): carry over to next week (open activities move along) or not achieved (note required)",
+    ', PIC, dan': ', PIC, and',
+    '(bawaan: pembuatnya; dialihkan hanya oleh Manager penanggung jawab saat ini). Keputusan akhir minggu masuk ke Kotak masuk Manager penanggung jawab. Direncanakan paling jauh 8 minggu ke depan.':
+      "(default: its creator; reassigned only by the current responsible Manager). End-of-week decisions go to the responsible Manager's Inbox. Planned at most 8 weeks ahead.",
+    'Dua Manager: butir dikirim ke Manager yang dituju. Review activity ke Manager pemberi activity (activity yang dibuat PIC sendiri atau diberikan VP ke Manager tim asal PIC); eskalasi ke Manager tim asal PIC, dengan tembusan ke Manager pemberi activity bila berbeda; pengalihan PIC ke Manager pemberi activity dan Manager tim asal PIC; keputusan target ke Manager penanggung jawab target. Bila Manager memberi activity ke anggota tim lain, Manager tim asal anggota itu mendapat info. PIC yang belum punya tim: butirnya masuk ke semua Manager.':
+      "Two Managers: items go to the Manager concerned. Activity reviews go to the assigning Manager (self-started or VP-assigned activities to the PIC's home-team Manager); escalations to the PIC's home-team Manager, with a copy to the assigning Manager if different; PIC reassignments to the assigning Manager and the PIC's home-team Manager; target decisions to the target's responsible Manager. When a Manager assigns an activity to a member of another team, that member's home-team Manager gets a notice. A PIC without a team: their items go to all Managers.",
+    'Tim (Renstra, Pengbis, atau Tanpa tim) = tim asal pengguna. Menentukan Manager yang menerima review, eskalasi, dan pengalihan PIC activity orang itu. VP dan Sekretaris VP tanpa tim. Manager adalah Super Admin dengan centang penerima eskalasi; boleh lebih dari satu.':
+      "Team (Renstra, Pengbis, or No team) = the user's home team. It decides which Manager receives reviews, escalations, and PIC reassignments of that person's activities. The VP and the VP's Secretary have no team. A Manager is a Super Admin with the receives-escalations box ticked; there can be more than one.",
+    '(bawaan: pembuatnya), terlihat di rincian target; hanya Manager itu yang bisa mengalihkannya ke Manager lain.':
+      '(default: its creator), shown in the target details; only that Manager can reassign it to another Manager.',
   };
   // ---- frasa di dalam kalimat (urut dari yang paling panjang) ----
   const PH = [
@@ -1489,6 +1534,18 @@
     [/\. Klik untuk mengisi\./g, '. Click to fill in.'],
   ];
   const PH0 = [
+    // ---- dua Manager dan tim ----
+    [/^Manager (.+?) memberi activity ke (.+?) \(tim (.+?)\): /, 'Manager $1 assigned work to $2 ($3 team): '],
+    [/^Manager (.+) memberi activity ke (.+)$/, 'Manager $1 assigned work to $2'],
+    [/ lewat deadline (\d+) hari; dieskalasi ke (.+)\.$/, ' $1 days past deadline; escalated to $2.'],
+    [/ terkendala (\d+) hari kerja; dieskalasi ke (.+)\.$/, ' blocked for $1 working days; escalated to $2.'],
+    [/^Manager penanggung jawab hanya bisa dialihkan oleh (.+)\.$/, 'Only $1 can reassign the responsible Manager.'],
+    [
+      /^Pengajuan dikirim ke (.+)\. Activity tetap dipegang (.+) sampai diputuskan\.$/,
+      'Request sent to $1. The activity stays with $2 until decided.',
+    ],
+    [/^Tembusan eskalasi: /, 'Escalation copy: '],
+    [/^Akun dibuat, tetapi tim belum tersimpan: /, 'Account created, but the team was not saved: '],
     // ---- langkah 5: kalimat yang harus diterjemahkan utuh sebelum aturan kata umum ----
     [/^(\d+) activity open di luar target$/, '$1 open activities outside targets'],
     [

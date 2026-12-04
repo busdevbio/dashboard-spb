@@ -458,6 +458,7 @@ function openTarget(id, pre) {
           cp: g.counterpart || '',
           lok: g.lokasi || '',
           pic: g.pic,
+          mgr: g.manager,
           ms: g.milestone,
         }
       : {
@@ -468,10 +469,20 @@ function openTarget(id, pre) {
           cp: '',
           lok: '',
           pic: me.id,
+          mgr: me.id,
           ms: false,
         },
     pf0 = d.prog ? gById(d.prog)?.parent || '' : pre.pf || (sc && !sc.parent ? sc.id : ''),
     kunci = T.length ? 'disabled' : '',
+    // Manager penanggung jawab: dialihkan hanya oleh Manager penanggung jawab saat ini (dijaga trigger di server),
+    // kecuali Manager itu sudah tidak aktif / bukan Manager lagi
+    kunciMgr = !!g && g.manager !== me.id && isMgrId(g.manager),
+    mgrOpts = [...managers(), ...(d.mgr && !isMgrId(d.mgr) && uById(d.mgr) ? [uById(d.mgr)] : [])]
+      .map(
+        (u) =>
+          `<option value="${esc(u.id)}"${u.id === d.mgr ? ' selected' : ''}${isMgrId(u.id) ? '' : ' disabled'}>${esc(u.nama)}${u.id === me.id ? ' (saya)' : ''}${timName(u.tim) ? ' · ' + esc(timName(u.tim)) : ''}</option>`,
+      )
+      .join(''),
     dl = (idl, kol) =>
       `<datalist id="${idl}">${saranTarget(kol)
         .map((v) => `<option value="${esc(v)}"></option>`)
@@ -487,7 +498,8 @@ function openTarget(id, pre) {
 <div class="g2"><label for="gtCp"><span>Counterpart <span class="note">(opsional)</span></span><input id="gtCp" maxlength="300" list="gtCpL" autocomplete="off" value="${esc(d.cp)}" placeholder="mis. EBTKE, PIP, PT BEST">${dl('gtCpL', 'counterpart')}</label>
 <label for="gtL"><span>Lokasi <span class="note">(opsional)</span></span><input id="gtL" maxlength="300" list="gtLL" autocomplete="off" value="${esc(d.lok)}" placeholder="mis. PLTU Suralaya, PLTGU Belawan">${dl('gtLL', 'lokasi')}</label></div>
 <label for="gtB"><span>Outcome <span class="note">(wajib)</span></span><textarea id="gtB" maxlength="500" placeholder="mis. TOR final disetujui VP dan dikirim ke TVV">${esc(d.sb)}</textarea></label>
-<label for="gtC"><span>PIC target <span class="note">(wajib)</span></span><select id="gtC">${userOpts(d.pic)}</select></label>
+<div class="g2"><label for="gtC"><span>PIC target <span class="note">(wajib)</span></span><select id="gtC">${userOpts(d.pic)}</select></label>
+<label for="gtMg"><span>Manager penanggung jawab</span><select id="gtMg" ${kunciMgr ? 'disabled' : ''}>${mgrOpts}</select></label></div>${kunciMgr ? `<p class="note">Manager penanggung jawab hanya bisa dialihkan oleh ${esc(uName(g.manager))}.</p>` : ''}
 <label class="ck"><input type="checkbox" id="gtMs" ${d.ms ? 'checked' : ''}> ◆ Milestone <span class="note">(boleh sampai 52 minggu ke depan; target biasa 8 minggu)</span></label>
 <p class="note warnc" id="gtW" aria-live="polite"></p><p class="note bad fmsg" role="alert"></p>
 <div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gtH" ${T.length ? 'disabled' : ''}>Hapus target</button>` : ''}</div>${g && T.length ? '<p class="note">Target yang sudah punya activity tidak bisa dihapus.</p>' : ''}</form>`,
@@ -533,6 +545,7 @@ function openTarget(id, pre) {
           cp = q('#gtCp').value.trim(),
           lok = q('#gtL').value.trim(),
           pic = q('#gtC').value,
+          mgrId = q('#gtMg').value,
           ms = q('#gtMs').checked;
         m.textContent = '';
         if (!q('#gtPf').value) return ((m.textContent = 'Pilih portofolio.'), q('#gtPf').focus());
@@ -540,6 +553,7 @@ function openTarget(id, pre) {
         if (!sas) return ((m.textContent = 'Nama target wajib diisi.'), q('#gtS').focus());
         if (!sb) return ((m.textContent = 'Outcome wajib diisi.'), q('#gtB').focus());
         if (!pic) return ((m.textContent = 'PIC target wajib diisi.'), q('#gtC').focus());
+        if (!mgrId || !isMgrId(mgrId)) return ((m.textContent = 'Pilih Manager penanggung jawab.'), q('#gtMg').focus());
         const nMg = (S.targets || []).filter((x) => x.minggu === mg && (!g || x.id !== g.id)).length;
         if ((!g || g.minggu !== mg) && nMg >= BATAS_TARGET_MINGGU && !yakin) {
           yakin = true;
@@ -560,6 +574,7 @@ function openTarget(id, pre) {
               p_milestone: ms,
               p_counterpart: cp,
               p_lokasi: lok,
+              p_manager_id: mgrId,
             },
             'menambah target',
             sas,
@@ -575,6 +590,7 @@ function openTarget(id, pre) {
         if (cp !== (g.counterpart || '')) ch.counterpart = cp;
         if (lok !== (g.lokasi || '')) ch.lokasi = lok;
         if (pic !== g.pic) ch.pic_id = pic;
+        if (mgrId !== g.manager) ch.manager_id = mgrId;
         if (ms !== g.milestone) ch.milestone = ms;
         if (!Object.keys(ch).length) return closeM();
         aksiTugas(b, 'ubah_target', { p_id: g.id, p_perubahan: ch }, 'memperbarui target', sas, 'Tersimpan.');
@@ -641,7 +657,7 @@ function openTargetRinci(ids) {
           baru = dibawaKe(x),
           mgr = can.target();
         return `<section class="tgd"><p><span class="code">${esc(kodeTarget(x))}</span> ${labelTarget(x) || `<span class="tgs ${st}">${stgName(st)}</span>`}${x.milestone ? ' <span class="msk" title="Milestone">◆</span>' : ''}${x.kaliDibawa ? ` <span class="tgb">dibawa ${x.kaliDibawa}×</span>` : ''} <span class="note">${esc(gLabel(gById(x.prog) || { nama: '' }))} · ${mgRentang(x.minggu)} · PIC ${esc(uName(x.pic))}</span></p>
-<p class="tgsas">${esc(x.sasaran)}</p>${x.counterpart || x.lokasi ? `<p class="note">${x.counterpart ? '<b>Counterpart:</b> ' + esc(x.counterpart) : ''}${x.counterpart && x.lokasi ? ' · ' : ''}${x.lokasi ? '<b>Lokasi:</b> ' + esc(x.lokasi) : ''}</p>` : ''}<p class="note"><b>Outcome:</b> ${esc(x.selesaiBila)}</p>
+<p class="tgsas">${esc(x.sasaran)}</p>${x.counterpart || x.lokasi ? `<p class="note">${x.counterpart ? '<b>Counterpart:</b> ' + esc(x.counterpart) : ''}${x.counterpart && x.lokasi ? ' · ' : ''}${x.lokasi ? '<b>Lokasi:</b> ' + esc(x.lokasi) : ''}</p>` : ''}<p class="note"><b>Outcome:</b> ${esc(x.selesaiBila)}</p><p class="note"><b>Manager penanggung jawab:</b> ${esc(uName(x.manager))}${timName(timOf(x.manager)) ? ' · ' + esc(timName(timOf(x.manager))) : ''}</p>
 ${x.hasil === 'tercapai' ? `<p class="note">${x.otomatis ? 'Tercapai otomatis: semua activity diterima' : 'Ditandai tercapai oleh ' + esc(uName(x.evalOleh))} · ${esc(wib(x.evalPada))}</p>` : ''}${x.hasil && x.hasil !== 'tercapai' ? `<p><b>Hasil:</b> ${stgName(x.hasil)}${x.catatanEval ? ' — ' + esc(x.catatanEval) : ''} <span class="note">(${esc(uName(x.evalOleh))}, ${esc(wib(x.evalPada))})</span></p>` : ''}${baru ? `<p class="note">Dibawa ke ${esc(kodeTarget(baru))}</p>` : ''}${x.asal && tgById(x.asal) ? `<p class="note">Dibawa dari ${esc(kodeTarget(tgById(x.asal)))}</p>` : ''}
 ${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt="${esc(t.id)}"><b>${esc(t.judul)}</b><span><span class="code">${esc(tcode(t))}</span> · ${esc(uName(t.pic))} · ${dmy(t.tenggat)} · ${esc(stTugasTarget(t))}${adaKendala(t) ? ' · ' + bendera() : ''}</span></button></li>`).join('')}</ul>` : '<p class="note">Belum ada activity untuk target ini.</p>'}
 <div class="row"><button type="button" class="btn g sm" data-lihat="${esc(x.id)}">Lihat di Minggu ini</button>${mgr && !x.hasil ? `<button type="button" class="btn sm" data-rok="${esc(x.id)}">Tandai tercapai</button><button type="button" class="btn g sm" data-ubh="${esc(x.id)}">Ubah target</button>` : ''}${mgr && x.hasil === 'tercapai' ? `<button type="button" class="btn g sm" data-rbatal="${esc(x.id)}">Batalkan tercapai</button>` : ''}${mgr && bisaPutus(x) ? `<button type="button" class="btn g sm" data-rput="${esc(x.id)}">Putuskan…</button>` : ''}</div></section>`;
@@ -670,5 +686,5 @@ ${T.length ? `<ul class="att">${T.map((t) => `<li><button type="button" data-rt=
 }
 // cara membaca target mingguan, ditampilkan di Pengaturan › Panduan
 function panduanTarget() {
-  return `<li><b>Target</b> = hasil yang ingin dicapai satu project dalam satu minggu (Senin–Jumat): <b>Nama target</b>, <b>Outcome</b> (hasil yang bisa dicek), dan bila ada <b>Counterpart</b> (mis. EBTKE, PIP, PT BEST) serta <b>Lokasi</b> (mis. PLTU Suralaya, PLTGU Belawan). Hanya Manager yang membuat, mengubah, menandai, dan memutuskan target.</li><li><b>Tercapai</b> kapan saja: otomatis saat semua activity untuk target itu sudah ditutup dan diterima Manager, atau ditandai Manager (bisa ditarik kembali). Target tercapai otomatis kembali berjalan bila mendapat activity baru atau activity-nya dibuka lagi.</li><li><b>Status target</b>: Rencana (minggu depan), Berjalan (minggu ini), Tercapai, dan Perlu keputusan (minggu sudah lewat, belum tercapai). Mulai Jumat, Manager memutuskan target yang belum tercapai: <b>Bawa ke minggu depan</b> (target baru; activity open ikut pindah) atau <b>Tidak tercapai</b> (catatan wajib).</li><li><b>Dibawa n×</b>: berapa kali target ini sudah dibawa dari minggu sebelumnya.</li><li><b>Papan minggu</b>: angka besar = target tercapai dari semua target minggu itu; kolom Sen–Jum berisi target yang tercapai pada hari itu, kolom Belum berisi target yang belum tercapai. Kolom hari ini terangkat. Target yang sudah tercapai diringkas satu baris; klik <b>Lihat activity</b> untuk melihat activity-nya.</li><li><b>◆ Milestone</b>: target penting; boleh direncanakan sampai 52 minggu ke depan (target biasa 8 minggu).</li><li><b>Project diam</b>: ada activity open, tetapi tidak ada activity yang dibuat, diubah, atau ditutup lebih dari ${HARI_DIAM} hari.</li><li><b>Activity di luar target</b>: activity open yang tidak dikaitkan ke target (rutin, administrasi). Tetap boleh.</li><li><b>Peta target</b>: hijau tercapai, kuning dibawa ke minggu berikut, merah tidak tercapai, biru berjalan, garis putus-putus rencana, abu-abu tua bergaris tebal perlu keputusan; sel berisi nama target (◆ = milestone), dan bila satu project punya lebih dari satu target di minggu yang sama, selnya ditumpuk. Rentang 8 minggu = 3 minggu lalu s.d. 4 minggu ke depan; 6 bulan = 8 minggu lalu s.d. 17 minggu ke depan.</li>`;
+  return `<li><b>Target</b> = hasil yang ingin dicapai satu project dalam satu minggu (Senin–Jumat): <b>Nama target</b>, <b>Outcome</b> (hasil yang bisa dicek), dan bila ada <b>Counterpart</b> (mis. EBTKE, PIP, PT BEST) serta <b>Lokasi</b> (mis. PLTU Suralaya, PLTGU Belawan). Hanya Manager yang membuat, mengubah, menandai, dan memutuskan target. Setiap target punya <b>Manager penanggung jawab</b> (bawaan: pembuatnya), terlihat di rincian target; hanya Manager itu yang bisa mengalihkannya ke Manager lain.</li><li><b>Tercapai</b> kapan saja: otomatis saat semua activity untuk target itu sudah ditutup dan diterima Manager, atau ditandai Manager (bisa ditarik kembali). Target tercapai otomatis kembali berjalan bila mendapat activity baru atau activity-nya dibuka lagi.</li><li><b>Status target</b>: Rencana (minggu depan), Berjalan (minggu ini), Tercapai, dan Perlu keputusan (minggu sudah lewat, belum tercapai). Mulai Jumat, Manager memutuskan target yang belum tercapai: <b>Bawa ke minggu depan</b> (target baru; activity open ikut pindah) atau <b>Tidak tercapai</b> (catatan wajib).</li><li><b>Dibawa n×</b>: berapa kali target ini sudah dibawa dari minggu sebelumnya.</li><li><b>Papan minggu</b>: angka besar = target tercapai dari semua target minggu itu; kolom Sen–Jum berisi target yang tercapai pada hari itu, kolom Belum berisi target yang belum tercapai. Kolom hari ini terangkat. Target yang sudah tercapai diringkas satu baris; klik <b>Lihat activity</b> untuk melihat activity-nya.</li><li><b>◆ Milestone</b>: target penting; boleh direncanakan sampai 52 minggu ke depan (target biasa 8 minggu).</li><li><b>Project diam</b>: ada activity open, tetapi tidak ada activity yang dibuat, diubah, atau ditutup lebih dari ${HARI_DIAM} hari.</li><li><b>Activity di luar target</b>: activity open yang tidak dikaitkan ke target (rutin, administrasi). Tetap boleh.</li><li><b>Peta target</b>: hijau tercapai, kuning dibawa ke minggu berikut, merah tidak tercapai, biru berjalan, garis putus-putus rencana, abu-abu tua bergaris tebal perlu keputusan; sel berisi nama target (◆ = milestone), dan bila satu project punya lebih dari satu target di minggu yang sama, selnya ditumpuk. Rentang 8 minggu = 3 minggu lalu s.d. 4 minggu ke depan; 6 bulan = 8 minggu lalu s.d. 17 minggu ke depan.</li>`;
 }

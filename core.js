@@ -286,6 +286,57 @@ const isAsg = (t) => !!t.ditugaskanOleh && t.ditugaskanOleh !== t.pic;
 const lateDays = (t) => (isLate(t) ? dd(t.tenggat, today()) : 0);
 // Manager = Super Admin penerima eskalasi (sama dengan is_manager() di server; tanpa cadangan)
 const mgrRecv = () => !!me && me.role === 'superadmin' && !!me.eskalasi;
+// ---- dua Manager & tim asal (docs/spec-dua-manager-tim.md §2) ----
+// Manager = Super Admin aktif penerima eskalasi (bisa lebih dari satu); hak akses Manager tetap global.
+// Fungsi di bawah hanya menentukan SIAPA yang melihat butir Kotak masuk (dan nanti notifikasi bot WA).
+const isMgrId = (id) => {
+  const u = uById(id);
+  return !!u && u.aktif && u.role === 'superadmin' && !!u.eskalasi;
+};
+const managers = () => S.users.filter((u) => isMgrId(u.id));
+const timOf = (id) => uById(id)?.tim || '';
+const timName = (k) => ((S.tim || []).find((x) => x.id === k) || {}).nama || '';
+// Manager tim asal pengguna; pengguna tanpa tim (atau tim tanpa Manager aktif) → SEMUA Manager
+const mgrTim = (id) => {
+  const k = timOf(id),
+    M = managers(),
+    x = k ? M.filter((m) => m.tim === k) : [];
+  return (x.length ? x : M).map((m) => m.id);
+};
+// Manager tim asal saja (tanpa cadangan semua Manager): penerima info penugasan lintas tim
+const mgrTimKetat = (id) => {
+  const k = timOf(id);
+  return k
+    ? managers()
+        .filter((m) => m.tim === k)
+        .map((m) => m.id)
+    : [];
+};
+// penerima butir per jenis (spec §2):
+//  review   → Manager pemberi activity; inisiatif sendiri / dari VP / pemberi bukan Manager → Manager tim asal PIC
+//            (VP tidak bisa menilai di server: activity dari VP dinilai Manager, spec penyederhanaan A6)
+//  eskalasi → Manager tim asal PIC (tembusan: lihat tembusanEsk)
+//  pic      → pengalihan PIC: Manager pemberi activity + Manager tim asal PIC
+//  lintas   → info penugasan lintas tim: Manager tim asal PIC selain pemberi (hanya bila PIC punya tim)
+function mgrTujuan(t, jenis) {
+  const pb = t.ditugaskanOleh || t.dibuatOleh,
+    pbMgr = isMgrId(pb) ? [pb] : [];
+  if (jenis === 'review') return pbMgr.length ? pbMgr : mgrTim(t.pic);
+  if (jenis === 'eskalasi') return mgrTim(t.pic);
+  if (jenis === 'pic') return [...new Set([...pbMgr, ...mgrTim(t.pic)])];
+  if (jenis === 'lintas')
+    return isMgrId(t.ditugaskanOleh) && t.ditugaskanOleh !== t.pic
+      ? mgrTimKetat(t.pic).filter((m) => m !== t.ditugaskanOleh)
+      : [];
+  return [];
+}
+// tembusan eskalasi: Manager pemberi activity bila bukan penerima eskalasi
+const tembusanEsk = (t) => {
+  const pb = t.ditugaskanOleh || t.dibuatOleh;
+  return isMgrId(pb) && !mgrTujuan(t, 'eskalasi').includes(pb) ? pb : '';
+};
+// Manager yang dituju untuk keputusan target: Manager penanggung jawab; bila sudah bukan Manager → semua Manager
+const mgrTarget = (g) => (isMgrId(g.manager) ? [g.manager] : managers().map((m) => m.id));
 const base = (t) => t.baseline || t.tenggat;
 const shift = (t) => (t.baseline && t.tenggat && t.baseline !== t.tenggat ? dd(t.baseline, t.tenggat) : 0);
 const wdays = (a, b) => {

@@ -76,7 +76,8 @@ function allMsgs0() {
     if (r.jenis !== 'pic') return;
     const t = tAny(r.task);
     if (!t) return;
-    if (r.status === 'menunggu' && mg)
+    // penerima: Manager pemberi activity + Manager tim asal PIC (mgrTujuan, core.js)
+    if (r.status === 'menunggu' && mg && mgrTujuan(t, 'pic').includes(me.id))
       P({
         id: 'req:' + r.id,
         p: 0,
@@ -147,7 +148,9 @@ function allMsgs0() {
       TA = (S.targets || []).filter(tgAktif);
     if (mg) {
       // Jumat (s.d. Minggu): target minggu ini yang belum tercapai → bawa atau tidak tercapai
-      const belum = targetMg(mi).filter((x) => !x.hasil);
+      // keputusan target → Manager penanggung jawab (mgrTarget, core.js)
+      const milik = (x) => mgrTarget(x).includes(me.id);
+      const belum = targetMg(mi).filter((x) => !x.hasil && milik(x));
       if ((wd === 5 || wd === 6 || wd === 0) && belum.length)
         P({
           id: 'tgjm:' + mi,
@@ -163,7 +166,9 @@ function allMsgs0() {
           act: [['tgmg', mi, 'Buka Portofolio']],
         });
       // mulai Senin, tetap muncul sampai diputuskan: target minggu lalu (atau lebih lama) yang belum tercapai
-      const pk = TA.filter((x) => !x.hasil && x.minggu < mi).sort((a, b) => a.minggu.localeCompare(b.minggu));
+      const pk = TA.filter((x) => !x.hasil && x.minggu < mi && milik(x)).sort((a, b) =>
+        a.minggu.localeCompare(b.minggu),
+      );
       if (pk.length) {
         const lalu = pk.every((x) => x.minggu === addDays(mi, -7));
         P({
@@ -282,8 +287,9 @@ function allMsgs0() {
         act: [['task', t.id, 'Lihat activity']],
       });
     if (!isOpen(t)) {
-      // perlu review (✓ / ↩) → Manager; tertunda bila lebih dari 1 hari kerja
-      if (t.review === 'menunggu' && mg) {
+      // perlu review (✓ / ↩) → Manager pemberi activity, atau Manager tim asal PIC (mgrTujuan, core.js);
+      // tertunda bila lebih dari 1 hari kerja
+      if (t.review === 'menunggu' && mg && mgrTujuan(t, 'review').includes(me.id)) {
         const hk = hkSejak(t.ditutupPada);
         P({
           id: 'rvw:' + t.id + ':' + t.ditutupPada,
@@ -353,6 +359,19 @@ function allMsgs0() {
         teks: `${c} ${t.judul}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}.${t.catatan ? ' ' + t.catatan.slice(0, 140) : ''}`,
         act: buka,
       });
+    // penugasan lintas tim → Manager tim asal PIC (info, selain Manager pemberi)
+    if (mg && baru(t.ditugaskanPada, 7) && mgrTujuan(t, 'lintas').includes(me.id))
+      P({
+        id: 'lt:' + t.id + ':' + t.ditugaskanPada,
+        p: 2,
+        tag: 'Manager ' + uName(t.ditugaskanOleh) + ' memberi activity ke ' + uName(t.pic),
+        ts: t.ditugaskanPada,
+        c: 'info',
+        sg,
+        d: (t.ditugaskanPada || '').slice(0, 10),
+        teks: `Manager ${uName(t.ditugaskanOleh)} memberi activity ke ${pic} (tim ${timName(timOf(t.pic))}): ${c} ${t.judul}${t.tenggat ? ' · deadline ' + dmy(t.tenggat) : ''}.`,
+        act: buka,
+      });
     // dikembalikan (↩ + catatan) → PIC
     if (t.pic === me.id && t.reviewCatatan && t.reviewOleh && t.reviewOleh !== me.id)
       P({
@@ -371,8 +390,19 @@ function allMsgs0() {
       });
     const ld = lateDays(t),
       kdh = adaKendala(t) ? hkSejak(t.terhambatSejak) : 0;
-    // eskalasi → Manager: aturan bersama isEskalasi (core.js)
-    if (mg && isEskalasi(t))
+    // eskalasi → Manager tim asal PIC (aturan isEskalasi & mgrTujuan, core.js); tembusan info ke Manager pemberi
+    if (mg && isEskalasi(t) && tembusanEsk(t) === me.id)
+      P({
+        id: 'eskt:' + t.id + ':' + (ld > 3 ? 'd' + t.tenggat : 'k' + t.terhambatSejak.slice(0, 10)),
+        p: 2,
+        tag: 'Tembusan eskalasi',
+        c: 'info',
+        sg,
+        d: td,
+        teks: `Tembusan eskalasi: ${c} ${t.judul} (PIC ${pic}) ${ld > 3 ? 'lewat deadline ' + ld + ' hari' : 'terkendala ' + kdh + ' hari kerja'}; dieskalasi ke ${mgrTujuan(t, 'eskalasi').map(uName).join(', ')}.`,
+        act: buka,
+      });
+    if (mg && isEskalasi(t) && mgrTujuan(t, 'eskalasi').includes(me.id))
       P({
         id: 'esk:' + t.id + ':' + (ld > 3 ? 'd' + t.tenggat : 'k' + t.terhambatSejak.slice(0, 10)),
         p: 0,
@@ -597,7 +627,13 @@ function askPic(id) {
         });
         closeM();
         commit('mengajukan pengalihan PIC ' + tcode(t) + ' ke ' + uName(ke), t.judul);
-        toast('Pengajuan dikirim ke Manager. Activity tetap dipegang ' + uName(t.pic) + ' sampai diputuskan.');
+        toast(
+          'Pengajuan dikirim ke ' +
+            (mgrTujuan(t, 'pic').map(uName).join(', ') || 'Manager') +
+            '. Activity tetap dipegang ' +
+            uName(t.pic) +
+            ' sampai diputuskan.',
+        );
       };
     },
   );
@@ -743,7 +779,7 @@ const goldH = () => `<ol class="gold">${GOLD.map(([a, b]) => `<li><b>${a}</b><sp
 const kindOf = (m) =>
   /^(req|lay|rvw):/.test(m.id)
     ? 'acc'
-    : /^(asg|ok|soon|jdl|reqd|layd|rpl|rem|lap|tgp|tgok|tgpd):/.test(m.id)
+    : /^(asg|lt|eskt|ok|soon|jdl|reqd|layd|rpl|rem|lap|tgp|tgok|tgpd):/.test(m.id)
       ? 'info'
       : 'act';
 // ---- tampilan Kotak masuk (spec tampilan §7, mockup kotak-masuk) ----
