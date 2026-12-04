@@ -121,7 +121,7 @@ const urutTutup = (a, b) => (b.ditutupPada || '').localeCompare(a.ditutupPada ||
 // kanan kepala halaman (spec tampilan §7): Bahan rakor (sekunder) + Tambah tugas (utama)
 function tugasAksi() {
   const act = $('vact');
-  act.innerHTML = `<div class="tgact"><button class="btn g" type="button" id="tcopy">${ikon('dok')}Bahan rakor</button><button class="btn" type="button" id="tadd"${anyCreate() ? '' : ' disabled'}>${ikon('tambah')}Tambah tugas</button></div>`;
+  act.innerHTML = `<div class="tgact"><button class="btn g" type="button" id="tcopy">${ikon('dok')}Bahan rakor</button><button class="btn" type="button" id="tadd"${anyCreate() ? '' : ' disabled'}>${ikon('tambah')}Tambah activity</button></div>`;
   act.onclick = (e) => {
     if (e.target.closest('#tadd')) openTask(null);
     else if (e.target.closest('#tcopy')) rakor();
@@ -135,7 +135,7 @@ function vTugas(v) {
     v.dataset.v = 'tugas';
     // bar saringan satu panel (mockup tugas-kanban): Target · PIC · Dari · Sampai · Saringan lain ·
     // centang "Kendala dan lewat deadline paling atas"; baris kedua (cari, tema, prioritas) dibuka lewat Saringan lain
-    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, tema, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tprog" aria-label="Saring tema"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
+    v.innerHTML = `<div class="tfl" id="tfl"><label class="fi"><span>Target</span><select id="ttgt" aria-label="Saring target"></select></label><label class="fi"><span>PIC</span><select id="tpic" aria-label="Saring PIC"></select></label><span class="rng" id="trng"></span><button type="button" class="tlain" id="tlain" aria-expanded="false" aria-controls="tfl2" title="Saringan lain: cari, project, prioritas" aria-label="Saringan lain"></button><label class="ck tatas"><input type="checkbox" id="tatas"> Kendala dan lewat deadline paling atas</label><div class="tfl2" id="tfl2" hidden><input id="tq" type="search" placeholder="Cari kode, judul, catatan…" aria-label="Cari tugas"><select id="tprog" aria-label="Saring project"></select><label class="ck"><input type="checkbox" id="tpri"> Prioritas saja</label></div></div><div class="tinfo" id="tinfo"></div><div id="tbody"></div>`;
     $('tq').value = TF.q;
     let qT;
     $('tq').oninput = (e) => {
@@ -256,14 +256,14 @@ function drawTasks() {
     userOpts(TF.pic);
   $('tpic').value = TF.mine ? 'saya' : TF.pic;
   $('tprog').innerHTML =
-    '<option value="">Semua tema</option>' +
+    '<option value="">Semua project</option>' +
     tops()
       .map(
         (g) =>
           `<optgroup label="${esc(gLabel(g))}"><option value="${esc(g.id)}">Seluruh ${esc(gLabel(g))}</option>${subs(
             g.id,
           )
-            .map((s) => `<option value="${esc(s.id)}">${esc(gLabel(s))}</option>`)
+            .map((s) => `<option value="${esc(s.id)}">${esc(projLabel(s))}</option>`)
             .join('')}</optgroup>`,
       )
       .join('');
@@ -313,7 +313,7 @@ function drawTasks() {
       }).join('');
     } else rows = [...L].sort(urut).map(baris).join('');
     $('tbody').innerHTML =
-      `<div class="panel scroll" style="padding:0"><table class="tbum"><thead><tr><th>Kode</th><th>Judul</th><th>Tema</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${bendera()}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
+      `<div class="panel scroll" style="padding:0"><table class="tbum"><thead><tr><th>Kode</th><th>Judul</th><th>Project</th><th>Target</th><th>PIC</th><th>Mulai</th><th>Deadline</th><th class="c" title="Prioritas">★</th><th class="c" title="Kendala">${bendera()}</th><th>Kolom</th></tr></thead><tbody>${rows || '<tr><td colspan="10" class="empty">Tidak ada tugas pada saringan ini.</td></tr>'}</tbody></table></div>`;
     return;
   }
   const d14 = addDays(today(), -14),
@@ -399,19 +399,14 @@ async function aksiTugas(b, fn, args, log, judul, ok) {
   }
 }
 
-// pilihan "Untuk target": target berjalan/rencana di program terpilih, lalu (bila program boleh diganti)
-// target di program lain; memilih target dari program lain ikut mengganti program
-function tgOpts(prog, sel, hanyaProg) {
-  const L = (S.targets || []).filter((g) => targetBuka(g) || g.id === sel).sort(urutTarget),
-    sama = L.filter((g) => g.prog === prog),
-    lain = hanyaProg ? [] : L.filter((g) => g.prog !== prog && can.create(g.prog)),
+// pilihan "Untuk target": hanya target berjalan/rencana di project terpilih (atau target yang sudah tertaut), plus Tanpa target
+function tgOpts(prog, sel) {
+  const L = (S.targets || [])
+      .filter((g) => (g.prog === prog && targetBuka(g)) || (sel && g.id === sel))
+      .sort(urutTarget),
     o = (g) =>
       `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(kodeTarget(g))}${g.milestone ? ' ◆' : ''} · ${esc(g.sasaran.length > 70 ? g.sasaran.slice(0, 69) + '…' : g.sasaran)}</option>`;
-  return (
-    '<option value="">Tanpa target</option>' +
-    (sama.length ? `<optgroup label="Target tema ini">${sama.map(o).join('')}</optgroup>` : '') +
-    (lain.length ? `<optgroup label="Target tema lain (tema ikut diganti)">${lain.map(o).join('')}</optgroup>` : '')
-  );
+  return '<option value="">Tanpa target</option>' + L.map(o).join('');
 }
 // ---- form Tambah / Ubah tugas (satu layar) ----
 // baris aksi kotak "Ditutup": review (kiri) + Hapus tugas (kanan, terpisah dari aksi utama)
@@ -478,10 +473,10 @@ function openTask(id, pre) {
   if (t && !open)
     info = `<div class="tutupbox"><p><b>Ditutup ${dmy(tglTutup(t))}</b> oleh ${esc(uName(t.ditutupOleh))} · <span class="hl ${esc(t.hasilTutup)}">${hasilName(t.hasilTutup)}</span> · ${t.review === 'ok' ? 'Sudah oke' + (t.reviewOleh ? ' (' + esc(uName(t.reviewOleh)) + ')' : '') : '<b class="warnc">Menunggu review Manager</b>'}</p>${t.catatanTutup ? `<p>Catatan: ${esc(t.catatanTutup)}</p>` : ''}${linkOk(t.tautanTutup) ? `<p><a href="${esc(t.tautanTutup)}" target="_blank" rel="noopener">↗ Link hasil</a></p>` : ''}${aksiTutup(t)}</div>`;
   modal(
-    `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah tugas')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
+    `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian tugas ' : 'Ubah tugas ') + tcode(t) : 'Tambah activity')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat tugas ini. Yang bisa mengubah: PIC, pembuat, pemberi tugas, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
-<label for="fS">Tema<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
-<label for="fTg"><span>Untuk target <span class="note">(opsional)</span></span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target, lockC)}</select></label>
+<label for="fS">Project<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
+<label for="fTg"><span>Untuk target <span class="note">(opsional)</span></span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target)}</select></label>
 <label for="fPic">PIC<select id="fPic" ${ro || lockP || selfOnly ? 'disabled' : ''}>${userOpts(d.pic, t ? 'Belum ditentukan' : '')}</select></label>${lockP && open ? `<p class="note">PIC terkunci. ${pendingPic ? '<b class="warnc">Pengalihan PIC sedang menunggu persetujuan Manager.</b>' : '<button type="button" class="lk" id="fAlih">Ajukan pengalihan PIC ke Manager</button>'}</p>` : ''}${selfOnly ? '<p class="note">Tugas yang Anda buat menjadi tugas Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.</p>' : ''}
 <div class="g2"><label for="fM0">Mulai<input type="date" id="fM0" value="${esc(d.mulai)}" ${dis}></label><label for="fT">Deadline<input type="date" id="fT" value="${esc(d.tenggat)}" ${dis}></label></div><p class="note warnc" id="fTw" aria-live="polite"></p>
 ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (bergeser ${sh > 0 ? '+' : ''}${sh} hari)` : ''}</p>` : ''}${t && open && mgr && !ro ? '<label class="ck"><input type="checkbox" id="fRb"> Jadikan deadline ini sebagai deadline awal baru (rebaseline)</label>' : ''}
@@ -510,22 +505,15 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
             : '';
       };
       cekTw();
-      // ganti program → target dikosongkan
+      // ganti project → daftar target ikut project, pilihan target dikosongkan
       fS.addEventListener('change', (e) => {
         if (e.isTrusted) touched = true;
         sg.textContent = '';
-        fTg.innerHTML = tgOpts(fS.value, '', lockC);
+        fTg.innerHTML = tgOpts(fS.value, '');
         cekTw();
       });
-      // pilih target lebih dulu → program ikut terisi
       fTg.addEventListener('change', () => {
-        const g = tgById(fTg.value);
-        if (g && g.prog !== fS.value) {
-          fS.value = g.prog;
-          sg.textContent = '';
-          fTg.innerHTML = tgOpts(g.prog, g.id, lockC);
-        }
-        if (g) touched = true;
+        if (fTg.value) touched = true;
         cekTw();
       });
       q('#fT').addEventListener('change', cekTw);
@@ -535,8 +523,8 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
         const g = guessProg(fJ.value, (x) => can.create(x.id));
         if (g && g !== fS.value) {
           fS.value = g;
-          fTg.innerHTML = tgOpts(g, '', lockC);
-          sg.textContent = 'Tema ditebak dari judul. Ganti bila kurang tepat.';
+          fTg.innerHTML = tgOpts(g, '');
+          sg.textContent = 'Project ditebak dari judul. Ganti bila kurang tepat.';
         }
       });
       q('#fAlih')?.addEventListener('click', () => {
@@ -562,7 +550,7 @@ ${t ? `<p class="note">Dibuat ${esc(uName(t.dibuatOleh))} · ${esc(wib(t.dibuatP
           pri = q('#fP').checked,
           tgt = fTg.value;
         if (!judul) return ((m.textContent = 'Judul wajib diisi.'), fJ.focus());
-        if (!prog) return (m.textContent = 'Pilih tema.');
+        if (!prog) return (m.textContent = 'Pilih project.');
         if (!mul || !ten) return (m.textContent = 'Isi tanggal mulai dan deadline.');
         if (ten < mul) return (m.textContent = 'Deadline harus sama dengan atau setelah tanggal mulai.');
         if (link && !linkOk(link)) return ((m.textContent = 'Link harus diawali https://'), q('#fL').focus());

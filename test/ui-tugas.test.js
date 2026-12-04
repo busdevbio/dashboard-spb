@@ -76,7 +76,7 @@ async function rpc(uid, q, p) {
   ok('form Tambah satu layar tanpa "Rincian lainnya", tanpa Milestone untuk anggota', !(await p.$('#tF details')) && !(await p.$('#fMs')) && !!(await p.$('#fP')));
   ok('default: PIC saya (terkunci), mulai hari ini, deadline +7', (await p.inputValue('#fPic')) === isna && (await p.$eval('#fPic', e => e.disabled)) && (await p.inputValue('#fM0')) === td && (await p.inputValue('#fT')) === add(7));
   await p.fill('#fJ', 'Evaluasi performa pemasok kontrak cangkang');
-  ok('tema ditebak dari judul (1.4 Kontrak & pengadaan)', (await p.inputValue('#fS')) === 's14', await p.inputValue('#fS'));
+  ok('project ditebak dari judul (1.4 Kontrak & pengadaan)', (await p.inputValue('#fS')) === 's14', await p.inputValue('#fS'));
   await p.screenshot({ path: SHOT + '/2_form_tambah.png' });
   await p.fill('#fL', 'http://tidak-aman.id/file'); await p.click('#tF button[type=submit]'); await p.waitForTimeout(200);
   ok('link non-https ditolak di web', /https/.test(await p.textContent('#fM')));
@@ -186,7 +186,7 @@ async function rpc(uid, q, p) {
   await p.selectOption('#tpic', ''); await p.waitForTimeout(150);
   // Daftar
   await p.click('#subnav [data-sl=daftar]'); await p.waitForSelector('#tbody table');
-  ok('Daftar: Kode · Judul · Tema · Target · PIC · Mulai · Deadline · ★ · bendera · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent || (e.querySelector('svg.flag') ? 'bendera' : '')))).join('|') === 'Kode|Judul|Tema|Target|PIC|Mulai|Deadline|★|bendera|Kolom');
+  ok('Daftar: Kode · Judul · Project · Target · PIC · Mulai · Deadline · ★ · bendera · Kolom', (await p.$$eval('#tbody th', x => x.map(e => e.textContent || (e.querySelector('svg.flag') ? 'bendera' : '')))).join('|') === 'Kode|Judul|Project|Target|PIC|Mulai|Deadline|★|bendera|Kolom');
   // Timeline disembunyikan (target langkah 3): rute lama diarahkan ke Portofolio › Peta target
   await p.goto(BASE + '/dashboard.html#timeline'); await p.waitForTimeout(400);
   ok('rute lama #timeline → Portofolio › Peta target', /#program$/.test(p.url()) && (await p.$eval('#subnav [aria-pressed=true]', e => e.textContent)) === 'Peta target');

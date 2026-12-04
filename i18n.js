@@ -82,7 +82,7 @@
     'tercapai': 'achieved',
     'Kendala 🚩': 'Blockers 🚩',
     'Progres target minggu ini': "This week's target progress",
-    'Peta tema': 'Theme map',
+    'Peta project': 'Project map',
     'Open': 'Open',
     'Lewat': 'Overdue',
     'Aktivitas terakhir': 'Last activity',
@@ -91,7 +91,7 @@
     'Tidak ada yang perlu perhatian.': 'Nothing needs attention.',
     'Belum ada milestone tercapai atau tugas prioritas oke dalam 30 hari terakhir.':
       'No milestones achieved or priority tasks approved in the last 30 days.',
-    'Belum ada tema dengan target minggu ini atau tugas open.': 'No themes with targets this week or open tasks.',
+    'Belum ada project dengan target minggu ini atau tugas open.': 'No projects with targets this week or open tasks.',
     'Semua target': 'All targets',
     'Target minggu ini ': "This week's targets ",
     'Kelompokkan per target': 'Group by target',
@@ -111,7 +111,7 @@
     'Target tercapai': 'Target achieved',
     'Tugas dipindah ke target baru': 'Task moved to a new target',
     'Target yang Anda pegang': 'Targets you own',
-    'Tugas tema ini': "This theme's tasks",
+    'Tugas project ini': "This project's tasks",
     'Wajib target': 'Target required',
     'Naikkan': 'Move up',
     'Turunkan': 'Move down',
@@ -137,8 +137,8 @@
     'Hapus target': 'Delete target',
     'Dibawa ke': 'Carried over to',
     'Buat target pertama minggu ini': "Create this week's first target",
-    'Target = hasil yang ingin dicapai satu tema dalam satu minggu (Senin–Jumat), dengan Outcome yang bisa dicek, plus counterpart dan lokasi bila ada. Tugas dikaitkan ke target lewat form tugas.':
-      'A target = the result one theme aims to achieve in one week (Monday–Friday), with a checkable Outcome, plus counterpart and location when relevant. Tasks are linked to a target in the task form.',
+    'Target = hasil yang ingin dicapai satu project dalam satu minggu (Senin–Jumat), dengan Outcome yang bisa dicek, plus counterpart dan lokasi bila ada. Tugas dikaitkan ke target lewat form tugas.':
+      'A target = the result one project aims to achieve in one week (Monday–Friday), with a checkable Outcome, plus counterpart and location when relevant. Tasks are linked to a target in the task form.',
     'Belum ada target minggu ini.': 'No targets this week yet.',
     'Selesai · oke': 'Done · approved',
     'Tidak bisa · oke': 'Could not be done · approved',
@@ -147,14 +147,14 @@
     '6 bulan': '6 months',
     'Belum ada target dalam rentang ini.': 'No targets in this range.',
     'Cara membaca': 'How to read',
-    'Pilih tema': 'Choose a theme',
+    'Pilih project': 'Choose a project',
     'Nama target': 'Target name',
     '(hasil yang ingin dicapai, bukan aktivitas)': '(the result to achieve, not an activity)',
     'PIC target': 'Target PIC',
     '◆ Milestone': '◆ Milestone',
     '(boleh sampai 52 minggu ke depan; target biasa 8 minggu)': '(up to 52 weeks ahead; regular targets 8 weeks)',
-    'Portofolio dan tema tidak bisa diganti karena sudah ada tugas yang tertaut.':
-      'The portfolio and theme cannot be changed because tasks are already linked.',
+    'Portofolio dan project tidak bisa diganti karena sudah ada tugas yang tertaut.':
+      'The portfolio and project cannot be changed because tasks are already linked.',
     'Target yang sudah punya tugas tidak bisa dihapus.': 'A target that already has tasks cannot be deleted.',
     'mis. HoA PNRE siap paraf': 'e.g. PNRE HoA ready for initials',
     // ---- 04/12/2026: tema menggantikan program; form target (Nama target, Counterpart, Lokasi, Outcome) ----
@@ -164,8 +164,8 @@
     'Counterpart:': 'Counterpart:',
     'Lokasi:': 'Location:',
     'mis. TOR KKP Hub Lamongan final': 'e.g. final TOR for the Lamongan Hub KKP',
-    'mis. EBTKE, UI, PLN IP': 'e.g. EBTKE, UI, PLN IP',
-    'mis. PLTU Suralaya': 'e.g. PLTU Suralaya',
+    'mis. EBTKE, PIP, PT BEST': 'e.g. EBTKE, PIP, PT BEST',
+    'mis. PLTU Suralaya, PLTGU Belawan': 'e.g. PLTU Suralaya, PLTGU Belawan',
     'mis. TOR final disetujui VP dan dikirim ke TVV': 'e.g. final TOR approved by the VP and sent to TVV',
     'Penanggung jawab': 'Owner',
     'mis. draft HoA final sudah dikirim ke PNRE dan disetujui legal':
@@ -177,20 +177,18 @@
     'Untuk target': 'For target',
     'Tanpa target': 'No target',
     'Tanpa target ✕': 'No target ✕',
-    'Target tema ini': "This theme's targets",
-    'Target tema lain (tema ikut diganti)': "Other themes' targets (the theme changes too)",
-    'Tema diam (> 14 hari)': 'Idle themes (> 14 days)',
-    '⚠ Tema diam:': '⚠ Idle themes:',
+    'Project diam (> 14 hari)': 'Idle projects (> 14 days)',
+    '⚠ Project diam:': '⚠ Idle projects:',
     'Pilih minggu': 'Choose week',
     'Minggu sebelumnya': 'Previous week',
     'Minggu berikutnya': 'Next week',
     'Rentang peta': 'Map range',
     'Tampilan': 'View',
-    'Tema diam': 'Idle theme',
+    'Project diam': 'Idle project',
     'Dibawa dari minggu sebelumnya': 'Carried over from the previous week',
     // ---- target langkah 2b: tercapai kapan saja, keputusan akhir minggu ----
-    'Target mingguan per tema: hasil yang ingin dicapai minggu ini dan progres tugasnya. Target tercapai otomatis saat semua tugasnya oke, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.':
-      'Weekly targets per theme: the result to achieve this week and task progress. A target is achieved automatically when all its tasks are approved, or marked by the Manager; from Friday the Manager decides on targets not yet achieved.',
+    'Target mingguan per project: hasil yang ingin dicapai minggu ini dan progres tugasnya. Target tercapai otomatis saat semua tugasnya oke, atau ditandai Manager; mulai Jumat Manager memutuskan target yang belum tercapai.':
+      'Weekly targets per project: the result to achieve this week and task progress. A target is achieved automatically when all its tasks are approved, or marked by the Manager; from Friday the Manager decides on targets not yet achieved.',
     'Perlu keputusan': 'Needs decision',
     'Dibawa': 'Carried over',
     'Tandai tercapai': 'Mark achieved',
@@ -252,8 +250,8 @@
     'Tidak ada deadline minggu ini.': 'No deadlines this week.',
     'Tidak ada tugas open.': 'No open tasks.',
     'Jadikan juga tugas untuk setiap penerima (prioritas)': 'Also make it a task for each recipient (priority)',
-    'Pilih tema dan deadline (hari ini atau sesudahnya) untuk tugasnya.':
-      'Choose a theme and a deadline (today or later) for the task.',
+    'Pilih project dan deadline (hari ini atau sesudahnya) untuk tugasnya.':
+      'Choose a project and a deadline (today or later) for the task.',
     'Tugas sudah ditutup, PIC tidak bisa dialihkan.': 'The task is closed; the PIC cannot be reassigned.',
     'Cara membaca status program': 'How to read program status',
     'Tugas dihitung selesai setelah ditutup dan dinilai Sudah oke oleh Manager.':
@@ -306,7 +304,7 @@
     'Mengajukan pengalihan PIC ke Manager bila perlu.': 'Asks the Manager to reassign the PIC when needed.',
     'Tidak memberi tugas ke rekan. Butuh bantuan rekan: tulis di kendala.':
       "Does not assign tasks to colleagues. Need a colleague's help? Write it in the blocker.",
-    'Mengubah judul, tema, mulai, deadline, catatan, link': 'Change title, theme, start, deadline, notes, link',
+    'Mengubah judul, project, mulai, deadline, catatan, link': 'Change title, project, start, deadline, notes, link',
     'Menandai dan menghapus kendala': 'Flag and clear blockers',
     'Menutup tugas (Selesai / Tidak bisa)': "Close tasks (Done / Couldn't)",
     'Menilai tugas yang ditutup (✓ / ↩)': 'Review closed tasks (✓ / ↩)',
@@ -338,8 +336,8 @@
     'Tugas dan seluruh riwayatnya dihapus permanen. Yang tersisa hanya catatan di menu Aktivitas (kode, judul, PIC, alasan).':
       'The task and its whole history are deleted permanently. Only an entry in the Activity menu remains (code, title, PIC, reason).',
     'Cari kode, judul, catatan…': 'Search code, title, notes…',
-    'Semua tema': 'All themes',
-    'Saring tema': 'Filter theme',
+    'Semua project': 'All projects',
+    'Saring project': 'Filter project',
     'Saring anggota': 'Filter member',
     'Prioritas saja': 'Priority only',
     'Dari': 'From',
@@ -363,7 +361,8 @@
     'Apa yang dikerjakan?': 'What needs to be done?',
     'mis. Normalisasi harga kontrak ke Rp/ton franco PLTU':
       'e.g. Normalise contract prices to Rp/ton delivered to the power plant',
-    'Tema ditebak dari judul. Ganti bila kurang tepat.': 'Theme guessed from the title. Change it if it is not right.',
+    'Project ditebak dari judul. Ganti bila kurang tepat.':
+      'Project guessed from the title. Change it if it is not right.',
     'PIC terkunci.': 'PIC is locked.',
     'Tugas yang Anda buat menjadi tugas Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.':
       'Tasks you create are assigned to you. Only the Manager or VP assigns tasks to other members.',
@@ -405,7 +404,7 @@
       'Approved = reason accepted; not yet OK = the task continues',
     'Apa yang perlu diperbaiki': 'What needs to be fixed',
     'Judul wajib diisi.': 'The title is required.',
-    'Pilih tema.': 'Choose a theme.',
+    'Pilih project.': 'Choose a project.',
     'Pilih PIC.': 'Choose a PIC.',
     'Isi tanggal mulai dan deadline.': 'Fill in the start date and deadline.',
     'Deadline harus sama dengan atau setelah tanggal mulai.': 'The deadline must be on or after the start date.',
@@ -463,7 +462,7 @@
     'Agenda': 'Calendar',
     'Portofolio': 'Portfolio',
     'Pengaturan': 'Settings',
-    'Tema': 'Theme',
+    'Project': 'Project',
     'Arahan & catatan': 'Directives & notes',
     'Kanban': 'Kanban',
     'Daftar': 'List',
@@ -471,7 +470,7 @@
     'Riwayat': 'History',
     'Beban kerja': 'Workload',
     'Ringkasan eksekutif': 'Executive summary',
-    'Portofolio & tema': 'Portfolios & themes',
+    'Portofolio & project': 'Portfolios & projects',
     'Pengguna': 'Users',
     'Aktivitas': 'Activity log',
     'Aturan & hak akses': 'Rules & access',
@@ -495,7 +494,7 @@
     'Menu samping': 'Side menu',
     'Ringkasan minggu ini': 'This week at a glance',
     'Menu akun: ganti password atau keluar': 'Account menu: change password or sign out',
-    'Pilih portofolio atau tema': 'Choose a portfolio or theme',
+    'Pilih portofolio atau project': 'Choose a portfolio or project',
     'Hanya kendala ✕': 'Blockers only ✕',
     'Hanya lewat deadline ✕': 'Past deadline only ✕',
     'Warna sekarang': 'Current colour',
@@ -510,7 +509,7 @@
     'Saya': 'Me',
     'Kendala dan lewat deadline paling atas': 'Blockers and overdue on top',
     'Saringan lain': 'More filters',
-    'Saringan lain: cari, tema, prioritas': 'More filters: search, theme, priority',
+    'Saringan lain: cari, project, prioritas': 'More filters: search, project, priority',
     'dinilai Manager': 'reviewed by Manager',
     '14 hari terakhir': 'last 14 days',
     'Perlu keputusan Anda': 'Needs your decision',
@@ -543,7 +542,7 @@
     'Notifikasi': 'Notifications',
     'Lanjutkan': 'Continue',
     'Lanjutkan →': 'Continue →',
-    '+ Tambah tugas': '+ Add task',
+    '+ Tambah activity': '+ Add activity',
     '+ Beri tugas': '+ Assign task',
     '+ Kirim pesan': '+ Send message',
     '+ Jadwal baru': '+ New event',
@@ -551,8 +550,8 @@
     '+ Tambah catatan': '+ Add note',
     '+ Tambah pengguna': '+ Add user',
     '+ Portofolio': '+ Portfolio',
-    '+ Tema': '+ Theme',
-    'Tambah tugas': 'Add task',
+    '+ Project': '+ Project',
+    'Tambah activity': 'Add activity',
     'Beri tugas': 'Assign task',
     'Kirim pesan ke tim': 'Send message to team',
     'Bahan rakor': 'Meeting brief',
@@ -975,7 +974,7 @@
       'Assigns tasks, reassigns PICs, sets milestones, and rebaselines.',
     'Menangani eskalasi dan memimpin rakor dengan Bahan rakor.':
       'Handles escalations and runs the weekly meeting using the Meeting brief.',
-    'Mengelola pengguna, portofolio, dan tema.': 'Manages users, portfolios and themes.',
+    'Mengelola pengguna, portofolio, dan project.': 'Manages users, portfolios and projects.',
     'Satu-satunya yang menyetujui pengecualian aturan.': 'The only person who approves exceptions to the rules.',
     'Membuat tugasnya sendiri secara terbuka: tugas Manager terlihat tim di papan dan Kotak masuk, dan laporan mingguannya bisa diunduh tim.':
       "Creates own tasks openly: the Manager's tasks are visible to the team on the board and Inbox, and the team can download the Manager's weekly report.",
@@ -1150,12 +1149,12 @@
     'Pesan Kotak masuk': 'Inbox messages',
     'Pesan konsumsi': 'Request catering',
     'Pesan ruangan': 'Request a room',
-    'Pilih portofolio atau tema': 'Choose a portfolio or theme',
+    'Pilih portofolio atau project': 'Choose a portfolio or project',
     'Semua (sesuai role)': 'All (by role)',
     'Semua tugas dalam tampilan Kanban atau daftar. Seret kartu, atau pakai tombol di kartu, untuk mengubah status. Kolom Selesai berisi 14 hari terakhir; sisanya di Riwayat.':
       'All tasks as a Kanban board or list. Drag a card, or use the buttons on it, to change status. The Done column shows the last 14 days; the rest is in History.',
-    'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi tema, yaitu jenis pekerjaan (1.1 Kajian, 1.2 TOR, …). Setiap tugas berada di satu tema dan mendapat kode otomatis, misalnya 1.2-3. Target mingguan per tema dibuat Manager di menu Portofolio.':
-      'A numbered two-level structure like a WBS: portfolios (1, 2) contain themes, i.e. kinds of work (1.1 Study, 1.2 TOR, …). Each task belongs to one theme and gets an automatic code, e.g. 1.2-3. Weekly targets per theme are set by the Manager in the Portfolio menu.',
+    'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi project, yaitu jenis pekerjaan (1.1 Kajian, 1.2 TOR, …). Setiap tugas berada di satu project dan mendapat kode otomatis, misalnya 1.2-3. Target mingguan per project dibuat Manager di menu Portofolio.':
+      'A numbered two-level structure like a WBS: portfolios (1, 2) contain projects, i.e. kinds of work (1.1 Study, 1.2 TOR, …). Each task belongs to one project and gets an automatic code, e.g. 1.2-3. Weekly targets per project are set by the Manager in the Portfolio menu.',
     'Tugas, milestone, dan timeline': 'Tasks, milestones and timeline',
     'atau': 'or',
     'bcrypt atau Argon2 di server; sesi cookie HttpOnly + Secure.':
@@ -1178,7 +1177,7 @@
     'Hanya Manager': 'Only the Manager',
     'yang membuat, mengubah, menghapus, menandai tercapai, dan memutuskan target. VP dan anggota melihat; anggota mengaitkan tugasnya ke target.':
       'creates, edits, deletes, marks achieved, and decides targets. The VP and members view; members link their tasks to a target.',
-    'Satu target = satu tema, satu minggu': 'One target = one theme, one week',
+    'Satu target = satu project, satu minggu': 'One target = one project, one week',
     '(Senin–Jumat), dengan nama target, counterpart dan lokasi (opsional),':
       '(Monday–Friday), with a target name, counterpart and location (optional),',
     ', dan PIC. Direncanakan paling jauh 8 minggu ke depan.': ', and a PIC. Planned at most 8 weeks ahead.',
@@ -1213,8 +1212,8 @@
     ': anggota tim menutup tugas yang selesai, menggeser deadline yang perlu, dan menandai kendala. Manager memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
       ': team members close finished tasks, move deadlines that need it, and flag blockers. The Manager decides targets not yet achieved: carry over to next week or not achieved.',
     'Memberi tugas, mengalihkan PIC, dan rebaseline.': 'Assigns tasks, reassigns PICs, and rebaselines.',
-    'Menetapkan target mingguan per tema (wajib Outcome dan PIC; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
-      'Sets weekly targets per theme (Outcome and PIC required; ◆ milestone for important targets), marks targets achieved, and from Friday decides targets not yet achieved: carry over to next week or not achieved.',
+    'Menetapkan target mingguan per project (wajib Outcome dan PIC; milestone ◆ untuk target penting), menandai target tercapai, dan mulai Jumat memutuskan target yang belum tercapai: bawa ke minggu depan atau tidak tercapai.':
+      'Sets weekly targets per project (Outcome and PIC required; ◆ milestone for important targets), marks targets achieved, and from Friday decides targets not yet achieved: carry over to next week or not achieved.',
     'Satu-satunya yang menilai hasil tugas dan membuat atau memutuskan target mingguan.':
       'The only one who reviews task results and creates or decides weekly targets.',
     'Membuat tugas untuk dirinya sendiri (PIC otomatis dirinya), dikaitkan ke target mingguan bila ada.':
@@ -1255,8 +1254,8 @@
       'Kanban columns are derived automatically from the data: Not started, On progress, Awaiting review, Done (last 14 days, or the From–To range; the rest is in History).',
     'Klik kartu untuk membuka form tugas. Kendala, Tutup tugas, dan penilaian Manager (Sudah oke / Belum oke) dilakukan dari form itu.':
       "Click a card to open the task form. Blockers, Close task, and the Manager's review (Approved / Not yet) are done from that form.",
-    'Saringan: Target, PIC, Dari–Sampai, dan Saringan lain (cari, tema, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.':
-      'Filters: Target, PIC, From–To, and More filters (search, theme, priority). "Blockers and overdue first" puts problem cards on top; when off, cards are sorted by deadline.',
+    'Saringan: Target, PIC, Dari–Sampai, dan Saringan lain (cari, project, prioritas). Centang "Kendala dan lewat deadline paling atas" mengurutkan kartu yang bermasalah ke atas; bila dimatikan, urut deadline.':
+      'Filters: Target, PIC, From–To, and More filters (search, project, priority). "Blockers and overdue first" puts problem cards on top; when off, cards are sorted by deadline.',
     'Kotak kendala dan lewat deadline di sidebar membuka Tugas dengan saringan sementara (tanda "Hanya … ✕").':
       'The blocker and overdue boxes in the sidebar open Tasks with a temporary filter (an "Only … ✕" chip).',
     'Jadwal: kolom paling kiri hari ini; ‹ › menggeser satu hari, Ke hari ini kembali. Tampil 4 hari kerja; Sabtu–Minggu tanpa agenda dirapatkan menjadi strip tipis.':
@@ -1358,7 +1357,7 @@
     [/semua portofolio/g, 'all portfolios'],
     [/Semua portofolio/g, 'All portfolios'],
     [/Seluruh portofolio /g, 'Whole portfolio '],
-    [/(\d+) tema\b/g, '$1 themes'],
+    [/(\d+) project\b/g, '$1 projects'],
     [/(\d+) tugas aktif/g, '$1 active tasks'],
     [/(\d+) belum dimulai/g, '$1 not started'],
     [/(\d+) on progress/g, '$1 in progress'],
@@ -1523,7 +1522,7 @@
     [/Ubah tugas /g, 'Edit task '],
     [/Rincian tugas /g, 'Task details '],
     [/Tugas baru/g, 'New task'],
-    [/Tambah tugas/g, 'Add task'],
+    [/Tambah activity/g, 'Add activity'],
     [/Selesai (\d+) hari terakhir/g, 'Done in the last $1 days'],
     [/tertua (\d+) hari/g, 'oldest $1 days'],
     [/\bJanuari\b/g, 'January'],
@@ -1635,7 +1634,7 @@
     [/^Tidak tercapai (M\S+)(: )?/, 'Not achieved $1$2'],
     [/^Perlu keputusan (M\S+) · (\d+) tugas open/, 'Needs decision $1 · $2 open tasks'],
     [/^Milestone jatuh tempo (M\S+) belum tercapai/, 'Milestone due $1 not achieved'],
-    [/^Tema diam: tidak ada aktivitas tugas sejak (\S+)$/, 'Idle theme: no task activity since $1'],
+    [/^Project diam: tidak ada aktivitas tugas sejak (\S+)$/, 'Idle project: no task activity since $1'],
     [/^Kendala (\d+) hari kerja: /, 'Blocker $1 working days: '],
     [/^Lewat deadline (\d+) hari · PIC /, '$1 days past deadline · PIC '],
     [/ · PIC /g, ' · PIC '],
@@ -1705,9 +1704,9 @@
     [/^(\d+) kendala$/, '$1 blocked'],
     [/^(\d+)\/(\d+) tercapai$/, '$1/$2 achieved'],
     [/^(\d+) target$/, '$1 targets'],
-    [/^(\d+) tema$/, '$1 themes'],
+    [/^(\d+) project$/, '$1 projects'],
     [/^Masih ada (\d+) tugas open$/, 'Still $1 open tasks'],
-    [/^Tema diam: (.+)$/, 'Idle themes: $1'],
+    [/^Project diam: (.+)$/, 'Idle projects: $1'],
     [/^Belum ada target minggu ini untuk (.+)\.$/, 'No targets this week yet for $1.'],
     [/^Belum ada target (M\d\d.*?) untuk (.+)\.$/, 'No targets in $1 yet for $2.'],
     [/^Tidak ada target (M\d\d.*?) untuk (.+)\.$/, 'No targets in $1 for $2.'],
@@ -1725,7 +1724,7 @@
     [/^Ditandai tercapai oleh (.+)$/, 'Marked achieved by $1'],
     [/^\(target baru; (\d+) tugas open ikut pindah\)$/, '(new target; $1 open tasks move with it)'],
     [/(\d+)\/(\d+) tugas oke/g, '$1/$2 tasks approved'],
-    [/^⚠ Tema diam: tidak ada aktivitas tugas sejak (\S+)$/, '⚠ Idle theme: no task activity since $1'],
+    [/^⚠ Project diam: tidak ada aktivitas tugas sejak (\S+)$/, '⚠ Idle project: no task activity since $1'],
     [/^Masih ada (\d+) tugas open di target ini\.$/, 'Still $1 open tasks in this target.'],
     [/ \(minggu ini\)$/, ' (this week)'],
     [/^Ubah target (.+)$/, 'Edit target $1'],
@@ -1741,7 +1740,7 @@
       'Deadline is outside target week $1 (Friday $2). You can still save.',
     ],
     [/^Milestone ◆ tercapai (\d+) dari (\d+)/, 'Milestones ◆ met $1 of $2'],
-    [/^(\d+) tema · (\d+) tugas open · 🚩 (\d+) · lewat (\d+)$/, '$1 themes · $2 open tasks · 🚩 $3 · overdue $4'],
+    [/^(\d+) project · (\d+) tugas open · 🚩 (\d+) · lewat (\d+)$/, '$1 projects · $2 open tasks · 🚩 $3 · overdue $4'],
     [/ — tidak ada aktivitas sejak (\S+)$/, ' — no activity since $1'],
     [/^Target (M\d+.*)$/, 'Target $1'],
     [/^Hapus tugas (\d+\.\d+-\d+)$/, 'Delete task $1'],
@@ -1964,7 +1963,7 @@
     [/\b1 working days\b/g, '1 working day'],
     [/\b1 tasks\b/g, '1 task'],
     [/\b1 active tasks\b/g, '1 active task'],
-    [/\b1 themes\b/g, '1 theme'],
+    [/\b1 projects\b/g, '1 project'],
     [/\b1 events\b/g, '1 event'],
     [/\b1 initiatives\b/g, '1 initiative'],
     [/^(\d+) selesai$/, '$1 done'],
