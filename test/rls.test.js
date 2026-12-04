@@ -23,7 +23,7 @@ const err=async(uid,sql,p)=>{try{await as(uid,sql,p);return null}catch(e){return
   ok('anon: tidak bisa baca tugas',!!(await err('anon','select * from tugas')));
   ok('anon: email_login akun nonaktif = null',(await as('anon',"select email_login('nonaktif') e")).rows[0].e===null);
   ok('nonaktif: 0 program terbaca',(await as(U.off,'select * from program')).rowCount===0);
-  ok('aktif: 35 program terbaca',(await as(U.isna,'select * from program')).rowCount===35);
+  ok('aktif: 63 tema terbaca',(await as(U.isna,'select * from program')).rowCount===63);
   ok('anggota: tidak bisa ubah role sendiri',!!(await err(U.isna,"update pengguna set peran='superadmin' where id=auth.uid()")));
   ok('anggota: boleh catat login_terakhir',(await as(U.isna,"update pengguna set login_terakhir=now(), wajib_ganti_password=false where id=auth.uid()")).rowCount===1);
   ok('anggota: tidak bisa ubah profil orang lain',(await err(U.isna,"update pengguna set nama='x' where id=$1",[U.tut]))!==null||(await as(U.isna,"select 1")).rowCount===1);

@@ -124,7 +124,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   const rk = await p.textContent('#rkBody');
   ok('Bahan rakor per portofolio: Selesai & oke 7 hari · 🚩 Kendala · Lewat deadline · Deadline 7 hari', /Selesai & oke 7 hari terakhir/.test(rk) && /🚩 Kendala/.test(rk) && /Lewat deadline/.test(rk) && /Deadline 7 hari ke depan/.test(rk));
   ok('Bahan rakor: Keputusan dibutuhkan (review) · Arahan · Agenda 7 hari', /Keputusan dibutuhkan/.test(rk) && /Arahan belum ditindaklanjuti/.test(rk) && /Rakor mingguan Bidang SPB Bio/.test(rk));
-  ok('Bahan rakor: header portofolio angka fakta (tugas open · 🚩 · lewat), tanpa delay/at risk', /\d+ program · \d+ tugas open · 🚩 \d+ · lewat \d+/.test(rk) && !/delay|at risk/i.test(rk));
+  ok('Bahan rakor: header portofolio angka fakta (tugas open · 🚩 · lewat), tanpa delay/at risk', /\d+ tema · \d+ tugas open · 🚩 \d+ · lewat \d+/.test(rk) && !/delay|at risk/i.test(rk));
   await p.screenshot({ path: SHOT + '/2_bahan_rakor.png' });
   await p.click('#mBox [data-close]');
 
@@ -184,7 +184,7 @@ const LAMA_EN = /\b(tags?|dependenc(y|ies)|prerequisite|checklist|score|grace pe
   ok('Portofolio tanpa Cara membaca', !/Cara membaca/.test(await p.textContent('#view')));
   await p.goto(BASE + '/dashboard.html#panduan'); await p.waitForSelector('.pdn');
   const pdn = await p.textContent('#view');
-  ok('Pengaturan › Panduan berisi keterangan menu yang dipindah', /Target mingguan per program: hasil/.test(pdn) && /Cara|Tim yang hadir mendapat pengingat/.test(pdn) && /Peta target/.test(pdn) && /Tiga aturan emas/.test(pdn) && /Panduan/.test(await p.textContent('#subnav')), pdn.slice(0, 200));
+  ok('Pengaturan › Panduan berisi keterangan menu yang dipindah', /Target mingguan per tema: hasil/.test(pdn) && /Cara|Tim yang hadir mendapat pengingat/.test(pdn) && /Peta target/.test(pdn) && /Tiga aturan emas/.test(pdn) && /Panduan/.test(await p.textContent('#subnav')), pdn.slice(0, 200));
   await p.screenshot({ path: SHOT + '/7_panduan.png' });
   ok('tema bawaan terang (latar #F3F6F9)', (await p.getAttribute('html', 'data-tema')) === 'terang' && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(243, 246, 249)');
   await p.click('#temaBtn'); await p.waitForTimeout(150);

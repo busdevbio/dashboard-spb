@@ -90,7 +90,7 @@ const VIEWS = {
   agenda: ['Agenda', (u) => u.role !== 'viewer'],
   strategis: ['Ringkasan eksekutif', () => true],
   program: ['Target mingguan', () => true],
-  grup: ['Portofolio & program', staff],
+  grup: ['Portofolio & tema', staff],
   pengguna: ['Pengguna', (u) => u.role === 'superadmin'],
   aktivitas: ['Aktivitas', (u) => u.role === 'superadmin' || u.role === 'admin'],
   akses: ['Aturan & hak akses', () => true],

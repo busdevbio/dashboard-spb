@@ -125,7 +125,7 @@ function rakor() {
     return `${kodeTarget(x)}${x.milestone ? ' ◆' : ''} ${x.sasaran} — PIC ${uName(x.pic)}; ${A.filter(selesaiOk).length}/${A.length} tugas oke${k ? '; 🚩 ' + k : ''}${x.kaliDibawa ? '; dibawa ' + x.kaliDibawa + '×' : ''}; ${x.hasil === 'tercapai' ? hasilTargetTeks(x) : 'belum tercapai'}`;
   });
   R.grp.forEach((x) => {
-    const st = `${x.n} program · ${x.nOpen} tugas open · 🚩 ${x.nKd} · lewat ${x.nLt}`;
+    const st = `${x.n} tema · ${x.nOpen} tugas open · 🚩 ${x.nKd} · lewat ${x.nLt}`;
     const sec = [
       [
         'Selesai & oke 7 hari terakhir',
@@ -146,7 +146,7 @@ function rakor() {
         x.late.map((t) => `${tcode(t)} ${t.judul} — ${pic(t)}; deadline ${dmy(t.tenggat)}, lewat ${lateDays(t)} hari`),
       ],
       [
-        `Program diam (> ${HARI_DIAM} hari)`,
+        `Tema diam (> ${HARI_DIAM} hari)`,
         x.diam.map((s) => `${gLabel(s)} — tidak ada aktivitas sejak ${dmy(aktivitasTerakhir(s.id))}`),
       ],
       ['Deadline 7 hari ke depan', x.next.map((t) => `${tcode(t)} ${t.judul} — ${pic(t)}; ${dmy(t.tenggat)}`)],
@@ -309,7 +309,7 @@ function lapSlides(uids, from, to) {
     (TN.length
       ? `<p class="ssub">Target ${esc(mgLabel(senin(n1)))}</p>` +
         tbl(
-          ['Kode', 'Target', 'PIC', 'Selesai bila'],
+          ['Kode', 'Target', 'PIC', 'Outcome'],
           TN.slice(0, 5).map(
             (x) =>
               `<tr><td class="nw">${esc(kodeTarget(x))}</td><td><b>${esc(x.sasaran)}</b>${x.milestone ? ' <em>◆ Milestone</em>' : ''}${x.kaliDibawa ? ` <em>dibawa ${x.kaliDibawa}×</em>` : ''}</td><td>${esc(uName(x.pic))}</td><td class="kes">${esc(x.selesaiBila)}</td></tr>`,

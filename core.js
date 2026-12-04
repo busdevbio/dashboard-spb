@@ -166,6 +166,9 @@ const IKON = {
   alih: 'M4 8h13l-3-3M20 16H7l3 3',
   pesan: 'M4 5h16v11H9l-5 4z',
   ruang: 'M4 20V6l8-3 8 3v14M9 20v-5h6v5',
+  mitra:
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5c1.8.8 3 2.9 3 5.5',
+  lokasi: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
 };
 const ikon = (n, kelas = '') =>
   `<svg class="ico${kelas ? ' ' + kelas : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[n]}"/></svg>`;
@@ -174,7 +177,7 @@ const bendera = (label = 'Kendala') =>
   `<svg class="flag" role="img" aria-label="${esc(label)}" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h2v20H5zM8 3h11l-2.5 4.5L19 12H8z"/></svg>`;
 
 const tops = () => S.groups.filter((g) => !g.parent && !g.arsip).sort((a, b) => a.urut - b.urut);
-// urutan program: kolom urut (diatur Manager di Pengaturan › Portofolio & program), lalu kode
+// urutan program: kolom urut (diatur Manager di Pengaturan › Portofolio & tema), lalu kode
 const subs = (p) =>
   S.groups
     .filter((g) => g.parent === p && !g.arsip)

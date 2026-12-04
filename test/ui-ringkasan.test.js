@@ -119,7 +119,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     /^4\.1\/M\d\d .*Tidak tercapai M\d\d: Mitra belum sepakat/.test(att[0]) &&
       /^4\.3\/M\d\d .*Perlu keputusan/.test(att[1]) &&
       /Lewat deadline \d+ hari|Kendala \d+ hari kerja/.test(att[2]) &&
-      /^1\.4 .*Program diam/.test(att[att.length - 1]),
+      /^1\.4 .*Tema diam/.test(att[att.length - 1]),
     att,
   );
   const peta = await p.$$eval('.ppt-t tbody tr:not(.pmg)', (L) => L.map((r) => r.querySelector('.code').textContent));
@@ -136,9 +136,9 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     [peta, harus],
   );
   ok(
-    'Peta program: kolom Program · Target minggu ini · Open · bendera · Lewat · Aktivitas terakhir; status target',
+    'Peta tema: kolom Tema · Target minggu ini · Open · bendera · Lewat · Aktivitas terakhir; status target',
     (await p.$$eval('.ppt-t thead th', (L) => L.map((e) => e.textContent).join('|'))) ===
-      'Program|Target minggu ini|Open||Lewat|Aktivitas terakhir' &&
+      'Tema|Target minggu ini|Open||Lewat|Aktivitas terakhir' &&
       /Tercapai/.test(await p.textContent('.ppt-t')) &&
       /Berjalan/.test(await p.textContent('.ppt-t')),
   );
@@ -172,7 +172,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   const rk = await p.innerText('#rkBody');
   const iL = rk.indexOf('Hasil target minggu lalu'),
     iI = rk.indexOf('Target minggu ini'),
-    iP = rk.search(/\d+ program · \d+ tugas open/);
+    iP = rk.search(/\d+ tema · \d+ tugas open/);
   ok('Bahan rakor: Hasil target minggu lalu → Target minggu ini → bagian lama', iL >= 0 && iL < iI && iI < iP, [
     iL,
     iI,
@@ -544,7 +544,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     'Ringkasan kosong tampil rapi',
     /^Target M\d\d: belum ada target · 0 tugas open\.$/.test(await p.textContent('.headline')) &&
       /Tidak ada yang perlu perhatian\./.test(v) &&
-      /Belum ada program dengan target minggu ini atau tugas open\./.test(v),
+      /Belum ada tema dengan target minggu ini atau tugas open\./.test(v),
     await p.textContent('.headline'),
   );
   ok('sidebar kosong: 0/0', /^Minggu ini M\d\d 0\/0 target tercapai/.test((await p.innerText('#idx')).replace(/\s+/g, ' ')));
