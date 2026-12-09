@@ -11,8 +11,11 @@ Keputusan: tetap HTML/JS (bukan React), login hanya username + password, terpisa
 - Tidak ada data (tugas, nama tim, tautan SharePoint) di kode. Data hanya di Supabase.
 - File di `supabase/migrations/` yang sudah dijalankan TIDAK boleh diubah. Perubahan database = file migrasi baru `YYYYMMDDHHMMSS_<nama>.sql`.
 - Urutan perubahan database: tambah kolom/tabel dulu → ubah tampilan → hapus yang lama paling akhir.
-- Sebelum push: semua uji lulus (lihat bawah) dan kirim tangkapan layar untuk perubahan tampilan.
-- Satu sesi = satu tugas. Catat keputusan baru di bagian "Keputusan" file ini.
+- **Commit langsung ke `main`, tanpa branch dan tanpa pull request.** Satu perubahan utuh = satu commit (boleh beberapa commit kecil, asal tiap commit tidak merusak situs). Tidak ada aturan "satu sesi"; beberapa perubahan boleh dikerjakan berurutan dalam satu percakapan, masing-masing dengan commit sendiri.
+- Setiap push ke `main` langsung terbit ke produksi (GitHub Pages). Karena itu sebelum push: uji yang terkait perubahan lulus (lihat bawah; perubahan besar = semua uji), dan untuk perubahan tampilan kirim tangkapan layar ke pengguna di chat.
+- Migrasi database TIDAK ikut terbit otomatis; diterapkan ke Supabase produksi secara terpisah. Kode tampilan yang membutuhkan migrasi baru jangan di-push sebelum migrasinya diterapkan, kecuali kodenya tetap jalan dengan database lama.
+- Bila commit merusak produksi: perbaiki dengan commit baru atau `git revert`, lalu push. Jangan `git push --force` dan jangan menulis ulang riwayat `main`.
+- Catat keputusan baru di bagian "Keputusan" file ini, dalam commit yang sama dengan perubahannya.
 
 ## Struktur
 - `index.html` login · `dashboard.html` kerangka HTML aplikasi (tanpa script inline) · `style.css` (bagian: variabel tema → dasar → komponen bersama → kerangka → per menu → cetak) · `i18n.js` (ID/EN) · `tema.js` tema terang/gelap (dimuat di `<head>` kedua halaman, sebelum isi tampil)
@@ -147,9 +150,11 @@ Data dummy target mingguan (§9, HANYA lokal): `./reset.sh && node seed-dummy.js
   - RISIKO yang perlu dipantau: anggota melihat angka sidebar (semua tim) lebih besar dari isi tab Activity-nya; saringan "Renstra" di Portofolio (pemilik target) dan Activity (pengerja) berbeda dasar (spec §6).
 - 04/12/2026 (perbaikan istilah & navigasi, tanpa migrasi): klik menu di sidebar SELALU membuka tab pertama (Kotak masuk, Activity › Kanban, Agenda › Jadwal mulai hari ini, Portofolio › Minggu ini minggu berjalan, Pengaturan › tab pertama); ingatan tab terakhir (`LASTV`) dihapus dan `spbPortofolio` hanya menyimpan rentang peta (tab tidak lagi disimpan). Pengecualian tetap: VP/viewer membuka Portofolio di Ringkasan eksekutif. Tombol aksi tutup di form activity = **Selesaikan** (hijau `.btn.d.tok`, tetap di kanan); pop-up yang dibukanya tetap "Tutup activity …" (tombol Tutup, "Setelah ditutup, …") dengan hasil Selesai / Tidak dapat diselesaikan; RPC tetap `tutup_tugas`, status "ditutup" di Kanban/Riwayat tetap. Toggle di target tercapai: Lihat activity / **Sembunyikan activity**. Ikon bendera di tombol Kendala form activity diperbaiki (sebelumnya tampil teks `${bendera()}`). Baris jejak form: `Dibuat oleh X · waktu`, `— diubah terakhir oleh Y · waktu` hanya bila waktu ubah berbeda (`jejakUbah` di core.js). Istilah target "dibawa" → **dilanjutkan** di semua teks tampilan (label `Dilanjutkan ke Mnn`, `Dilanjutkan n kali`, tombol `Lanjutkan ke minggu depan`, `Target lanjutan`, `Lanjutan dari …`); nilai database tetap `dibawa`/`kali_dibawa`/`bawa`. "Tidak bisa" → **Tidak dapat** (hasil `Tidak dapat diselesaikan`, kartu Kanban `tidak selesai dd/mm`); pesan error server (trigger) belum diubah. Status di tab Daftar = `stTugasTarget` (tidak lagi "Selesai · Selesai"). Teks lain dirapikan: tiga aturan emas, Catat saja → Tandai ditindaklanjuti, temuan Beban kerja, ket butir Review/Lewat deadline di Kotak masuk, pengingat daring ("secara daring"), permintaan ruangan tanpa "(-)", strip akhir pekan "tanpa agenda", "telat" → "terlambat", baris project Pengaturan tanpa "· ·".
 - 04/12/2026 (agenda oleh admin layanan): bila pembuat agenda (atau admin yang menambah permintaan saat Ubah jadwal) adalah admin layanan dan meminta ruangan/konsumsi, dialog Tandai siap langsung dibuka setelah simpan (tanpa permintaan ke dirinya sendiri); bila dibatalkan, permintaan tetap di Kotak masuk admin layanan. Toast & label keterangan menyesuaikan bila pemohon = dirinya. Tangkapan layar: `docs/tangkapan/perbaikan-istilah/`.
+- 09/12/2026 (form activity): pilihan kosong di dropdown "Untuk target" bernama **Other** (sebelumnya "Tanpa target"); activity tanpa target tetap boleh.
+- 09/12/2026 (cara kerja): commit langsung ke `main` tanpa branch/PR dan tanpa aturan "satu sesi = satu tugas" (lihat Aturan kerja). Push = terbit ke produksi, jadi uji dulu; migrasi diterapkan terpisah; perbaikan lewat commit baru/`git revert`, tanpa force-push. Rangkuman konteks proyek untuk chat Project: `docs/RANGKUMAN-KONTEKS.md`.
 
 ## Rencana berikutnya
-Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. Satu sesi Claude Code per langkah, satu PR per sesi:
+Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah rapikan `style.css` (langkah 5); nomor langkah tidak sama dengan spec. (Langkah yang sudah selesai dikerjakan per sesi + PR; sejak 09/12/2026 commit langsung ke `main`.)
 0. ~~Pecah `dashboard.html` per menu — tanpa perubahan perilaku.~~ selesai 01/12/2026 (per area, lihat Struktur).
 1. ~~Perbarui `CLAUDE.md` (Keputusan) + simpan spec di `docs/`. Tanpa kode.~~ selesai 01/12/2026.
 2. ~~Database: migrasi kolom baru + migrasi data + fungsi RPC + view `v_tugas` + RLS + uji RLS.~~ selesai 01/12/2026 (diterapkan ke produksi 01/12/2026).
@@ -158,14 +163,14 @@ Urutan pekerjaan berdasarkan §14 docs/spec-penyederhanaan-tugas.md, ditambah ra
 5. ~~Rapikan `style.css` (variabel tema → komponen → per menu).~~ selesai 01/12/2026 (PR).
 6. (Setelah uji coba 2 minggu stabil) Drop kolom/tabel lama.
 
-Tampilan baru (docs/spec-tampilan-baru.md §10, acuan docs/mockup/), satu sesi per langkah:
+Tampilan baru (docs/spec-tampilan-baru.md §10, acuan docs/mockup/):
 1. ~~Token warna terang/gelap, Barlow, sudut, fokus, tema bawaan terang, ikon bendera SVG, komponen bersama, sidebar & bilah atas, migrasi `portofolio.warna`.~~ selesai 03/12/2026 (PR; migrasi 20261203000001 diterapkan ke produksi 04/12/2026).
 2. ~~Portofolio › Minggu ini (§5) dan Peta target (§6).~~ selesai 03/12/2026 (PR; tanpa migrasi).
 3. ~~Tugas Kanban + Kotak masuk (§7).~~ selesai 03/12/2026 (PR; tanpa migrasi).
 4. ~~Agenda (§8).~~ selesai 03/12/2026 (PR; tanpa migrasi).
 5. ~~HP 390 px semua menu (§9), perapian style.css (hapus nama variabel lama & aturan tak terpakai), i18n EN, Panduan.~~ selesai 03/12/2026 (PR; tanpa migrasi).
 
-Portofolio roadmap + target mingguan (docs/spec-portofolio-target-mingguan.md §11), satu sesi per langkah:
+Portofolio roadmap + target mingguan (docs/spec-portofolio-target-mingguan.md §11):
 1. ~~Database: `is_manager()`, struktur 7/35, `target_mingguan`, `tugas.target_id`, trigger, `v_target`, RPC, RLS, uji (`test/target.test.js`).~~ selesai 01/12/2026 (PR; diterapkan ke produksi 01/12/2026).
 2. ~~Menu Portofolio (Minggu ini + Peta target) + form tugas "Untuk target" + hapus RAG kecuali Ringkasan eksekutif + `isEskalasi`/`aktivitasTerakhir`/`isDiam` di `core.js` + kosongkan roadmap. Data dummy §9 untuk uji lokal.~~ selesai 01/12/2026 (PR; migrasi 20261201000006 diterapkan ke produksi 01/12/2026). Revisi tampilan Minggu ini (§5a) 01/12/2026.
 2b. ~~Revisi aturan target (tercapai kapan saja, keputusan akhir minggu, PIC wajib) + tampilan Minggu ini v2 (migrasi 20261201000007).~~ selesai 01/12/2026 (PR).
