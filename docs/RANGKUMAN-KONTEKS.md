@@ -139,8 +139,7 @@ Kode target `<project>/M<minggu ISO>`, activity `<project>-<no>`. Identitas proy
 ## 13. Perlu dikonfirmasi pengguna
 
 1. **Review activity dari VP** saat ini masuk ke Manager tim asal PIC (bukan VP), keputusan sesi 04/12/2026 karena RPC review hanya untuk Manager. Belum dikonfirmasi.
-2. **"Other"** sebagai label activity di luar target: istilah bahasa Inggris di tengah teks Indonesia; pastikan memang disengaja.
-3. Pesan error dari server (trigger) masih memakai "Tidak bisa"/"tugas"; belum diselaraskan dengan istilah tampilan.
+2. Pesan error dari server (trigger) masih memakai "Tidak bisa"/"tugas"; belum diselaraskan dengan istilah tampilan.
 
 ## 14. Keputusan terbuka dan risiko
 
