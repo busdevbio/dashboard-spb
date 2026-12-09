@@ -408,14 +408,14 @@ async function aksiTugas(b, fn, args, log, judul, ok) {
   }
 }
 
-// pilihan "Untuk target": hanya target berjalan/rencana di project terpilih (atau target yang sudah tertaut), plus Tanpa target
+// pilihan "Untuk target": hanya target berjalan/rencana di project terpilih (atau target yang sudah tertaut), plus Other (di luar target)
 function tgOpts(prog, sel) {
   const L = (S.targets || [])
       .filter((g) => (g.prog === prog && targetBuka(g)) || (sel && g.id === sel))
       .sort(urutTarget),
     o = (g) =>
       `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(kodeTarget(g))}${g.milestone ? ' ◆' : ''} · ${esc(g.sasaran.length > 70 ? g.sasaran.slice(0, 69) + '…' : g.sasaran)}</option>`;
-  return '<option value="">Tanpa target</option>' + L.map(o).join('');
+  return '<option value="">Other</option>' + L.map(o).join('');
 }
 // ---- form Tambah / Ubah tugas (satu layar) ----
 // baris aksi kotak "Ditutup": review (kiri) + Hapus tugas (kanan, terpisah dari aksi utama)

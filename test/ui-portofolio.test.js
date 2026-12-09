@@ -107,7 +107,7 @@ const BASE = 'http://localhost:8794';
   ok('pilihan Project ditulis kode + portofolio + nama (mis. 1.2 Biomassa · TOR)', optS.some(([v, t]) => v === 's12' && /^1\.2 \S.* · TOR$/.test(t)) && optS.some(([v, t]) => v === 's32' && /^3\.2 \S.* · TOR$/.test(t)), optS.slice(0, 3));
   const optTg = async () => (await p.$$eval('#fTg option', (o) => o.map((x) => x.value)));
   const tg12 = await optTg();
-  ok('Untuk target: hanya Tanpa target + target project terpilih', tg12[0] === '' && tg12.includes(T.k12) && !tg12.includes(T.k32), tg12);
+  ok('Untuk target: hanya Other + target project terpilih', tg12[0] === '' && tg12.includes(T.k12) && !tg12.includes(T.k32), tg12);
   await p.selectOption('#fS', 's13');
   ok('ganti project → target dikosongkan, target project lain tidak ditawarkan', (await p.inputValue('#fTg')) === '' && !(await optTg()).includes(T.k12) && !(await optTg()).includes(T.k32));
   await p.selectOption('#fS', 's32');
