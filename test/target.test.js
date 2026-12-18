@@ -36,7 +36,7 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
 
   console.log('Struktur & is_manager()');
   const st=await db("select (select count(*) from portofolio where not arsip)::int np,(select count(*) from program where not arsip)::int npr,(select string_agg(kode,',' order by urut) from portofolio where not wajib_target) nw,(select count(distinct warna) from portofolio)::int nwarna");
-  ok('7 portofolio / 63 tema aktif (9 per portofolio); hanya 7 Pendukung tanpa wajib target; warna berbeda',st[0].np===7&&st[0].npr===63&&st[0].nw==='7'&&st[0].nwarna===7,st[0]);
+  ok('7 portofolio / 63 project jenis lama + 7 Tanpa project; hanya 7 Pendukung tanpa wajib target; warna berbeda',st[0].np===7&&st[0].npr===70&&st[0].nw==='7'&&st[0].nwarna===7,st[0]);
   ok('roadmap kosong di semua portofolio (bukan acuan, migrasi 20261201000006)',(await db("select count(*)::int n from portofolio where roadmap<>''"))[0].n===0);
   const im=async u=>(await one(u,"select is_manager() m, adalah_manager() a")).m;
   ok('is_manager(): true hanya untuk superadmin + penerima eskalasi',(await im(U.mgr))===true&&(await im(U.sek))===false&&(await im(U.vp))===false&&(await im(U.adm))===false&&(await im(U.isna))===false);
@@ -52,9 +52,9 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
 
   console.log('tambah_target');
   const a=await tambah(U.mgr,{pic:U.isna});
-  ok('Manager: target minggu ini → berjalan, kode 1.2/M<minggu>, no 1, dibawa 0×',a.status==='berjalan'&&a.kode==='1.2/M'+IW&&a.no===1&&a.kali_dibawa===0&&a.pic==='Isna'&&a.dibuat_oleh===U.mgr,a);
+  ok('Manager: target minggu ini → berjalan, kode 1.J2/M<minggu>, no 1, dibawa 0×',a.status==='berjalan'&&a.kode==='1.J2/M'+IW&&a.no===1&&a.kali_dibawa===0&&a.pic==='Isna'&&a.dibuat_oleh===U.mgr,a);
   const a2=await tambah(U.mgr,{s:'Draft KKP Hub Subang dibahas internal',m:addD(MI,2)});
-  ok('target kedua di program & minggu yang sama → -2; tanggal Rabu dinormalkan ke Senin',a2.kode==='1.2/M'+IW+'-2'&&iso(a2.minggu)===MI,a2);
+  ok('target kedua di program & minggu yang sama → -2; tanggal Rabu dinormalkan ke Senin',a2.kode==='1.J2/M'+IW+'-2'&&iso(a2.minggu)===MI,a2);
   for(const [n,u] of [['anggota',U.isna],['VP',U.vp],['Admin (superadmin tanpa eskalasi)',U.sek],['Admin Grup',U.adm]])
     ok(`${n}: tambah_target ditolak`,/Hanya Manager/.test(await tambahErr(u,{})));
   ok('anggota: insert tabel langsung ditolak (RLS)',!!(await err(U.isna,"insert into target_mingguan(program_id,minggu,sasaran,selesai_bila) values('s12',$1,'x','y')",[MI])));
@@ -75,8 +75,8 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   ok('sumber wa tercatat',(await tambah(U.mgr,{p:'s32',s:'HoA PNRE siap paraf',src:'wa'})).sumber==='wa');
 
   console.log('Tema, counterpart, lokasi (04/12/2026)');
-  const tm=await db("select p.id,p.kode,p.nama from program p where not p.arsip and p.portofolio_id='g1' order by p.urut");
-  ok('9 tema per portofolio (1.1 Kajian … 1.9 Persuratan & nota dinas), 63 tema aktif',tm.length===9&&tm[0].kode==='1.1'&&tm[0].nama==='Kajian'&&tm[1].nama==='TOR'&&tm[8].nama==='Persuratan & nota dinas'&&(await db("select count(*)::int n from program where not arsip"))[0].n===63,tm);
+  const tm=await db("select p.id,p.kode,p.nama from program p where not p.arsip and p.portofolio_id='g1' and p.jenis='jenis_pekerjaan_lama' order by p.urut");
+  ok('9 project jenis lama per portofolio (1.J1 Kajian … 1.J9 Persuratan & nota dinas), 70 program aktif',tm.length===9&&tm[0].kode==='1.J1'&&tm[0].nama==='Kajian'&&tm[1].nama==='TOR'&&tm[8].nama==='Persuratan & nota dinas'&&(await db("select count(*)::int n from program where not arsip"))[0].n===70,tm);
   const cp=await one(U.mgr,"select * from tambah_target(p_program_id=>'s22',p_minggu=>$1,p_sasaran=>'TOR KKP Hub Lamongan final',p_selesai_bila=>'TOR disetujui VP',p_counterpart=>' EBTKE, UI ',p_lokasi=>'PLTU Suralaya')",[MI]);
   ok('tambah_target: counterpart & lokasi tersimpan (dirapikan), tampil di v_target; tema di kolom program',cp.counterpart==='EBTKE, UI'&&cp.lokasi==='PLTU Suralaya'&&cp.program==='TOR',cp);
   ok('tambah_target tanpa counterpart/lokasi (pemanggil lama) tetap jalan, isinya kosong',a.counterpart===''&&a.lokasi==='',a);
@@ -245,7 +245,7 @@ const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+
   ok('anggota: hapus_target ditolak',/Hanya Manager/.test(await err(U.isna,"select hapus_target($1)",[mv.id])));
   ok('anggota: delete tabel langsung tidak menghapus apa pun',(await as(U.isna,"delete from target_mingguan where id=$1",[mv.id])).rowCount===0);
   ok('Manager: hapus target kosong',(await one(U.mgr,"select hapus_target($1) r",[mv.id])).r===true&&(await db("select 1 from target_mingguan where id=$1",[mv.id])).length===0);
-  ok('penghapusan dicatat di log aktivitas',(await db("select 1 from log_aktivitas where aksi like 'menghapus target 1.2/M%' and pengguna_id=$1",[U.mgr])).length===1);
+  ok('penghapusan dicatat di log aktivitas',(await db("select 1 from log_aktivitas where aksi like 'menghapus target 1.J2/M%' and pengguna_id=$1",[U.mgr])).length===1);
   ok('target asal yang sudah dibawa tidak bisa dihapus lewat tabel (service)',/dibawa/.test(await db("delete from target_mingguan where id=$1",[Q2]).then(()=>'',e=>e.message)));
 
   console.log('Baca & hak');

@@ -39,7 +39,7 @@ const BASE = 'http://localhost:8790';
   ok('tugas dari form tersimpan lewat RPC (PIC Isna, ditugaskan Manager, open, sumber web)', t && t.pic_id === isna && t.ditugaskan_oleh === mgr && t.keadaan === 'open' && t.sumber === 'web', t);
   ok('tanpa penerimaan tugas: langsung dianggap diterima', !!(t && t.diterima_pada));
   await p.goto(BASE + '/dashboard.html#tugas'); await p.waitForSelector('.cd');
-  ok('kartu tugas tampil di Kanban dengan kode 1.x-1', /\d\.\d-1/.test(await p.textContent('.cd .code')));
+  ok('kartu tugas tampil di Kanban dengan kode 1.x-1 / 1.Jx-1', /\d\.J?\d-1/.test(await p.textContent('.cd .code')));
   await p.screenshot({ path: '/tmp/ui_kanban.png' });
   // buat akun
   await p.goto(BASE + '/dashboard.html#pengguna'); await p.waitForSelector('[data-add]');

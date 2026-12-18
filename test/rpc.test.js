@@ -28,7 +28,7 @@ const iso=d=>d.toISOString().slice(0,10);
   console.log('tambah_tugas');
   const a=await tambah(U.isna,{j:'Rekap realisasi kontrak'});
   ok('judul saja → open, On progress, mulai hari ini, deadline +7, PIC & pemberi = pembuat',
-    a.status==='open'&&a.kolom==='on_progress'&&iso(a.mulai)===today&&iso(a.tenggat)===add(7)&&a.pic_id===U.isna&&a.pemberi_id===U.isna&&a.prioritas===false&&a.kode==='1.3-1',a);
+    a.status==='open'&&a.kolom==='on_progress'&&iso(a.mulai)===today&&iso(a.tenggat)===add(7)&&a.pic_id===U.isna&&a.pemberi_id===U.isna&&a.prioritas===false&&a.kode==='1.J3-1',a);
   ok('tenggat_awal = deadline saat dibuat',iso(a.tenggat_awal)===add(7));
   ok('judul kosong ditolak',/Judul wajib/.test(await tambahErr(U.isna,{j:'  '})));
   ok('deadline < mulai ditolak',/Deadline harus/.test(await tambahErr(U.isna,{m:add(3),t:add(1)})));
@@ -160,7 +160,7 @@ const iso=d=>d.toISOString().slice(0,10);
   ok('Manager menghapus tugas closed',(await one(U.mgr,"select hapus_tugas($1,'tugas uji coba') r",[b30.id])).r===true);
   ok('tugas, riwayat, riwayat tenggat, dan permintaan ikut terhapus',(await nT())===n0-1&&(await db("select count(*)::int n from tugas_riwayat where tugas_id=$1",[b30.id]))[0].n===0&&(await db("select count(*)::int n from permintaan where tugas_id=$1",[b30.id]))[0].n===0);
   const lg=(await db("select * from log_aktivitas where aksi like 'menghapus tugas%' order by dibuat_pada desc limit 1"))[0];
-  ok('penghapusan dicatat di log aktivitas (kode, alasan, pelaku)',lg&&/menghapus tugas 1\.3-\d+ .*alasan: tugas uji coba/.test(lg.aksi)&&lg.pengguna_id===U.mgr&&lg.judul==='Tugas 30 hari',lg);
+  ok('penghapusan dicatat di log aktivitas (kode, alasan, pelaku)',lg&&/menghapus tugas 1\.J3-\d+ .*alasan: tugas uji coba/.test(lg.aksi)&&lg.pengguna_id===U.mgr&&lg.judul==='Tugas 30 hari',lg);
   ok('Admin & Sekretaris (Super Admin) boleh menghapus tugas closed',(await one(U.sek,"select hapus_tugas($1,'uji') r",[rv.id])).r===true);
   ok('hapus lewat tabel langsung tetap ditolak',!!(await err(U.mgr,"delete from tugas where id=$1",[a.id])));
   ok('anon tidak bisa memanggil hapus_tugas',!!(await err('anon',"select hapus_tugas($1,'x')",[a.id])));

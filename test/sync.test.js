@@ -104,7 +104,7 @@ function browser(uid, label) {
   const M = browser(U.mgr, 'Manager'), I = browser(U.isna, 'Isna'), V = browser(U.vp, 'VP');
   console.log('Memuat');
   await M.load(); await I.load(); await V.load();
-  ok('Manager memuat 7 portofolio + 63 tema', M.ev('S.groups.length') === 70);
+  ok('Manager memuat 7 portofolio + 70 program', M.ev('S.groups.length') === 77);
   ok('5 pengguna terbaca, me = Manager', M.ev('S.users.length') === 5 && M.ev('me.nama') === 'Akhmad Kunio');
   ok('tautan & folder dokumen termuat', M.ev('S.tautan.length') === 2 && /BUSDEV/.test(M.ev('S.cfg.folderNama')));
   ok('setelah muat: tidak ada perubahan palsu (Manager)', M.diffCount() === 0, M.diffCount());
@@ -114,13 +114,13 @@ function browser(uid, label) {
   const rpc = (B, fn, args) => B.ev(`DB.tugas(${JSON.stringify(fn)}, ${JSON.stringify(args)})`);
   const r1 = await rpc(M, 'tambah_tugas', { p_judul: 'Rekap realisasi vs komitmen kontrak Desember', p_program_id: 's13', p_pic_id: U.isna, p_prioritas: true });
   let t = (await sql("select * from tugas where judul like 'Rekap realisasi%'"))[0];
-  ok('tugas tersimpan lewat RPC (kode 1.3-1, PIC Isna, ditugaskan Manager, prioritas)', !!t && r1.kode === '1.3-1' && t.pic_id === U.isna && t.ditugaskan_oleh === U.mgr && t.prioritas === 'tinggi' && t.keadaan === 'open', t);
+  ok('tugas tersimpan lewat RPC (kode 1.J3-1, PIC Isna, ditugaskan Manager, prioritas)', !!t && r1.kode === '1.J3-1' && t.pic_id === U.isna && t.ditugaskan_oleh === U.mgr && t.prioritas === 'tinggi' && t.keadaan === 'open', t);
   ok('setelah RPC: data dimuat ulang, potret = data lokal', M.ev('S.tasks.length') === 1 && M.diffCount() === 0, M.diffCount());
   ok('tidak ada galat', M.ctx.errors.length === 0, M.ctx.errors);
 
   console.log('Isna: kendala, tutup tugas (RPC)');
   await I.refresh();
-  ok('Isna melihat tugas baru dari Manager', I.ev('S.tasks.length') === 1 && I.ev('tcode(S.tasks[0])') === '1.3-1');
+  ok('Isna melihat tugas baru dari Manager', I.ev('S.tasks.length') === 1 && I.ev('tcode(S.tasks[0])') === '1.J3-1');
   await rpc(I, 'set_kendala', { p_id: t.id, p_kendala: 'Data realisasi belum masuk' });
   ok('kendala tersimpan, terbaca sebagai 🚩', I.ev('adaKendala(S.tasks[0])') === true);
   await rpc(I, 'hapus_kendala', { p_id: t.id });
@@ -176,7 +176,7 @@ function browser(uid, label) {
   // tugas milik Manager ditutup "tidak bisa": langsung oke, tetap satu daftar tugas
   await M.refresh();
   const r2 = await rpc(M, 'tambah_tugas', { p_judul: 'Tugas yang tidak bisa diselesaikan', p_program_id: 's13' });
-  await rpc(M, 'tutup_tugas', { p_id: r2.id, p_hasil: 'tidak_bisa', p_catatan: 'digabung ke 1.3-1' });
+  await rpc(M, 'tutup_tugas', { p_id: r2.id, p_hasil: 'tidak_bisa', p_catatan: 'digabung ke 1.J3-1' });
   const b = (await sql("select * from tugas where judul like 'Tugas yang tidak bisa%'"))[0];
   ok('tidak bisa (Manager): closed + oke, tugas tidak terhapus', b && b.keadaan === 'closed' && b.hasil_tutup === 'tidak_bisa' && b.review === 'ok' && b.no === 2, b);
   ok('setelah muat ulang: semua tugas (open & closed) di S.tasks', M.ev('S.tasks.length') === 2 && M.ev("S.tasks.filter(t=>kolomOf(t)==='selesai').length") === 2);
@@ -187,8 +187,8 @@ function browser(uid, label) {
   M.ev(`Object.assign(uById(${JSON.stringify(U.isna)}),{jabatan:'Officer Renstra Bio',grup:['g1']});save()`); await M.save();
   const pi = (await sql('select * from pengguna where id=$1', [U.isna]))[0];
   ok('profil Isna: jabatan + portofolio fokus (no_wa tidak disentuh)', pi.jabatan === 'Officer Renstra Bio' && pi.no_wa === null && (await sql('select * from pengguna_portofolio')).length === 1, M.ctx.errors);
-  { const v = (await asUser(U.vp, c => c.query("select kode,kode_tugas,pic,status,kolom,status_label from v_tugas where kode='1.3-1'"))).rows[0];
-    ok('v_tugas siap dipakai (kode + nama PIC + status closed + kolom selesai)', v?.kode === '1.3-1' && v.kode_tugas === '1.3-1' && v.status === 'closed' && v.kolom === 'selesai', v); }
+  { const v = (await asUser(U.vp, c => c.query("select kode,kode_tugas,pic,status,kolom,status_label from v_tugas where kode='1.J3-1'"))).rows[0];
+    ok('v_tugas siap dipakai (kode + nama PIC + status closed + kolom selesai)', v?.kode === '1.J3-1' && v.kode_tugas === '1.J3-1' && v.status === 'closed' && v.kolom === 'selesai', v); }
 
   console.log('Konsistensi akhir');
   for (const x of [M, I, V, F, T]) { await x.refresh(); }

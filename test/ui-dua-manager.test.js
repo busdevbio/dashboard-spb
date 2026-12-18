@@ -105,7 +105,7 @@ async function rpc(uid, q, p) {
   ok('review: activity dari VP untuk anggota Pengbis TIDAK ke Akhmad', !ada(k.act, /Bahan paparan Bio-H2/));
   ok('review: PIC tanpa tim → semua Manager (Akhmad)', ada(k.act, /Notulen rapat koordinasi pemasok/));
   ok('eskalasi activity anggota Pengbis TIDAK ke Akhmad (pemberi)', !ada(k.act, /Kajian harga keekonomian BioCNG/));
-  ok('tembusan eskalasi ke Akhmad (pemberi) di Info', ada(k.info, /Tembusan eskalasi: 1\.1-1 Kajian harga keekonomian BioCNG[\s\S]*dieskalasi ke Rudi Hartono/), k.info.slice(0, 600));
+  ok('tembusan eskalasi ke Akhmad (pemberi) di Info', ada(k.info, /Tembusan eskalasi: 1\.J1-1 Kajian harga keekonomian BioCNG[\s\S]*dieskalasi ke Rudi Hartono/), k.info.slice(0, 600));
   ok('eskalasi kendala > 5 hari kerja anggota Renstra (Tutuko) → Akhmad', ada(k.act, /Eskalasi, kendala \d+ hari kerja[\s\S]*Draft MoU offtaker biochar/));
   ok('pengalihan PIC: activity yang Akhmad berikan ke Dimas → Akhmad (pemberi)', ada(k.act, /Survei lokasi TUKS Sampit/));
   ok('pengalihan PIC: activity inisiatif Tutuko → Akhmad (tim asal)', ada(k.act, /Rekap data kandang ayam/));

@@ -116,10 +116,10 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   const att = await p.$$eval('.att li', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ')));
   ok(
     'Perlu perhatian: tidak tercapai minggu lalu (catatan) → perlu keputusan → tugas eskalasi → program diam',
-    /^4\.1\/M\d\d .*Tidak tercapai M\d\d: Mitra belum sepakat/.test(att[0]) &&
-      /^4\.3\/M\d\d .*Perlu keputusan/.test(att[1]) &&
+    /^4\.J1\/M\d\d .*Tidak tercapai M\d\d: Mitra belum sepakat/.test(att[0]) &&
+      /^4\.J3\/M\d\d .*Perlu keputusan/.test(att[1]) &&
       /Lewat deadline \d+ hari|Kendala \d+ hari kerja/.test(att[2]) &&
-      /^1\.4 .*Project diam/.test(att[att.length - 1]),
+      /^1\.J4 .*Project diam/.test(att[att.length - 1]),
     att,
   );
   const peta = await p.$$eval('.ppt-t tbody tr:not(.pmg)', (L) => L.map((r) => r.querySelector('.code').textContent));
@@ -188,7 +188,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     'Bahan rakor: hasil per target (otomatis/ditandai, dibawa ke, tidak tercapai + catatan, perlu keputusan)',
     /Tercapai otomatis/.test(rk) &&
       /Tercapai, ditandai Akhmad Kunio/.test(rk) &&
-      /Dilanjutkan ke 1\.1\/M\d\d/.test(rk) &&
+      /Dilanjutkan ke 1\.J1\/M\d\d/.test(rk) &&
       /Tidak tercapai; Mitra belum sepakat/.test(rk) &&
       /Perlu keputusan/.test(rk) &&
       /dilanjutkan 2 kali/.test(rk),
@@ -261,8 +261,8 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   const urut1 = await p.$$eval('.gti:first-child .sgl .code', (L) => L.map((e) => e.textContent));
   const db = (await sql("select id, urut from program where portofolio_id='g1' order by urut")).map((r) => r.id);
   ok(
-    '↓ 1.1 → urutan 1.2, 1.1, … tersimpan di database',
-    urut0[0] === '1.1' && urut1[0] === '1.2' && urut1[1] === '1.1' && db[0] === 's12' && db[1] === 's11',
+    '↓ 1.J1 → urutan 1.J2, 1.J1, … tersimpan di database (1.0 Tanpa project tetap paling atas)',
+    urut0[1] === '1.J1' && urut1[1] === '1.J2' && urut1[2] === '1.J1' && db[1] === 's12' && db[2] === 's11',
     [urut1, db],
   );
   await p.click('[data-naik="s11"]');
@@ -303,7 +303,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   const att2 = await p.$$eval('.att li', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ')));
   ok(
     'target dibawa 3× muncul paling atas',
-    /^1\.2\/M\d\d .*Dilanjutkan 3 kali/.test(att2.find((x) => /\/M\d\d/.test(x)) || ''),
+    /^1\.J2\/M\d\d .*Dilanjutkan 3 kali/.test(att2.find((x) => /\/M\d\d/.test(x)) || ''),
     att2,
   );
   ok('VP: Penugasan dari Anda tetap di kolom kanan', /Penugasan dari Anda/.test(await vt(p)));
@@ -343,7 +343,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   ok(
     'kartu: label kode target (mis. 1.2/M49) hanya pada tugas bertarget, tanpa ◆',
     kartu.every((k) => !!k.tg === !!tgDb[k.id]) &&
-      kartu.some((k) => /^1\.2\/M\d\d$/.test(k.tg)) &&
+      kartu.some((k) => /^1\.J2\/M\d\d$/.test(k.tg)) &&
       kartu.every((k) => !k.ms),
     kartu.filter((k) => !!k.tg !== !!tgDb[k.id]),
   );
@@ -392,7 +392,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   const kel = await p.$$eval('tr.dkel', (L) => L.map((e) => e.innerText.replace(/\s+/g, ' ')));
   ok(
     'Daftar: kelompokkan per target, "Tanpa target" paling bawah',
-    kel.length >= 5 && /^Tanpa target/.test(kel[kel.length - 1]) && kel.some((x) => /^1\.2\/M\d\d TOR KKP/.test(x)),
+    kel.length >= 5 && /^Tanpa target/.test(kel[kel.length - 1]) && kel.some((x) => /^1\.J2\/M\d\d TOR KKP/.test(x)),
     kel,
   );
   await p.screenshot({ path: SHOT + '/r6_tugas_daftar_per_target.png', fullPage: true });
@@ -402,7 +402,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   ok(
     'Riwayat: kolom Target',
     (await p.$$eval('#rbody table thead th', (L) => L.map((e) => e.textContent))).includes('Target') &&
-      /\d\.\d\/M\d\d/.test(await p.textContent('#rbody table')),
+      /\d\.J?\d\/M\d\d/.test(await p.textContent('#rbody table')),
   );
   await buka(p, 'tugas');
   await p.screenshot({ path: SHOT + '/r7_tugas_anggota.png', fullPage: true });
@@ -422,7 +422,7 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   let kt = await vt(p);
   ok(
     'PIC target: "Anda PIC target 1.2/M..: TOR KKP…" (target dibawa)',
-    /Anda PIC target 1\.2\/M\d\d: TOR KKP Hub Lamongan/.test(kt),
+    /Anda PIC target 1\.J2\/M\d\d: TOR KKP Hub Lamongan/.test(kt),
     kt.slice(0, 600),
   );
   await p.context().close();
@@ -431,10 +431,10 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
   kt = await vt(p);
   ok(
     'PIC tugas yang dipindah karena target dibawa: info',
-    /Rekonsiliasi volume PLTU Jeranjang.*activity dipindah ke 1\.1\/M\d\d karena target 1\.1\/M\d\d dilanjutkan/.test(kt),
+    /Rekonsiliasi volume PLTU Jeranjang.*activity dipindah ke 1\.J1\/M\d\d karena target 1\.J1\/M\d\d dilanjutkan/.test(kt),
     kt.slice(0, 800),
   );
-  ok('PIC target tercapai (otomatis): info', /Target 1\.5\/M\d\d tercapai otomatis/.test(kt));
+  ok('PIC target tercapai (otomatis): info', /Target 1\.J5\/M\d\d tercapai otomatis/.test(kt));
   await p.context().close();
 
   console.log('Kotak masuk Manager dengan tanggal tiruan (Jumat / Senin)');
