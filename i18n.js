@@ -59,6 +59,17 @@
       a(g.selesaiBila);
       a(g.catatanEval);
     });
+    (S.stakeholder || []).forEach((x) => {
+      a(x.nama);
+      (x.alias || []).forEach(a);
+    });
+    (S.lokasi || []).forEach((x) => a(x.nama));
+    (S.tahapTpl || []).forEach((x) => {
+      a(x.nama);
+      a(x.outcome);
+      a(x.buktiKet);
+    });
+    (S.templat || []).forEach((x) => a(x.nama));
     (S.tautan || []).forEach((l) => {
       a(l.nama);
       a(l.ket);
@@ -1264,6 +1275,109 @@
       "Team (Renstra, Pengbis, or No team) = the user's home team. It decides which Manager receives reviews, escalations, and PIC reassignments of that person's activities. The VP and the VP's Secretary have no team. A Manager is a Super Admin with the receives-escalations box ticked; there can be more than one.",
     '(bawaan: pembuatnya), terlihat di rincian target; hanya Manager itu yang bisa mengalihkannya ke Manager lain.':
       '(default: its creator), shown in the target details; only that Manager can reassign it to another Manager.',
+    // ---- project customer oriented: Pengaturan › Portofolio & project, Stakeholder, Lokasi, Template tahap ----
+    'Stakeholder': 'Stakeholders',
+    'Template tahap': 'Stage templates',
+    'Tambah project': 'Add project',
+    'Nama project': 'Project name',
+    'PIC project': 'Project PIC',
+    'Pilih PIC': 'Select PIC',
+    'Pilih portofolio': 'Select portfolio',
+    'Cari': 'Search',
+    'Semua jenis': 'All types',
+    'Utama': 'Main',
+    'Pakai ini': 'Use this',
+    'Gabungkan': 'Merge',
+    'Gabungkan stakeholder': 'Merge stakeholders',
+    'Gabungkan lokasi': 'Merge locations',
+    '+ Tambah stakeholder': '+ Add stakeholder',
+    '+ Tambah lokasi': '+ Add location',
+    'Tambah stakeholder': 'Add stakeholder',
+    'Tambah lokasi': 'Add location',
+    'Ubah stakeholder': 'Edit stakeholder',
+    'Ubah lokasi': 'Edit location',
+    'Tambah stakeholder baru': 'Add new stakeholder',
+    'Tambah lokasi baru': 'Add new location',
+    'Simpan stakeholder': 'Save stakeholder',
+    'Simpan lokasi': 'Save location',
+    'Nama stakeholder': 'Stakeholder name',
+    'Nama lokasi': 'Location name',
+    'Jenis organisasi': 'Organisation type',
+    'Jenis lokasi': 'Location type',
+    'Alias (opsional)': 'Alias (optional)',
+    'Pilih jenis': 'Select type',
+    'Sudah ada stakeholder yang mirip': 'Similar stakeholders already exist',
+    'Sudah ada lokasi yang mirip': 'Similar locations already exist',
+    'Belum ada stakeholder dipilih.': 'No stakeholder selected yet.',
+    'Belum ada lokasi dipilih.': 'No location selected yet.',
+    'Belum dipakai di project mana pun.': 'Not used in any project yet.',
+    'Belum ada project.': 'No projects yet.',
+    'PLN Group': 'PLN Group',
+    'BUMN/BUMD': 'SOE/regional SOE',
+    'Swasta': 'Private',
+    'Pemerintah/regulator': 'Government/regulator',
+    'Pembangkit': 'Power plant',
+    'Kawasan/kabupaten': 'Area/regency',
+    'Fasilitas pihak lain': 'Third-party facility',
+    'Lainnya': 'Other',
+    'Ditunda': 'On hold',
+    'Dihentikan': 'Stopped',
+    'Perlu disahkan Manager': 'Needs Manager approval',
+    'Sahkan template': 'Sign off templates',
+    '+ Tahap': '+ Stage',
+    'Ubah tahap': 'Edit stage',
+    'Tambah tahap': 'Add stage',
+    'Nama tahap': 'Stage name',
+    'Bukti wajib saat ditandai tercapai': 'Evidence required when marked achieved',
+    'Jenis bukti (opsional)': 'Evidence type (optional)',
+    'Aktif (dipakai untuk project baru)': 'Active (used for new projects)',
+    'Perubahan hanya berlaku untuk project yang dibuat sesudahnya.':
+      'Changes apply only to projects created afterwards.',
+    'Nonaktif': 'Inactive',
+    'Bukti tidak wajib': 'Evidence not required',
+    'Tanpa tahap': 'No stages',
+    'Tanpa tahap. Project dengan template ini tidak punya target kunci.':
+      'No stages. Projects with this template have no key targets.',
+    'Belum dijadwalkan': 'Not scheduled',
+    'Minggu rencana tiap tahap (opsional, maks. 52 minggu ke depan).':
+      'Planned week for each stage (optional, up to 52 weeks ahead).',
+    'Template ini tanpa tahap: project tidak punya target kunci.':
+      'This template has no stages: the project has no key targets.',
+    'Template terkunci: sudah ada tahap yang tercapai atau diputuskan.':
+      'Template locked: a stage has already been achieved or decided.',
+    'Alasan wajib diisi bila project tidak aktif.': 'A reason is required when the project is not active.',
+    'Nama project wajib diisi.': 'Project name is required.',
+    'Pilih PIC project.': 'Select the project PIC.',
+    'Stakeholder wajib diisi (minimal satu).': 'At least one stakeholder is required.',
+    'Lokasi wajib diisi (minimal satu).': 'At least one location is required.',
+    'Pilih template tahap.': 'Select a stage template.',
+    'Jenis pekerjaan lama (dipetakan)': 'Former work types (mapped)',
+    'Tahap di bawah masih contoh awal. Periksa nama, outcome, dan bukti tiap tahap sebelum project nyata dibuat.':
+      'The stages below are initial examples. Check each stage name, outcome, and evidence before real projects are created.',
+    'Komersial / offtake': 'Commercial / offtake',
+    'Pengembangan fasilitas': 'Facility development',
+    'Internal / kajian': 'Internal / study',
+    'Stakeholder dan Lokasi': 'Stakeholders and Locations',
+    'Portofolio (1, 2, …) berisi project. Project adalah rangkaian pekerjaan untuk stakeholder dan lokasi tertentu, misalnya 6.1 Bio-H2 PKC Cikampek. Setiap activity berada di satu project dan mendapat kode otomatis, misalnya 6.1-3.':
+      'Portfolios (1, 2, …) contain projects. A project is a body of work for particular stakeholders and locations, for example 6.1 Bio-H2 PKC Cikampek. Every activity belongs to one project and gets an automatic code, for example 6.1-3.',
+    'Manager menambah project lewat + Project: nama, portofolio, PIC, stakeholder (boleh lebih dari satu; yang pertama = stakeholder utama, urutan diubah dengan ↑), lokasi, dan template tahap. Ketik untuk mencari stakeholder atau lokasi yang sudah ada (nama atau alias); bila belum ada, pilih "+ Tambah … baru". Bila ada nama yang mirip, dashboard menawarkan "Pakai ini" agar tidak tercatat dua kali.':
+      'Managers add a project with + Project: name, portfolio, PIC, stakeholders (more than one allowed; the first is the main stakeholder, reorder with ↑), locations, and stage template. Type to search existing stakeholders or locations (name or alias); if none exists, choose "+ Add … new". When a similar name exists, the dashboard offers "Use this" so it is not recorded twice.',
+    'Setiap tahap template menjadi target kunci ◆ project itu. Minggu rencana tiap tahap boleh diisi sekarang atau nanti (paling jauh 52 minggu ke depan). Template tidak bisa diganti setelah ada tahap yang tercapai atau diputuskan.':
+      'Each template stage becomes a key target ◆ of the project. The planned week of each stage can be filled in now or later (up to 52 weeks ahead). The template cannot be changed once a stage has been achieved or decided.',
+    'Status project: Aktif, Ditunda, Dihentikan. Selain Aktif wajib disertai alasan; project yang tidak aktif tampil pudar dan tidak menerima target atau activity baru.':
+      'Project status: Active, On hold, Stopped. Anything other than Active needs a reason; inactive projects are shown faded and accept no new targets or activities.',
+    'Project lama (jenis pekerjaan: Kajian, TOR, …) dikelompokkan di "Jenis pekerjaan lama (dipetakan)" sampai datanya dipindah ke project baru. Kodenya kini N.Jk, misalnya 1.J2-3.':
+      'Former projects (work types: Study, TOR, …) are grouped under "Former work types (mapped)" until their data is moved to new projects. Their codes are now N.Jk, for example 1.J2-3.',
+    'Manager mengatur portofolio yang wajib punya target mingguan.':
+      'Managers set which portfolios must have weekly targets.',
+    'Daftar bersama stakeholder (mitra, offtaker, regulator) dan lokasi (pembangkit, kawasan, fasilitas pihak lain) yang dipakai semua project. Cari berdasarkan nama atau alias, saring per jenis. Klik nama untuk melihat project yang memakainya.':
+      'Shared lists of stakeholders (partners, offtakers, regulators) and locations (power plants, areas, third-party facilities) used by all projects. Search by name or alias, filter by type. Click a name to see the projects that use it.',
+    'Hanya Manager yang menambah, mengubah, dan menggabungkan. Baris yang namanya mirip dengan baris lain ditandai "Mirip: …". Gabungkan memindah semua project ke data yang dipertahankan; nama yang digabung menjadi alias (stakeholder). Penggabungan bersifat permanen.':
+      'Only Managers add, edit, and merge. Rows whose name is similar to another row are marked "Similar: …". Merge moves all projects to the record that is kept; the merged name becomes an alias (stakeholders). A merge is permanent.',
+    'Tiga template: Komersial / offtake, Pengembangan fasilitas, Internal / kajian (tanpa tahap). Tiap tahap punya nama, outcome, dan keterangan apakah bukti wajib saat ditandai tercapai.':
+      'Three templates: Commercial / offtake, Facility development, Internal / study (no stages). Each stage has a name, an outcome, and whether evidence is required when it is marked achieved.',
+    'Manager mengubah, menambah, menonaktifkan, dan mengurutkan tahap (↑ ↓). Perubahan hanya berlaku untuk project yang dibuat sesudahnya. Selama belum disahkan, tahap ditandai "Perlu disahkan Manager"; tekan Sahkan template setelah isinya diperiksa.':
+      'Managers edit, add, deactivate, and reorder stages (↑ ↓). Changes apply only to projects created afterwards. Until signed off, the stages are marked "Needs Manager sign-off"; press Sign off templates once the content has been checked.',
   };
   // ---- frasa di dalam kalimat (urut dari yang paling panjang) ----
   const PH = [
@@ -1273,6 +1387,11 @@
         `${n} item${n === '1' ? '' : 's'} awaiting your ${k === 'keputusan' ? 'decision' : 'action'}, oldest first.`,
     ],
     [/^lewat (\d+) hari$/, '$1 days overdue'],
+    [/^Mirip: (.+)$/, 'Similar: $1'],
+    [
+      /^(\d+) (stakeholder|lokasi)$/,
+      (m, n, k) => n + (k === 'lokasi' ? ' location' : ' stakeholder') + (n === '1' ? '' : 's'),
+    ],
     [/^diterima (\d\d\/\d\d)$/, 'accepted $1'],
     [/^ditutup (\d\d\/\d\d)$/, 'closed $1'],
     [/^tidak selesai (\d\d\/\d\d)$/, 'not completed $1'],

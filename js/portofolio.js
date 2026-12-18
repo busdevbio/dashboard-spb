@@ -445,7 +445,8 @@ function saranTarget(kol) {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([v]) => v);
 }
 function temaOpts(pf, sel) {
-  const L = pf ? subs(pf) : [];
+  // N.0 Tanpa project tidak boleh punya target (dijaga server)
+  const L = pf ? subs(pf).filter((s) => s.jenis !== 'tanpa_project' && (s.status || 'aktif') === 'aktif') : [];
   if (sel && !L.some((s) => s.id === sel) && gById(sel)) L.unshift(gById(sel));
   return (
     (sel ? '' : `<option value="">${pf ? 'Pilih project' : 'Pilih portofolio dulu'}</option>`) +

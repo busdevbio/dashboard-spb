@@ -91,6 +91,9 @@ const VIEWS = {
   strategis: ['Ringkasan eksekutif', () => true],
   program: ['Target mingguan', () => true],
   grup: ['Portofolio & project', staff],
+  stakeholder: ['Stakeholder', staff],
+  lokasi: ['Lokasi', staff],
+  template: ['Template tahap', staff],
   pengguna: ['Pengguna', (u) => u.role === 'superadmin'],
   aktivitas: ['Aktivitas', (u) => u.role === 'superadmin' || u.role === 'admin'],
   akses: ['Aturan & hak akses', () => true],
@@ -104,7 +107,11 @@ const SECT = [
   ['agenda', 'Agenda', () => ['agenda']],
   // tab Portofolio: Minggu ini · Peta target (keduanya view program) · Ringkasan eksekutif
   ['program', 'Portofolio', () => ['program', 'strategis']],
-  ['atur', 'Pengaturan', () => ['akses', 'grup', 'pengguna', 'aktivitas', 'panduan']],
+  [
+    'atur',
+    'Pengaturan',
+    () => ['akses', 'grup', 'stakeholder', 'lokasi', 'template', 'pengguna', 'aktivitas', 'panduan'],
+  ],
 ];
 const kidsOf = (sc) => sc[2](me).filter((k) => VIEWS[k][1](me));
 const secOf = (v) => SECT.find((sc) => sc[2](me).includes(v));
@@ -284,6 +291,9 @@ function render() {
     tim: vTim,
     catatan: vNotes,
     grup: vGrup,
+    stakeholder: vStakeholder,
+    lokasi: vLokasi,
+    template: vTemplate,
     pengguna: vUsers,
     aktivitas: vLog,
     akses: vAkses,

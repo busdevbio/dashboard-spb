@@ -255,14 +255,15 @@ const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOS
     'Pengaturan grup: centang Wajib target per portofolio + ↑ ↓ urutan program',
     (await p.$$('[data-wajib]')).length === 7 && (await p.$$('[data-naik]')).length >= 35,
   );
-  const urut0 = await p.$$eval('.gti:first-child .sgl .code', (L) => L.map((e) => e.textContent));
+  await p.click('.gti:first-child .pjlama > summary');
+  const urut0 = await p.$$eval('.gti:first-child .pjlama .sgl .code', (L) => L.map((e) => e.textContent));
   await p.click('[data-turun="s11"]');
   await p.waitForTimeout(700);
-  const urut1 = await p.$$eval('.gti:first-child .sgl .code', (L) => L.map((e) => e.textContent));
+  const urut1 = await p.$$eval('.gti:first-child .pjlama .sgl .code', (L) => L.map((e) => e.textContent));
   const db = (await sql("select id, urut from program where portofolio_id='g1' order by urut")).map((r) => r.id);
   ok(
-    '↓ 1.J1 → urutan 1.J2, 1.J1, … tersimpan di database (1.0 Tanpa project tetap paling atas)',
-    urut0[1] === '1.J1' && urut1[1] === '1.J2' && urut1[2] === '1.J1' && db[1] === 's12' && db[2] === 's11',
+    '↓ 1.J1 → urutan 1.J2, 1.J1, … tersimpan di database (1.0 Tanpa project tidak tampil, tetap paling atas)',
+    urut0[0] === '1.J1' && urut1[0] === '1.J2' && urut1[1] === '1.J1' && db[1] === 's12' && db[2] === 's11',
     [urut1, db],
   );
   await p.click('[data-naik="s11"]');

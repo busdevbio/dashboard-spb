@@ -19,7 +19,7 @@ async function run(uid, b) {
   else if (b.op === 'delete') q = `delete from ${T}${where()} returning *`;
   else if (b.op === 'rpc') { // argumen bernama seperti PostgREST: fn(p_a => $1, p_b => $2)
     const ks = Object.keys(b.args || {});
-    ks.forEach(k => { const v = b.args[k]; p.push(v !== null && typeof v === 'object' ? JSON.stringify(v) : v); });
+    ks.forEach(k => { const v = b.args[k]; p.push(v !== null && typeof v === 'object' && !(Array.isArray(v) && v.every(x => x === null || typeof x !== 'object')) ? JSON.stringify(v) : v); }); // larik nilai (uuid[]) dikirim apa adanya
     q = `select public.${qi(b.fn)}(${ks.map((k, i) => `${qi(k)} => $${i + 1}`).join(', ')}) as v`;
   }
   const c = await pool.connect();

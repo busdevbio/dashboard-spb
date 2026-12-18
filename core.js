@@ -467,6 +467,8 @@ function aktivitasTerakhir(sid) {
   return a || null;
 }
 function isDiam(sid) {
+  // N.0 Tanpa project bukan project, tidak pernah "diam"
+  if ((gById(sid) || {}).jenis === 'tanpa_project') return false;
   if (!S.tasks.some((t) => t.subgrup === sid && isOpen(t))) return false;
   const a = aktivitasTerakhir(sid);
   return !!a && a < addDays(today(), -HARI_DIAM);

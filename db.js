@@ -81,6 +81,13 @@
         target: DT(r.target),
         arsip: r.arsip,
         urut: r.urut,
+        // project customer oriented (hanya dibaca; tulis lewat RPC tambah_project / ubah_project)
+        jenis: r.jenis || 'jenis_pekerjaan_lama',
+        template: E(r.template_id),
+        picProj: E(r.pic_id),
+        status: r.status || 'aktif',
+        alasanStatus: E(r.alasan_status),
+        dibuatPada: TS(r.dibuat_pada),
       })),
     ];
     const dl = by(d.tugas_dilihat, 'tugas_id');
@@ -127,7 +134,7 @@
       ack: Object.fromEntries((dl.get(r.id) || []).map((x) => [x.pengguna_id, TS(x.pada)])),
     }));
     // target mingguan (hanya dibaca; tulis lewat RPC tambah/ubah/hapus_target, tandai/batal_tercapai, putuskan_target)
-    const targets = (d.target_mingguan || []).map((r) => ({
+    const semuaTarget = (d.target_mingguan || []).map((r) => ({
       id: r.id,
       prog: r.program_id,
       minggu: DT(r.minggu),
@@ -148,7 +155,49 @@
       kaliDibawa: r.kali_dibawa || 0,
       dibuatOleh: E(r.dibuat_oleh),
       dibuatPada: TS(r.dibuat_pada),
+      jenis: r.jenis || 'pendukung',
+      tahap: E(r.template_milestone_id),
+      urutanTahap: r.urutan_tahap || 0,
+      menuju: E(r.menuju_id),
+      bukti: E(r.bukti_url),
     }));
+    // target kunci (tahap project) dipisah ke S.kunci sampai menu Portofolio › Project terpasang (langkah 4):
+    // minggunya boleh kosong dan belum dikenal menu target mingguan, Kotak masuk, sidebar, dan laporan.
+    const targets = semuaTarget.filter((x) => x.jenis !== 'kunci'),
+      kunci = semuaTarget.filter((x) => x.jenis === 'kunci');
+    // project customer oriented: master stakeholder/lokasi, template tahap (hanya dibaca; tulis lewat RPC)
+    const shProg = by(d.program_stakeholder, 'program_id'),
+      lkProg = by(d.program_lokasi, 'program_id');
+    groups.forEach((g) => {
+      if (!g.parent) return;
+      g.stakeholder = (shProg.get(g.id) || []).sort((a, b) => a.urutan - b.urutan).map((x) => x.stakeholder_id);
+      g.lokasi = (lkProg.get(g.id) || []).map((x) => x.lokasi_id);
+    });
+    const stakeholder = (d.stakeholder || []).map((r) => ({
+      id: r.id,
+      nama: r.nama,
+      alias: r.alias || [],
+      jenis: r.jenis,
+      gabung: E(r.digabung_ke),
+    }));
+    const lokasi = (d.lokasi || []).map((r) => ({ id: r.id, nama: r.nama, jenis: r.jenis, gabung: E(r.digabung_ke) }));
+    const templat = (d.template_tahap || [])
+      .sort((a, b) => a.urut - b.urut)
+      .map((r) => ({ id: r.id, nama: r.nama, aktif: r.aktif }));
+    const tahapTpl = (d.template_milestone || [])
+      .sort((a, b) => a.template_id.localeCompare(b.template_id) || a.urutan - b.urutan)
+      .map((r) => ({
+        id: r.id,
+        templat: r.template_id,
+        urutan: r.urutan,
+        nama: r.nama,
+        outcome: r.outcome_baku,
+        buktiWajib: B(r.bukti_wajib),
+        buktiKet: E(r.bukti_ket),
+        aktif: B(r.aktif),
+        diubahOleh: E(r.diubah_oleh),
+        diubahPada: TS(r.diubah_pada),
+      }));
     const req = d.permintaan.map((r) => {
       const o = {
         id: r.id,
@@ -231,6 +280,7 @@
       .sort((a, b) => a.urut - b.urut)
       .map((r) => ({ id: r.id, nama: r.nama, url: r.url, ket: r.keterangan }));
     const cfgRow = d.pengaturan.find((r) => r.kunci === 'folder_dokumen');
+    const sahRow = d.pengaturan.find((r) => r.kunci === 'template_tahap_sah');
     const pref = d.preferensi_pengguna.find((r) => r.pengguna_id === myId);
     return {
       v: 15,
@@ -239,6 +289,12 @@
       groups,
       tasks,
       targets,
+      kunci,
+      stakeholder,
+      lokasi,
+      templat,
+      tahapTpl,
+      tplSah: sahRow ? sahRow.nilai : null,
       req,
       notes,
       agenda,
@@ -464,7 +520,10 @@
       t: 'pengaturan',
       pk: ['kunci'],
       upsert: true,
-      rows: () => (S.cfg ? [{ kunci: 'folder_dokumen', nilai: S.cfg }] : []),
+      rows: () =>
+        (S.cfg ? [{ kunci: 'folder_dokumen', nilai: S.cfg }] : []).concat(
+          S.tplSah ? [{ kunci: 'template_tahap_sah', nilai: S.tplSah }] : [],
+        ),
     },
     {
       t: 'preferensi_pengguna',
@@ -530,6 +589,12 @@
     'arahan',
     'tugas',
     'target_mingguan',
+    'template_tahap',
+    'template_milestone',
+    'stakeholder',
+    'lokasi',
+    'program_stakeholder',
+    'program_lokasi',
     'tugas_dilihat',
     'permintaan',
     'agenda',

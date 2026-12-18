@@ -334,27 +334,32 @@ function addNote() {
   );
 }
 // ---- grup & program ----
+// kelompok "Jenis pekerjaan lama" yang sedang dibuka (id portofolio), agar tetap terbuka saat tampilan digambar ulang
+const LAMA_BUKA = new Set();
 function vGrup(v) {
   v.dataset.v = 'grup';
   const mgr = mgrRecv();
   v.innerHTML = `<div class="row" style="justify-content:flex-end;margin-bottom:12px">${can.top() ? '<button class="btn y" type="button" data-addtop>+ Portofolio</button>' : ''}</div>
 <div class="gt">${tops()
     .map((g) => {
-      const ss = subs(g.id);
-      return `<div class="gti"><div class="gh" style="--c:${esc(warnaPf(g))}"><div><h3>${esc(gLabel(g))}</h3><span class="note">${esc(g.deskripsi || '')}${g.deskripsi ? ' · ' : ''}${ss.length} project · ${g.wajib ? 'wajib target mingguan' : 'tidak wajib target mingguan'} · Admin Grup: ${esc(
+      const pj = projectsOf(g.id),
+        ss = subs(g.id).filter((s) => s.jenis === 'jenis_pekerjaan_lama');
+      return `<div class="gti"><div class="gh" style="--c:${esc(warnaPf(g))}"><div><h3>${esc(gLabel(g))}</h3><span class="note">${esc(g.deskripsi || '')}${g.deskripsi ? ' · ' : ''}${pj.length} project · ${g.wajib ? 'wajib target mingguan' : 'tidak wajib target mingguan'} · Admin Grup: ${esc(
         S.users
           .filter((u) => u.role === 'admin' && (u.grup || []).includes(g.id))
           .map((u) => u.nama)
           .join(', ') || 'belum ada',
-      )}</span></div><div class="acts">${mgr ? `<label class="ck"><input type="checkbox" data-wajib="${esc(g.id)}" ${g.wajib ? 'checked' : ''}> Wajib target</label>` : ''}${can.group(g.id) ? `<button class="btn sm" type="button" data-addsub="${esc(g.id)}">+ Project</button>` : ''}${can.top() ? `<button class="btn g sm" type="button" data-edit="${esc(g.id)}">Ubah</button>` : ''}</div></div>
-${
-  ss
-    .map((s, i) => {
-      const a = S.tasks.filter((t) => t.subgrup === s.id);
-      return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b><div class="p">${[s.deskripsi ? esc(s.deskripsi) : '', s.pj ? 'Penanggung jawab ' + esc(uName(s.pj)) : '', s.target ? 'target ' + dmy(s.target) : '', a.filter(isOpen).length + ' activity open', pct(a) + '% selesai'].filter(Boolean).join(' · ')}</div></div><div class="acts">${mgr ? `<button class="btn g sm" type="button" data-naik="${esc(s.id)}" aria-label="Naikkan ${esc(s.kode)}" title="Naikkan" ${i ? '' : 'disabled'}>↑</button><button class="btn g sm" type="button" data-turun="${esc(s.id)}" aria-label="Turunkan ${esc(s.kode)}" title="Turunkan" ${i < ss.length - 1 ? '' : 'disabled'}>↓</button>` : ''}${can.group(s.id) ? `<button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
-    })
-    .join('') || '<p class="empty">Belum ada project.</p>'
-}</div>`;
+      )}</span></div><div class="acts">${mgr ? `<label class="ck"><input type="checkbox" data-wajib="${esc(g.id)}" ${g.wajib ? 'checked' : ''}> Wajib target</label>` : ''}${mgr ? `<button class="btn sm" type="button" data-addsub="${esc(g.id)}">+ Project</button>` : ''}${can.top() ? `<button class="btn g sm" type="button" data-edit="${esc(g.id)}">Ubah</button>` : ''}</div></div>
+${pj.map(barisProject).join('') || '<p class="empty">Belum ada project.</p>'}${
+        ss.length
+          ? `<details class="pjlama" data-lama="${esc(g.id)}"${LAMA_BUKA.has(g.id) ? ' open' : ''}><summary>Jenis pekerjaan lama (dipetakan) · ${ss.length}</summary>${ss
+              .map((s, i) => {
+                const a = S.tasks.filter((t) => t.subgrup === s.id);
+                return `<div class="sgl"><span class="code">${esc(s.kode)}</span><div><b>${esc(s.nama)}</b><div class="p">${[s.deskripsi ? esc(s.deskripsi) : '', a.filter(isOpen).length + ' activity open', pct(a) + '% selesai'].filter(Boolean).join(' · ')}</div></div><div class="acts">${mgr ? `<button class="btn g sm" type="button" data-naik="${esc(s.id)}" aria-label="Naikkan ${esc(s.kode)}" title="Naikkan" ${i ? '' : 'disabled'}>↑</button><button class="btn g sm" type="button" data-turun="${esc(s.id)}" aria-label="Turunkan ${esc(s.kode)}" title="Turunkan" ${i < ss.length - 1 ? '' : 'disabled'}>↓</button><button class="btn g sm" type="button" data-edit="${esc(s.id)}">Ubah</button>` : ''}</div></div>`;
+              })
+              .join('')}</details>`
+          : ''
+      }</div>`;
     })
     .join('')}</div>
 ${
@@ -375,6 +380,9 @@ ${
     g.wajib = w.checked;
     commit((g.wajib ? 'mewajibkan' : 'tidak mewajibkan') + ' target mingguan di portofolio', gLabel(g));
   };
+  v.querySelectorAll('[data-lama]').forEach((d) =>
+    d.addEventListener('toggle', () => LAMA_BUKA[d.open ? 'add' : 'delete'](d.dataset.lama)),
+  );
   v.onclick = (e) => {
     const a = e.target.closest('[data-addsub]'),
       ed = e.target.closest('[data-edit]'),
@@ -383,7 +391,7 @@ ${
     if (ur) {
       // urutan program (Manager): tukar dengan tetangga, lalu nomori ulang 0..n dalam portofolio
       const sg = gById(ur.dataset.naik || ur.dataset.turun),
-        L = subs(sg.parent),
+        L = subs(sg.parent).filter((x) => x.jenis === sg.jenis),
         i = L.indexOf(sg),
         j = i + (ur.dataset.naik ? -1 : 1);
       if (j < 0 || j >= L.length) return;
@@ -395,7 +403,8 @@ ${
       return;
     }
     if (e.target.closest('[data-addtop]')) editGroup(null, '');
-    else if (a) editGroup(null, a.dataset.addsub);
+    else if (a) openProject(null, a.dataset.addsub);
+    else if (e.target.closest('[data-pubah]')) openProject(e.target.closest('[data-pubah]').dataset.pubah);
     else if (ed) editGroup(ed.dataset.edit);
     else if (un) {
       const g = gById(un.dataset.unarc);
@@ -982,7 +991,28 @@ const PANDUAN = [
     'Portofolio & project',
     ['grup'],
     [
-      'Struktur dua tingkat bernomor seperti WBS: portofolio (1, 2) berisi project, yaitu jenis pekerjaan (1.1 Kajian, 1.2 TOR, …). Setiap activity berada di satu project dan mendapat kode otomatis, misalnya 1.2-3. Target mingguan per project dibuat Manager di menu Portofolio. Manager mengatur portofolio yang wajib punya target mingguan dan urutan project (↑ ↓).',
+      'Portofolio (1, 2, …) berisi project. Project adalah rangkaian pekerjaan untuk stakeholder dan lokasi tertentu, misalnya 6.1 Bio-H2 PKC Cikampek. Setiap activity berada di satu project dan mendapat kode otomatis, misalnya 6.1-3.',
+      'Manager menambah project lewat + Project: nama, portofolio, PIC, stakeholder (boleh lebih dari satu; yang pertama = stakeholder utama, urutan diubah dengan ↑), lokasi, dan template tahap. Ketik untuk mencari stakeholder atau lokasi yang sudah ada (nama atau alias); bila belum ada, pilih "+ Tambah … baru". Bila ada nama yang mirip, dashboard menawarkan "Pakai ini" agar tidak tercatat dua kali.',
+      'Setiap tahap template menjadi target kunci ◆ project itu. Minggu rencana tiap tahap boleh diisi sekarang atau nanti (paling jauh 52 minggu ke depan). Template tidak bisa diganti setelah ada tahap yang tercapai atau diputuskan.',
+      'Status project: Aktif, Ditunda, Dihentikan. Selain Aktif wajib disertai alasan; project yang tidak aktif tampil pudar dan tidak menerima target atau activity baru.',
+      'Project lama (jenis pekerjaan: Kajian, TOR, …) dikelompokkan di "Jenis pekerjaan lama (dipetakan)" sampai datanya dipindah ke project baru. Kodenya kini N.Jk, misalnya 1.J2-3.',
+      'Manager mengatur portofolio yang wajib punya target mingguan.',
+    ],
+  ],
+  [
+    'Stakeholder dan Lokasi',
+    ['stakeholder', 'lokasi'],
+    [
+      'Daftar bersama stakeholder (mitra, offtaker, regulator) dan lokasi (pembangkit, kawasan, fasilitas pihak lain) yang dipakai semua project. Cari berdasarkan nama atau alias, saring per jenis. Klik nama untuk melihat project yang memakainya.',
+      'Hanya Manager yang menambah, mengubah, dan menggabungkan. Baris yang namanya mirip dengan baris lain ditandai "Mirip: …". Gabungkan memindah semua project ke data yang dipertahankan; nama yang digabung menjadi alias (stakeholder). Penggabungan bersifat permanen.',
+    ],
+  ],
+  [
+    'Template tahap',
+    ['template'],
+    [
+      'Tiga template: Komersial / offtake, Pengembangan fasilitas, Internal / kajian (tanpa tahap). Tiap tahap punya nama, outcome, dan keterangan apakah bukti wajib saat ditandai tercapai.',
+      'Manager mengubah, menambah, menonaktifkan, dan mengurutkan tahap (↑ ↓). Perubahan hanya berlaku untuk project yang dibuat sesudahnya. Selama belum disahkan, tahap ditandai "Perlu disahkan Manager"; tekan Sahkan template setelah isinya diperiksa.',
     ],
   ],
   [
