@@ -301,6 +301,7 @@ function pfPeta(G, k) {
 
 // ---- menu Portofolio (tab Minggu ini / Peta target dipilih di sub-navigasi; Ringkasan eksekutif = view strategis) ----
 function vProgram(v) {
+  if (PF.mode === 'project') return vProjek(v);
   v.dataset.v = 'program';
   const mi = mingguIni();
   if (!PF.minggu) PF.minggu = mi;
@@ -482,11 +483,10 @@ function openTarget(id, pre) {
           sb: '',
           cp: '',
           lok: '',
-          pic: me.id,
+          pic: (gById(pre.prog) || {}).picProj || me.id,
           mgr: me.id,
           ms: false,
         },
-    pf0 = d.prog ? gById(d.prog)?.parent || '' : pre.pf || (sc && !sc.parent ? sc.id : ''),
     kunci = T.length ? 'disabled' : '',
     // Manager penanggung jawab: dialihkan hanya oleh Manager penanggung jawab saat ini (dijaga trigger di server),
     // kecuali Manager itu sudah tidak aktif / bukan Manager lagi
@@ -496,32 +496,29 @@ function openTarget(id, pre) {
         (u) =>
           `<option value="${esc(u.id)}"${u.id === d.mgr ? ' selected' : ''}${isMgrId(u.id) ? '' : ' disabled'}>${esc(u.nama)}${u.id === me.id ? ' (saya)' : ''}${timName(u.tim) ? ' · ' + esc(timName(u.tim)) : ''}</option>`,
       )
-      .join(''),
-    dl = (idl, kol) =>
-      `<datalist id="${idl}">${saranTarget(kol)
-        .map((v) => `<option value="${esc(v)}"></option>`)
-        .join('')}</datalist>`;
+      .join('');
   modal(
     `<form id="gtF" novalidate>${head(g ? 'Ubah target ' + kodeTarget(g) : 'Tambah target')}
-<div class="g2"><label for="gtPf">Portofolio<select id="gtPf" ${kunci}>${pf0 ? '' : '<option value="">Pilih portofolio</option>'}${tops()
-      .map((x) => `<option value="${esc(x.id)}"${x.id === pf0 ? ' selected' : ''}>${esc(gLabel(x))}</option>`)
-      .join('')}</select></label>
-<label for="gtP">Project<select id="gtP" ${kunci}>${temaOpts(pf0, d.prog)}</select></label></div>${T.length ? '<p class="note">Portofolio dan project tidak dapat diganti karena sudah ada activity yang tertaut.</p>' : ''}
-<label for="gtM">Minggu<select id="gtM">${mgOpts(d.minggu, d.ms, g && g.minggu < mi ? g.minggu : '')}</select></label>
+<label for="gtP"><span>Project <span class="note">(wajib)</span></span><select id="gtP" ${kunci}>${projOptsGrup(d.prog)}</select></label>${T.length ? '<p class="note">Project tidak dapat diganti karena sudah ada activity yang tertaut.</p>' : ''}
+<div id="gtRing">${ringkasProject(d.prog)}</div><p class="note">Portofolio, stakeholder, dan lokasi ikut project, tidak diisi lagi.</p>
+<div class="g2"><label for="gtM"><span>Minggu <span class="note">(wajib)</span></span><select id="gtM">${mgOpts(d.minggu, d.ms, g && g.minggu < mi ? g.minggu : '')}</select></label>
+<label for="gtC"><span>PIC target <span class="note">(wajib)</span></span><select id="gtC">${userOpts(d.pic)}</select></label></div>
 <label for="gtS"><span>Nama target <span class="note">(wajib)</span></span><input id="gtS" maxlength="300" value="${esc(d.sasaran)}" placeholder="mis. TOR KKP Hub Lamongan final"></label>
-<div class="g2"><label for="gtCp"><span>Counterpart <span class="note">(opsional)</span></span><input id="gtCp" maxlength="300" list="gtCpL" autocomplete="off" value="${esc(d.cp)}" placeholder="mis. EBTKE, PIP, PT BEST">${dl('gtCpL', 'counterpart')}</label>
-<label for="gtL"><span>Lokasi <span class="note">(opsional)</span></span><input id="gtL" maxlength="300" list="gtLL" autocomplete="off" value="${esc(d.lok)}" placeholder="mis. PLTU Suralaya, PLTGU Belawan">${dl('gtLL', 'lokasi')}</label></div>
 <label for="gtB"><span>Outcome <span class="note">(wajib)</span></span><textarea id="gtB" maxlength="500" placeholder="mis. TOR final disetujui VP dan dikirim ke TVV">${esc(d.sb)}</textarea></label>
-<div class="g2"><label for="gtC"><span>PIC target <span class="note">(wajib)</span></span><select id="gtC">${userOpts(d.pic)}</select></label>
-<label for="gtMg"><span>Manager penanggung jawab</span><select id="gtMg" ${kunciMgr ? 'disabled' : ''}>${mgrOpts}</select></label></div>${kunciMgr ? `<p class="note">Manager penanggung jawab hanya bisa dialihkan oleh ${esc(uName(g.manager))}.</p>` : ''}
-<label class="ck"><input type="checkbox" id="gtMs" ${d.ms ? 'checked' : ''}> ◆ Milestone <span class="note">(boleh sampai 52 minggu ke depan; target biasa 8 minggu)</span></label>
+<label for="gtMg"><span>Manager penanggung jawab <span class="note">(wajib)</span></span><select id="gtMg" ${kunciMgr ? 'disabled' : ''}>${mgrOpts}</select></label>${kunciMgr ? `<p class="note">Manager penanggung jawab hanya bisa dialihkan oleh ${esc(uName(g.manager))}.</p>` : ''}
+<label class="ck"><input type="checkbox" id="gtMs" ${d.ms ? 'checked' : ''}> Jadikan milestone ◆ tambahan <span class="note">(boleh sampai 52 minggu ke depan; target biasa 8 minggu)</span></label>
 <p class="note warnc" id="gtW" aria-live="polite"></p><p class="note bad fmsg" role="alert"></p>
 <div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gtH" ${T.length ? 'disabled' : ''}>Hapus target</button>` : ''}</div>${g && T.length ? '<p class="note">Target yang sudah punya activity tidak dapat dihapus.</p>' : ''}</form>`,
     (b) => {
       const q = (s) => b.querySelector(s);
       let yakin = false;
-      q('#gtPf').onchange = () => {
-        q('#gtP').innerHTML = temaOpts(q('#gtPf').value, '');
+      // pilih project: ringkasan ikut berganti, PIC target bawaan = PIC project (selama belum diubah)
+      let picUbah = !!g;
+      q('#gtC').onchange = () => (picUbah = true);
+      q('#gtP').onchange = () => {
+        const p = gById(q('#gtP').value);
+        q('#gtRing').innerHTML = ringkasProject(q('#gtP').value);
+        if (!picUbah && p && p.picProj) q('#gtC').value = p.picProj;
       };
       q('#gtMs').onchange = () => {
         q('#gtM').innerHTML = mgOpts(q('#gtM').value, q('#gtMs').checked, g && g.minggu < mi ? g.minggu : '');
@@ -556,13 +553,10 @@ function openTarget(id, pre) {
           mg = q('#gtM').value,
           sas = q('#gtS').value.trim(),
           sb = q('#gtB').value.trim(),
-          cp = q('#gtCp').value.trim(),
-          lok = q('#gtL').value.trim(),
           pic = q('#gtC').value,
           mgrId = q('#gtMg').value,
           ms = q('#gtMs').checked;
         m.textContent = '';
-        if (!q('#gtPf').value) return ((m.textContent = 'Pilih portofolio.'), q('#gtPf').focus());
         if (!prog) return ((m.textContent = 'Pilih project.'), q('#gtP').focus());
         if (!sas) return ((m.textContent = 'Nama target wajib diisi.'), q('#gtS').focus());
         if (!sb) return ((m.textContent = 'Outcome wajib diisi.'), q('#gtB').focus());
@@ -586,8 +580,6 @@ function openTarget(id, pre) {
               p_selesai_bila: sb,
               p_pic_id: pic,
               p_milestone: ms,
-              p_counterpart: cp,
-              p_lokasi: lok,
               p_manager_id: mgrId,
             },
             'menambah target',
@@ -601,8 +593,6 @@ function openTarget(id, pre) {
         if (mg !== g.minggu) ch.minggu = mg;
         if (sas !== g.sasaran) ch.sasaran = sas;
         if (sb !== g.selesaiBila) ch.selesai_bila = sb;
-        if (cp !== (g.counterpart || '')) ch.counterpart = cp;
-        if (lok !== (g.lokasi || '')) ch.lokasi = lok;
         if (pic !== g.pic) ch.pic_id = pic;
         if (mgrId !== g.manager) ch.manager_id = mgrId;
         if (ms !== g.milestone) ch.milestone = ms;

@@ -131,6 +131,7 @@
       diubahOleh: E(r.diubah_oleh),
       diubahPada: TS(r.diubah_pada),
       target: E(r.target_id),
+      jenisKerja: E(r.jenis_pekerjaan),
       ack: Object.fromEntries((dl.get(r.id) || []).map((x) => [x.pengguna_id, TS(x.pada)])),
     }));
     // target mingguan (hanya dibaca; tulis lewat RPC tambah/ubah/hapus_target, tandai/batal_tercapai, putuskan_target)

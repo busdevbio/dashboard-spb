@@ -90,7 +90,10 @@ function tSaring(t) {
     // saringan sementara satu orang (dari Beban kerja; chip "Hanya … ✕")
     (!TF.pic || t.pic === TF.pic) &&
     (!TF.mine || t.pic === me.id) &&
-    (!TF.prog || t.subgrup === TF.prog || topId(t.subgrup) === TF.prog) &&
+    (!TF.prog ||
+      (TF.prog === '__tanpa'
+        ? (gById(t.subgrup) || {}).jenis === 'tanpa_project'
+        : t.subgrup === TF.prog || topId(t.subgrup) === TF.prog)) &&
     (!TF.pri || t.prioritas === 'tinggi') &&
     // saringan sementara dari kotak "kendala" / "lewat deadline" di sidebar (dihapus lewat chip ✕)
     (!TF.ken || (TF.ken === 'kendala' ? isOpen(t) && adaKendala(t) : isLate(t))) &&
@@ -262,13 +265,14 @@ function drawTasks() {
   $('ttim').innerHTML = tk;
   $('ttim').hidden = !tk;
   $('tprog').innerHTML =
-    '<option value="">Semua project</option>' +
+    '<option value="">Semua project</option><option value="__tanpa">Tanpa project</option>' +
     tops()
       .map(
         (g) =>
           `<optgroup label="${esc(gLabel(g))}"><option value="${esc(g.id)}">Seluruh ${esc(gLabel(g))}</option>${subs(
             g.id,
           )
+            .filter((s) => s.jenis === 'inisiatif' || s.id === TF.prog)
             .map((s) => `<option value="${esc(s.id)}">${esc(projLabel(s))}</option>`)
             .join('')}</optgroup>`,
       )
@@ -413,9 +417,14 @@ function tgOpts(prog, sel) {
   const L = (S.targets || [])
       .filter((g) => (g.prog === prog && targetBuka(g)) || (sel && g.id === sel))
       .sort(urutTarget),
+    // target kunci (tahap project) yang belum tercapai ikut ditawarkan
+    K = (S.kunci || []).filter((g) => (g.prog === prog && !g.hasil) || (sel && g.id === sel)),
+    pot = (x) => (x.length > 70 ? x.slice(0, 69) + '…' : x),
     o = (g) =>
-      `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(kodeTarget(g))}${g.milestone ? ' ◆' : ''} · ${esc(g.sasaran.length > 70 ? g.sasaran.slice(0, 69) + '…' : g.sasaran)}</option>`;
-  return '<option value="">Other</option>' + L.map(o).join('');
+      `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>${esc(kodeTarget(g))}${g.milestone ? ' ◆' : ''} · ${esc(pot(g.sasaran))}</option>`,
+    ok = (g) =>
+      `<option value="${esc(g.id)}"${g.id === sel ? ' selected' : ''}>◆ ${esc(kodeKunci(g))} · ${esc(pot(g.sasaran))}</option>`;
+  return '<option value="">Other</option>' + K.map(ok).join('') + L.map(o).join('');
 }
 // ---- form Tambah / Ubah tugas (satu layar) ----
 // baris aksi kotak "Ditutup": review (kiri) + Hapus tugas (kanan, terpisah dari aksi utama)
@@ -447,8 +456,16 @@ function openTask(id, pre) {
       pre.subgrup ||
       (
         S.groups.find(
-          (g) => g.parent && !g.arsip && can.create(g.id) && (scope ? g.id === scope || g.parent === scope : true),
-        ) || {}
+          (g) =>
+            g.parent &&
+            !g.arsip &&
+            projForm(g) &&
+            g.jenis !== 'tanpa_project' &&
+            can.create(g.id) &&
+            (scope ? g.id === scope || g.parent === scope : true),
+        ) ||
+        S.groups.find((g) => g.parent && !g.arsip && projForm(g) && can.create(g.id)) ||
+        {}
       ).id ||
       '';
   const d = t
@@ -460,6 +477,7 @@ function openTask(id, pre) {
         tenggat: t.tenggat,
         pri: t.prioritas === 'tinggi',
         target: t.target || '',
+        jk: t.jenisKerja || '',
         catatan: t.catatan,
         tautan: t.tautan,
       }
@@ -471,7 +489,8 @@ function openTask(id, pre) {
         mulai: preT && preT.minggu > today() ? preT.minggu : today(),
         tenggat: preT && jumatOf(preT.minggu) >= today() ? jumatOf(preT.minggu) : addDays(today(), 7),
         pri: pre.prioritas === 'tinggi' || pre.prioritas === true,
-        target: preT ? preT.id : '',
+        target: preT ? preT.id : pre.target || '',
+        jk: pre.jenisKerja || '',
         catatan: pre.catatan || '',
         tautan: '',
       };
@@ -484,8 +503,9 @@ function openTask(id, pre) {
   modal(
     `<form id="tF" novalidate>${head(t ? (ro ? 'Rincian activity ' : 'Ubah activity ') + tcode(t) : 'Tambah activity')}${t && open && !can.edit(t) ? '<p class="note">Anda hanya bisa melihat activity ini. Yang bisa mengubah: PIC, pembuat, pemberi activity, atau Manager.</p>' : ''}${info}
 <label for="fJ">Apa yang dikerjakan?<input id="fJ" maxlength="300" required value="${esc(d.judul)}" placeholder="mis. Normalisasi harga kontrak ke Rp/ton franco PLTU" ${ro || lockC ? 'disabled' : ''}></label>
-<label for="fS">Project<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
-<label for="fTg"><span>Untuk target <span class="note">(opsional)</span></span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target)}</select></label>
+<label for="fS">Project<select id="fS" ${ro || lockC ? 'disabled' : ''}>${subOpts(d.subgrup, (s) => can.create(s.id) && projForm(s))}</select></label><p class="note" id="fSg" aria-live="polite"></p>
+<label for="fTg"><span>Untuk target</span><select id="fTg" ${dis}>${tgOpts(d.subgrup, d.target)}</select></label><p class="note" id="fTgn"></p>
+<fieldset class="jkf" ${dis}><legend>Jenis pekerjaan <span class="note">(label; ditebak dari judul)</span></legend><div class="jkc" id="fJkc">${JENIS_KERJA.map(([k, l]) => `<button type="button" class="chip" data-jk="${k}" aria-pressed="${k === d.jk}" ${dis}>${esc(l)}</button>`).join('')}</div><p class="note">Rapat, survei, dan Persuratan yang ditutup tercatat di riwayat stakeholder project.</p></fieldset>
 <label for="fPic">PIC<select id="fPic" ${ro || lockP || selfOnly ? 'disabled' : ''}>${userOpts(d.pic, t ? 'Belum ditentukan' : '')}</select></label>${lockP && open ? `<p class="note">PIC terkunci. ${pendingPic ? '<b class="warnc">Pengalihan PIC sedang menunggu persetujuan Manager.</b>' : '<button type="button" class="lk" id="fAlih">Ajukan pengalihan PIC ke Manager</button>'}</p>` : ''}${selfOnly ? '<p class="note">Activity yang Anda buat menjadi activity Anda sendiri. Penugasan ke anggota lain dilakukan Manager atau VP.</p>' : ''}
 <div class="g2"><label for="fM0">Mulai<input type="date" id="fM0" value="${esc(d.mulai)}" ${dis}></label><label for="fT">Deadline<input type="date" id="fT" value="${esc(d.tenggat)}" ${dis}></label></div><p class="note warnc" id="fTw" aria-live="polite"></p>
 ${t && t.baseline ? `<p class="note">Deadline awal ${dmy(t.baseline)}${sh ? ` (bergeser ${sh > 0 ? '+' : ''}${sh} hari)` : ''}</p>` : ''}${t && open && mgr && !ro ? '<label class="ck"><input type="checkbox" id="fRb"> Jadikan deadline ini sebagai deadline awal baru (rebaseline)</label>' : ''}
@@ -503,7 +523,26 @@ ${t ? `<p class="note">${esc(jejakUbah(t))}</p>` : ''}
         sg = q('#fSg'),
         fTg = q('#fTg'),
         tw = q('#fTw');
-      let touched = !!t || !!pre.subgrup;
+      let touched = !!t || !!pre.subgrup,
+        jkSet = !!d.jk,
+        jk = d.jk;
+      const cekTanpa = () => {
+        const g = gById(fS.value);
+        q('#fTgn').textContent =
+          g && g.jenis === 'tanpa_project' ? 'Tanpa project: activity masuk Other (tidak untuk target).' : '';
+      };
+      const setJk = (k, manual) => {
+        jk = k;
+        if (manual) jkSet = true;
+        b.querySelectorAll('[data-jk]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.jk === k)));
+      };
+      b.querySelectorAll('[data-jk]').forEach(
+        (x) =>
+          (x.onclick = () => {
+            if (!ro) setJk(jk === x.dataset.jk ? '' : x.dataset.jk, true);
+          }),
+      );
+      cekTanpa();
       // peringatan lunak: deadline melewati Jumat minggu target (tetap bisa disimpan)
       const cekTw = () => {
         const g = tgById(fTg.value),
@@ -519,6 +558,7 @@ ${t ? `<p class="note">${esc(jejakUbah(t))}</p>` : ''}
         if (e.isTrusted) touched = true;
         sg.textContent = '';
         fTg.innerHTML = tgOpts(fS.value, '');
+        cekTanpa();
         cekTw();
       });
       fTg.addEventListener('change', () => {
@@ -528,8 +568,9 @@ ${t ? `<p class="note">${esc(jejakUbah(t))}</p>` : ''}
       q('#fT').addEventListener('change', cekTw);
       q('#fT').addEventListener('input', cekTw);
       fJ.addEventListener('input', () => {
+        if (!jkSet && !ro) setJk(tebakJenisKerja(fJ.value), false);
         if (touched) return;
-        const g = guessProg(fJ.value, (x) => can.create(x.id));
+        const g = guessProg(fJ.value, (x) => can.create(x.id) && projForm(x) && x.jenis !== 'tanpa_project');
         if (g && g !== fS.value) {
           fS.value = g;
           fTg.innerHTML = tgOpts(g, '');
@@ -579,6 +620,7 @@ ${t ? `<p class="note">${esc(jejakUbah(t))}</p>` : ''}
               p_tautan: link,
               p_dari_arahan_id: pre.dariCatatan || null,
               p_target_id: tgt || null,
+              p_jenis_pekerjaan: jk || null,
             },
             'menambah activity',
             judul,
@@ -595,6 +637,7 @@ ${t ? `<p class="note">${esc(jejakUbah(t))}</p>` : ''}
         if (q('#fRb') && q('#fRb').checked) ch.tenggat_awal = ten;
         if (pri !== (t.prioritas === 'tinggi')) ch.prioritas = pri;
         if (tgt !== (t.target || '')) ch.target_id = tgt || null;
+        if (jk !== (t.jenisKerja || '') && jk) ch.jenis_pekerjaan = jk;
         if (v('#fC') !== (t.catatan || '').trim()) ch.catatan = v('#fC');
         if (link !== (t.tautan || '')) ch.tautan = link;
         if (!Object.keys(ch).length) {

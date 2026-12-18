@@ -403,7 +403,8 @@ $('nav').onclick = (e) => {
   const awal = sc[0] === 'program' && !staff(me) && k.includes('strategis') ? 'strategis' : k[0];
   if (awal === 'tugas') TF.layout = 'papan';
   if (awal === 'program') {
-    PF.mode = 'minggu';
+    PF.mode = 'project';
+    PJ.buka = '';
     PF.minggu = '';
     pfSimpan();
   }
@@ -425,6 +426,7 @@ function subItems() {
       ].forEach(([l, t]) => out.push({ v: 'tugas', lay: l, t, on: view === 'tugas' && TF.layout === l }));
     else if (k === 'program')
       [
+        ['project', 'Project'],
         ['minggu', 'Minggu ini'],
         ['peta', 'Peta target'],
       ].forEach(([l, t]) => out.push({ v: 'program', pm: l, t, on: view === 'program' && PF.mode === l }));
@@ -463,6 +465,7 @@ $('subnav').onclick = (e) => {
   }
   if (b.dataset.pm) {
     PF.mode = b.dataset.pm;
+    if (PF.mode === 'project') PJ.buka = '';
     pfSimpan();
   }
   if (b.dataset.am) AG.mode = b.dataset.am;

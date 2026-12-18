@@ -504,6 +504,9 @@ function kodeTarget(g) {
     (sp < 0 ? '' : l.slice(sp))
   );
 }
+// kode target kunci: <kode project>/T<urutan tahap>, mis. 1.2/T3 (sama dengan kode_target_j di server)
+const kodeKunci = (g) => ((gById(g.prog) || {}).kode || '?') + '/T' + (g.urutanTahap || '?');
+const tahapById = (id) => (S.tahapTpl || []).find((m) => m.id === id);
 const STG = [
   ['rencana', 'Rencana'],
   ['berjalan', 'Berjalan'],
@@ -604,6 +607,37 @@ function userOpts(sel, blank) {
       .join('')
   );
 }
+// ---- jenis pekerjaan (label activity; dulu project) + aturan project di form ----
+const JENIS_KERJA = [
+  ['kajian', 'Kajian'],
+  ['tor', 'TOR'],
+  ['hoa_mou_pks', 'HoA/MoU/PKS'],
+  ['kontrak_pengadaan', 'Kontrak & pengadaan'],
+  ['perizinan', 'Perizinan'],
+  ['rapat_koordinasi', 'Rapat & koordinasi'],
+  ['survei_uji_lapangan', 'Survei & uji lapangan'],
+  ['data_pelaporan', 'Data & pelaporan'],
+  ['persuratan_nota_dinas', 'Persuratan & nota dinas'],
+];
+const jenisKerjaNama = (k) => (JENIS_KERJA.find((x) => x[0] === k) || [k, ''])[1];
+// tebakan dari judul: sama dengan tebak_jenis_pekerjaan() di server (aturan pertama yang cocok menang)
+function tebakJenisKerja(t) {
+  const A = [
+    [/\b(tor|kak|kerangka acuan)\b/i, 'tor'],
+    [/\b(hoa|mou|pks|term sheet|kesepakatan|perjanjian kerja sama)\b/i, 'hoa_mou_pks'],
+    [/\b(nota dinas|surat|disposisi)\b/i, 'persuratan_nota_dinas'],
+    [/\b(izin|perizinan|amdal|ukl-upl|tuks)\b/i, 'perizinan'],
+    [/\b(kontrak|pengadaan|tender|amandemen|negosiasi)\b/i, 'kontrak_pengadaan'],
+    [/\b(rapat|koordinasi|rakor|paparan|notulen|fgd|workshop|audiensi)\b/i, 'rapat_koordinasi'],
+    [/\b(survei|kunjungan|site visit|uji bakar|uji coba)\b/i, 'survei_uji_lapangan'],
+    [/\b(kajian|studi|analisis|model keuangan|keekonomian|usulan harga|harga jual|fs|kkp|lcoe|regulasi)\b/i, 'kajian'],
+    [/\b(data|rekap|rekonsiliasi|realisasi|laporan|monitoring)\b/i, 'data_pelaporan'],
+  ];
+  const x = A.find(([re]) => re.test(t || ''));
+  return x ? x[1] : '';
+}
+// project yang boleh dipilih di form activity: project inisiatif aktif + "Tanpa project" (N.0)
+const projForm = (s) => s.jenis === 'tanpa_project' || (s.jenis === 'inisiatif' && (s.status || 'aktif') === 'aktif');
 function subOpts(sel, filter) {
   return tops()
     .map((g) => {
