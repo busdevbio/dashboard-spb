@@ -506,7 +506,6 @@ function openTarget(id, pre) {
 <label for="gtS"><span>Nama target <span class="note">(wajib)</span></span><input id="gtS" maxlength="300" value="${esc(d.sasaran)}" placeholder="mis. TOR KKP Hub Lamongan final"></label>
 <label for="gtB"><span>Outcome <span class="note">(wajib)</span></span><textarea id="gtB" maxlength="500" placeholder="mis. TOR final disetujui VP dan dikirim ke TVV">${esc(d.sb)}</textarea></label>
 <label for="gtMg"><span>Manager penanggung jawab <span class="note">(wajib)</span></span><select id="gtMg" ${kunciMgr ? 'disabled' : ''}>${mgrOpts}</select></label>${kunciMgr ? `<p class="note">Manager penanggung jawab hanya bisa dialihkan oleh ${esc(uName(g.manager))}.</p>` : ''}
-<label class="ck"><input type="checkbox" id="gtMs" ${d.ms ? 'checked' : ''}> Jadikan milestone ◆ tambahan <span class="note">(boleh sampai 52 minggu ke depan; target biasa 8 minggu)</span></label>
 <p class="note warnc" id="gtW" aria-live="polite"></p><p class="note bad fmsg" role="alert"></p>
 <div class="row act"><button class="btn" type="submit">Simpan</button><button class="btn g" type="button" data-close>Batal</button>${g ? `<button class="btn d" type="button" id="gtH" ${T.length ? 'disabled' : ''}>Hapus target</button>` : ''}</div>${g && T.length ? '<p class="note">Target yang sudah punya activity tidak dapat dihapus.</p>' : ''}</form>`,
     (b) => {
@@ -519,10 +518,6 @@ function openTarget(id, pre) {
         const p = gById(q('#gtP').value);
         q('#gtRing').innerHTML = ringkasProject(q('#gtP').value);
         if (!picUbah && p && p.picProj) q('#gtC').value = p.picProj;
-      };
-      q('#gtMs').onchange = () => {
-        q('#gtM').innerHTML = mgOpts(q('#gtM').value, q('#gtMs').checked, g && g.minggu < mi ? g.minggu : '');
-        yakin = false;
       };
       q('#gtM').onchange = () => {
         yakin = false;
@@ -555,7 +550,7 @@ function openTarget(id, pre) {
           sb = q('#gtB').value.trim(),
           pic = q('#gtC').value,
           mgrId = q('#gtMg').value,
-          ms = q('#gtMs').checked;
+          ms = g ? g.milestone : false;
         m.textContent = '';
         if (!prog) return ((m.textContent = 'Pilih project.'), q('#gtP').focus());
         if (!sas) return ((m.textContent = 'Nama target wajib diisi.'), q('#gtS').focus());

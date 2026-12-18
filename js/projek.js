@@ -82,7 +82,8 @@ function ringkasProject(id) {
 
 // ---- daftar ----
 function pjSaring() {
-  const q = PJ.q.trim().toLowerCase();
+  const q = PJ.q.trim().toLowerCase(),
+    tk = timSaring('pf');
   return pfTops().map((g) => {
     const L = projectsOf(g.id)
       .filter((s) => {
@@ -91,6 +92,7 @@ function pjSaring() {
         if (PJ.sh && !(s.stakeholder || []).includes(PJ.sh)) return false;
         if (PJ.lk && !(s.lokasi || []).includes(PJ.lk)) return false;
         if (PJ.pic && s.picProj !== PJ.pic) return false;
+        if (tk && timOf(s.picProj) !== tk) return false;
         if (!q) return true;
         const teks = [
           s.nama,
@@ -126,7 +128,9 @@ function barisDaftar(s) {
 function pjDaftar() {
   const G = pjSaring(),
     ada = G.some(([, L]) => L.length),
-    luar = S.tasks.filter((t) => isOpen(t) && (gById(t.subgrup) || {}).jenis === 'tanpa_project' && inScope(t)),
+    luar = S.tasks.filter(
+      (t) => isOpen(t) && (gById(t.subgrup) || {}).jenis === 'tanpa_project' && inScope(t) && tTim(t, timSaring('pf')),
+    ),
     tanpa = G.filter(([g]) => !projectsOf(g.id).length).map(([g]) => gLabel(g));
   const tabel = G.filter(([, L]) => L.length)
     .map(
@@ -159,7 +163,12 @@ function pjPipeline() {
   const tahap = tahapOf(PJ.tpl),
     P = pfTops()
       .flatMap((g) => projectsOf(g.id))
-      .filter((s) => s.template === PJ.tpl && (s.status || 'aktif') !== 'dihentikan'),
+      .filter(
+        (s) =>
+          s.template === PJ.tpl &&
+          (s.status || 'aktif') !== 'dihentikan' &&
+          (!timSaring('pf') || timOf(s.picProj) === timSaring('pf')),
+      ),
     kolom = tahap.map((m) => [m.id, m.nama, []]);
   kolom.push(['_selesai', 'Semua tahap lulus', []]);
   P.forEach((s) => {
@@ -333,10 +342,9 @@ function vProjek(v) {
   if (PJ.buka && !isInisiatif(s)) PJ.buka = '';
   const act = $('vact'),
     mgr = can.target();
-  act.innerHTML =
-    PJ.buka || !mgr
-      ? ''
-      : `<div class="pfbar"><button class="btn g" type="button" data-tadd>${ikon('tambah')}Tambah target</button><button class="btn" type="button" data-padd>${ikon('tambah')}Tambah project</button></div>`;
+  act.innerHTML = PJ.buka
+    ? ''
+    : `<div class="pfbar">${segTim('pf', timSaring('pf'))}${mgr ? `<button class="btn g" type="button" data-tadd>${ikon('tambah')}Tambah target</button><button class="btn" type="button" data-padd>${ikon('tambah')}Tambah project</button>` : ''}</div>`;
   const semuaP = S.groups.filter((g) => isInisiatif(g) && !g.arsip);
   const orang = [...new Set(semuaP.map((p) => p.picProj).filter(Boolean))],
     pilih = (id, L, sel, ket) =>
@@ -389,7 +397,10 @@ function vProjek(v) {
   const klik = (e) => {
     const q = (x) => e.target.closest(x);
     let x;
-    if ((x = q('[data-pj]'))) {
+    if ((x = q('[data-tk="pf"]'))) {
+      setTimSaring('pf', x.dataset.tim);
+      render();
+    } else if ((x = q('[data-pj]'))) {
       PJ.buka = x.dataset.pj;
       render();
       window.scrollTo(0, 0);
